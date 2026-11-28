@@ -124,6 +124,10 @@ function friendlyAuth(e) {
         return 'An account with this email already exists. Sign in instead.';
     if (c === 'email_address_invalid' || /invalid.*email|email.*invalid/i.test(m))
         return "That email address doesn't look right.";
+    if (c === 'manual_linking_disabled' || /manual linking/i.test(m))
+        return 'Connecting Google isn’t switched on yet. Please try again later.';
+    if (c === 'identity_already_exists' || /identity.*already/i.test(m))
+        return 'That Google account is already used by a different Makers Nook account.';
     if (c === 'no_session')
         return 'You have been signed out. Please sign in again.';
     if (st >= 500)
@@ -529,6 +533,96 @@ async function clearLocal() {
         applyingRemote = false;
     }
 }
+// ---- Google sign-in ----
+// Website: Supabase sends the person to Google and back to this page with the sign-in in the address (#access_token=…).
+// Phone app: the phone's own Google account picker gives an ID token, which Supabase turns into a session.
+// An existing email account with the same Gmail address is joined automatically, so its data comes along.
+const GOOGLE_WEB_CLIENT = '169547986205-394r6qtl5do07bqmllps3o2qi9nc1erh.apps.googleusercontent.com';
+let socialReady = null, accountIds = null;
+function nativeSocial() {
+    return window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.SocialLogin : null;
+}
+function googleBtn(cls = 'btn-wide btn-white') {
+    return `<button type="button" class="${cls} gbtn" onclick="googleSignIn()"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> Continue with Google</button>`;
+}
+async function googleSignIn() {
+    if (!navigator.onLine)
+        return appAlert("You're offline. Connect to the internet to sign in.");
+    let sl = nativeSocial();
+    if (!sl) {
+        lsSet('csOAuth', 'signin');
+        location.href = `${SB_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin + '/')}`;
+        return;
+    }
+    await busy(async () => {
+        socialReady = socialReady || sl.initialize({ google: { webClientId: GOOGLE_WEB_CLIENT } });
+        try {
+            await socialReady;
+        }
+        catch (e) {
+            socialReady = null;
+            throw e;
+        }
+        let r;
+        try {
+            r = await sl.login({ provider: 'google', options: {} });
+        }
+        catch (e) {
+            // Closing the Google account picker is not an error.
+            if (/cancel|dismiss|user.*(closed|abort)/i.test(String(e?.message || e)))
+                return;
+            throw new Error('Google sign-in didn’t work: ' + (e?.message || e));
+        }
+        let tok = r?.result?.idToken || r?.idToken;
+        if (!tok)
+            throw new Error('Google didn’t send a sign-in. Please try again.');
+        setSession(await sbFetch('/auth/v1/token?grant_type=id_token', { method: 'POST', auth: false, body: { provider: 'google', id_token: tok } }));
+        authFlow = { purpose: 'signin', via: 'google', email: session.user.email };
+        accountIds = null;
+        await afterAuth();
+    });
+}
+// For people who signed up with email: add Google as a second way into the same account (website only).
+async function connectGoogle() {
+    if (!navigator.onLine)
+        return appAlert("You're offline. Connect to the internet first.");
+    await busy(async () => {
+        await ensureToken();
+        let r = await sbFetch(`/auth/v1/user/identities/authorize?provider=google&skip_http_redirect=true&redirect_to=${encodeURIComponent(location.origin + '/')}`);
+        if (!r?.url)
+            throw new Error('Couldn’t start connecting Google. Please try again.');
+        lsSet('csOAuth', 'link');
+        location.href = r.url;
+    });
+}
+async function loadAccountIds() {
+    if (accountIds || !signedIn() || !navigator.onLine)
+        return;
+    accountIds = 'loading';
+    try {
+        let u = await sbFetch('/auth/v1/user');
+        accountIds = (u?.identities || []).map(i => i.provider);
+    }
+    catch {
+        accountIds = null;
+        return;
+    }
+    if (screen === 'settingsAccount')
+        render();
+}
+function googleRow() {
+    if (!signedIn())
+        return '';
+    if (!Array.isArray(accountIds)) {
+        loadAccountIds();
+        return '';
+    }
+    if (accountIds.includes('google'))
+        return `<div class="menu-row static"><span class="tic aqua">${ic('check', 18)}</span><span class="grow"><b>Google connected</b><span class="muted">You can sign in with Google</span></span></div>`;
+    if (nativeSocial())
+        return `<div class="menu-row static"><span class="tic lav">${ic('user', 18)}</span><span class="grow"><b>Sign in with Google</b><span class="muted">Use Continue with Google with the same Gmail address, or connect a different Google account at app.themakersnook.ca</span></span></div>`;
+    return menuRow('user', 'Connect Google', 'Sign in with Google next time. Your data stays the same', 'connectGoogle()');
+}
 // ---- Flow ----
 async function busy(fn) {
     if (authBusy)
@@ -908,8 +1002,37 @@ async function deleteAccount() {
     });
 }
 async function authBoot() {
-    let h = new URLSearchParams(location.hash.slice(1));
-    if (h.get('access_token') || h.get('error_description')) {
+    let h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search), oauth = lsGet('csOAuth', null);
+    if (oauth)
+        lsSet('csOAuth', null);
+    if (oauth && (h.get('access_token') || h.get('error_description') || q.get('error_description'))) {
+        try {
+            history.replaceState(null, '', location.pathname);
+        }
+        catch {
+        }
+        let err = h.get('error_description') || q.get('error_description');
+        if (err)
+            setTimeout(() => appAlert(friendlyAuth({ message: err, code: h.get('error_code') || q.get('error_code') || '' }) + (oauth === 'link' ? '' : '\n\nYou can also sign in with your email and password.')), 300);
+        else {
+            let prevSession = session;
+            setSession({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: h.get('expires_in'), expires_at: h.get('expires_at'), user: {} });
+            try {
+                let u = await sbFetch('/auth/v1/user');
+                setSession({ ...session, user: { id: u.id, email: u.email } });
+                accountIds = (u.identities || []).map(i => i.provider);
+                authFlow = { purpose: 'signin', via: 'google', email: u.email };
+                if (oauth === 'link')
+                    setTimeout(() => flash('Google is connected. You can sign in with it next time.'), 400);
+            }
+            catch (e) {
+                console.warn(e);
+                setSession(prevSession);
+                setTimeout(() => appAlert(friendlyAuth(e)), 300);
+            }
+        }
+    }
+    else if (h.get('access_token') || h.get('error_description')) {
         try {
             history.replaceState(null, '', location.pathname + location.search);
         }
