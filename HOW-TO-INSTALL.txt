@@ -72,3 +72,18 @@ TESTER VERSION (24)
 GUIDES (Tester Guide, What's New)
    The PDFs in guides/ are built from the text files in tools/guides/.
    Edit the .txt, then run: python3 tools/guides/build.py guides
+
+PUBLIC WEBSITE (themakersnook.ca) - added Nov 28, 2026
+   The website pages live in website/ (home, /help/, /delete-account/, /privacy/, /terms/).
+   They are built from tools/website/ (design files + policy text): python3 tools/website/build.py
+   netlify.toml sends themakersnook.ca to website/ and www.themakersnook.ca to themakersnook.ca;
+   app.themakersnook.ca still shows the app. Same Netlify site, so no extra deploys.
+   One-time setup (owner):
+     1. Netlify > the site > Domain management > Add domain alias: themakersnook.ca, then www.themakersnook.ca
+     2. Namecheap > themakersnook.ca > Advanced DNS:
+        - delete Namecheap's parking records for @ and www (URL Redirect / parkingpage CNAME), if any
+        - add ALIAS Record: Host @  Value apex-loadbalancer.netlify.com
+          (if ALIAS isn't offered: A Record, Host @, Value 75.2.60.5)
+        - add CNAME Record: Host www  Value crochetstudiotest.netlify.app
+        - keep the Zoho mail records (MX, TXT/SPF, DKIM) and the app CNAME as they are
+     3. Netlify > HTTPS > Verify DNS configuration (certificate covers the new names)
