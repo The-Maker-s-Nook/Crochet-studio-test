@@ -22,3 +22,16 @@
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+
+# The public website (themakersnook.ca) lives in website/ and is served from this same Netlify site.
+# app.themakersnook.ca keeps showing the app; the plain domain and www show the website.
+[[redirects]]
+  from = "https://www.themakersnook.ca/*"
+  to = "https://themakersnook.ca/:splat"
+  status = 301
+  force = true
+[[redirects]]
+  from = "https://themakersnook.ca/*"
+  to = "/website/:splat"
+  status = 200
+  force = true
