@@ -1,5 +1,5 @@
 // Starts the app: global event listeners, after-render hooks, loading data, offline support
-// Part of the Crochet Studio app. Files load in the order listed in index.html.
+// Part of The Makers Nook app. Files load in the order listed in index.html.
 
 addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && saveTimer)
@@ -23,7 +23,7 @@ addEventListener('beforeinstallprompt', e => {
 });
 addEventListener('appinstalled', () => {
     installPromptEvent = null;
-    toast('Crochet Studio installed.');
+    toast('The Makers Nook installed.');
 });
 addEventListener('popstate', () => {
     let byApp = appBack;
@@ -230,7 +230,9 @@ render = function () {
         loadFailed = await dbPromise.then(() => true, () => 'storage');
     }
     dataLoaded = true;
-    delete data.settings.theme;
+    // Old versions kept a different 'theme' setting here; keep only the current colour themes (Settings › Colour theme)
+    if (!THEMES.some(t => t.id === data.settings.theme))
+        delete data.settings.theme;
     // Photos: show them straight away, and move any still stored inside the data out to their own files (js/photos.js)
     await loadPhotoCache();
     if (externalizePhotos(data))

@@ -1,5 +1,5 @@
 // Settings screens: pricing, tax, backup, payments, country & currency, feedback, guides, What's new
-// Part of the Crochet Studio app. Files load in the order listed in index.html.
+// Part of The Makers Nook app. Files load in the order listed in index.html.
 
 // Settings › Finances: everything to do with money, in one place.
 function settingsFinances() {
@@ -11,7 +11,7 @@ function menuRow(icon, title, sub, action) {
 }
 function settings() {
     let s = data.settings, meth = { labour: 'Materials + hourly labour', multiply: 'Materials × multiplier', markup: 'Materials with markup + labour' }[s.method] || '';
-    return `${navStack.length ? backBtn() : ''}<h2 style="margin-top:12px">Settings</h2><div class="panel menu">${menuRow('user', 'Account', signedIn() ? session.user.email : (s.userName ? s.userName + ' · not signed in' : 'Sign in to sync your devices'), "go('settingsAccount')")}${menuRow('percent', 'Finances', 'Tax, pricing defaults, currency and payments', "go('settingsFinances')")}${menuRow('download', 'Backup & restore', data.lastBackup ? 'Last backup ' + new Date(data.lastBackup).toLocaleDateString() : 'No backup yet', "go('settingsBackup')")}${menuRow('download', 'Import from spreadsheet', 'Beta · bring in products and materials', "go('settingsImport')")}${menuRow('mail', 'Send feedback', 'Report a problem or share an idea', "go('settingsFeedback')")}${menuRow('gear', 'Setup guide', 'Go through your main settings step by step', 'openSetupGuide(true)')}${menuRow('help', 'Tutorials', 'Learn each page at your own pace', "go('tutorials')")}${menuRow('book', 'What’s new & tester guide', `Version ${APP_VERSION} notes · guide updated`, "go('settingsGuides')")}</div><p class="hint" style="margin:-4px 8px 14px">Crochet Studio test version ${APP_VERSION} · update ${APP_BUILD}</p>${installCard()}<div class="panel"><h3>Danger zone</h3><button class="danger" onclick="resetData()">Delete all app data</button></div>`;
+    return `${navStack.length ? backBtn() : ''}<h2 style="margin-top:12px">Settings</h2><div class="panel menu">${menuRow('user', 'Account', signedIn() ? session.user.email : (s.userName ? s.userName + ' · not signed in' : 'Sign in to sync your devices'), "go('settingsAccount')")}${menuRow('palette', 'Colour theme', themeOf(s.theme).name, "go('settingsTheme')")}${menuRow('percent', 'Finances', 'Tax, pricing defaults, currency and payments', "go('settingsFinances')")}${menuRow('download', 'Backup & restore', data.lastBackup ? 'Last backup ' + new Date(data.lastBackup).toLocaleDateString() : 'No backup yet', "go('settingsBackup')")}${menuRow('download', 'Import from spreadsheet', 'Beta · bring in products and materials', "go('settingsImport')")}${menuRow('mail', 'Send feedback', 'Report a problem or share an idea', "go('settingsFeedback')")}${menuRow('gear', 'Setup guide', 'Go through your main settings step by step', 'openSetupGuide(true)')}${menuRow('help', 'Tutorials', 'Learn each page at your own pace', "go('tutorials')")}${menuRow('book', 'What’s new & tester guide', `Version ${APP_VERSION} notes · guide updated`, "go('settingsGuides')")}</div><p class="hint" style="margin:-4px 8px 14px">The Makers Nook test version ${APP_VERSION} · update ${APP_BUILD}</p>${installCard()}<div class="panel"><h3>Danger zone</h3><button class="danger" onclick="resetData()">Delete all app data</button></div>`;
 }
 function settingsPricing() {
     let s = data.settings;
@@ -74,7 +74,7 @@ function logPurchase(m, packs, price) {
 // ---- Settings › Finances › Payments ----
 function settingsPayments() {
     let on = squareOn();
-    return `${backBtn()}<h2 style="margin-top:12px">Payments</h2><div class="panel"><label class="check" style="margin-top:0"><input type="checkbox" id="sqOn" ${on ? 'checked' : ''} onchange="data.settings.squareEnabled=this.checked;save();render()"> Use Square for card payments</label><p class="hint">When a customer pays by card, Crochet Studio opens the <b>Square Point of Sale</b> app with the total ready. After the payment, Square brings you back and the sale is saved.</p></div>${on ? `<div class="panel"><h3>Before your first sale</h3><ol class="steps"><li>Install <b>Square Point of Sale</b>, sign in to your Square account and choose your location.</li><li>Connect your card reader in the Square app, if you use one.</li><li>If Crochet Studio adds tax to your sales, turn off Square's own sales tax so it isn't charged twice.</li><li>Run a $1.00 test below, then refund it in Square.</li></ol><p class="hint">Payments go to your own Square account and Square's normal card fees apply. Square charges in ${sqCurrency() === 'USD' ? 'US dollars (USD)' : 'Canadian dollars (CAD)'}, your app's currency. Change it in Settings › Finances › Country &amp; currency; it must match your Square account's country. You need the Square Point of Sale app on this device; being signed in to Square in a web browser won't work.</p><button class="alt" onclick="squareTest()">${ic('card', 18)} Test Square with $1.00</button></div>` : ''}<div class="panel muted">Cash, card on your own reader and e-transfer can always be recorded at checkout.</div>${etransferPanel()}`;
+    return `${backBtn()}<h2 style="margin-top:12px">Payments</h2><div class="panel"><label class="check" style="margin-top:0"><input type="checkbox" id="sqOn" ${on ? 'checked' : ''} onchange="data.settings.squareEnabled=this.checked;save();render()"> Use Square for card payments</label><p class="hint">When a customer pays by card, The Makers Nook opens the <b>Square Point of Sale</b> app with the total ready. After the payment, Square brings you back and the sale is saved.</p></div>${on ? `<div class="panel"><h3>Before your first sale</h3><ol class="steps"><li>Install <b>Square Point of Sale</b>, sign in to your Square account and choose your location.</li><li>Connect your card reader in the Square app, if you use one.</li><li>If The Makers Nook adds tax to your sales, turn off Square's own sales tax so it isn't charged twice.</li><li>Run a $1.00 test below, then refund it in Square.</li></ol><p class="hint">Payments go to your own Square account and Square's normal card fees apply. Square charges in ${sqCurrency() === 'USD' ? 'US dollars (USD)' : 'Canadian dollars (CAD)'}, your app's currency. Change it in Settings › Finances › Country &amp; currency; it must match your Square account's country. You need the Square Point of Sale app on this device; being signed in to Square in a web browser won't work.</p><button class="alt" onclick="squareTest()">${ic('card', 18)} Test Square with $1.00</button></div>` : ''}<div class="panel muted">Cash, card on your own reader and e-transfer can always be recorded at checkout.</div>${etransferPanel()}`;
 }
 function etransferPanel() {
     return `<div class="panel"><h3>E-transfer</h3><label for="etEmail" style="margin-top:0">Your e-transfer email</label><input id="etEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="${esc(data.settings.etransferEmail || '')}" onchange="data.settings.etransferEmail=this.value.trim();save()"><p class="hint">When a customer pays by e-transfer, checkout shows this big so they can type it in. A mobile number works too.</p></div>`;
@@ -100,7 +100,7 @@ function feedbackBody() {
     return `\n\n(Write your feedback above this line. Screenshots help!)\n\n---\nApp version: ${APP_VERSION} (update ${APP_BUILD})\nDevice: ${d.device} · ${d.browser}\nInstalled app: ${d.installed ? 'yes' : 'no'}\nScreen size: ${d.size}\nSigned in: ${signedIn() ? 'yes' : 'no'}${sqErrLine()}`;
 }
 function sendFeedback() {
-    let url = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Crochet Studio feedback: ' + fbType)}&body=${encodeURIComponent(feedbackBody())}`;
+    let url = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Makers Nook feedback: ' + fbType)}&body=${encodeURIComponent(feedbackBody())}`;
     location.href = url;
     setTimeout(() => {
         if (document.visibilityState === 'visible')
@@ -129,7 +129,7 @@ function setCurrency(v) {
     toast(v === 'USD' ? 'Currency set to US dollars.' : 'Currency set to Canadian dollars.');
 }
 // ---- What's new + guides ----
-const GUIDES = { whats: { file: 'guides/whats-new-24.pdf', name: 'What’s new in version 24' }, guide: { file: 'guides/tester-guide.pdf', name: 'Crochet Studio Tester Guide' } };
+const GUIDES = { whats: { file: 'guides/whats-new-24.pdf', name: 'What’s new in version 24' }, guide: { file: 'guides/tester-guide.pdf', name: 'The Makers Nook Tester Guide' } };
 async function openGuide(k) {
     let g = GUIDES[k];
     if (!g)
@@ -168,4 +168,20 @@ function maybeWhatsNew() {
             return;
         openModal(`<span class="pill ok">Updated to version ${APP_VERSION}</span><h2 style="margin:10px 0 8px">What's new</h2><ul class="tips"><li>Simpler tax settings in Settings › Finances (please check them once)</li><li>Snap receipts from Home, with year-end saving of receipt photos</li><li>New Reports tabs, and PDF or Excel downloads of everything</li><li>Simpler material stock: one setting, and −1 / +1 pack buttons</li><li>Reminders: tap the bell to remember to make or buy more</li><li>Quicker packing, swipe left to delete, and a fold-up market page</li><li>E-transfer at checkout shows your e-transfer email big for the customer</li><li>Make a variation: copy a product to start a new colour or size</li><li>Phone and tablet changes now combine, Undo after deleting, and back closes pop-ups</li><li>Pattern links and tags, tappable links in PDFs, and patterns reopen where you left off</li><li>Tutorials for every page: Settings › Tutorials, or the ? at the top</li><li>A Setup guide for your main settings, and a Plans page</li><li>Worded for every craft, not just crochet</li></ul><div class="tip" style="margin-top:12px">The Tester guide was updated too. Find both any time in Settings › What's new &amp; tester guide.</div><div class="actions"><button onclick="closeModal();openGuide('whats')">Read the full update notes</button><button class="alt" onclick="closeModal()">Got it</button></div>`);
     }, 600);
+}
+
+// ---- Colour theme ----
+const THEME_HOUSE = '<svg viewBox="0 0 48 44" aria-hidden="true"><path d="M33 4H38a1 1 0 0 1 1 1V17.7L32 11.8V5a1 1 0 0 1 1-1Z" fill="currentColor"/><path d="M4 22L24 5L44 22" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 13L38 25V38a2 2 0 0 1-2 2H28V30H20V40H12a2 2 0 0 1-2-2V25Z" fill="currentColor"/></svg>';
+function settingsTheme() {
+    let cur = themeOf(data.settings.theme).id;
+    let opts = THEMES.map(t => `<button type="button" class="themeopt ${t.id === cur ? 'on' : ''}" aria-pressed="${t.id === cur}" onclick="setTheme('${t.id}')"><span class="th-top" style="background:${t.top}">${THEME_HOUSE} Makers Nook</span><span class="th-body" style="background:${t.ground}"><span class="th-btn" style="background:${t.main}"></span><span class="th-row"><span class="th-btn" style="background:${t.second}"></span><span class="th-btn" style="background:#fff;box-shadow:inset 0 0 0 1.5px ${t.top}"></span></span><span class="th-name">${esc(t.name)}${t.id === cur ? '<span class="th-check" aria-hidden="true">✓</span>' : ''}</span></span></button>`).join('');
+    return `${backBtn()}<h2 style="margin-top:12px">Colour theme</h2><div class="panel"><p class="muted" style="margin-top:0">Pick the colours you like. It changes the whole app right away, and you can switch any time.</p><div class="themegrid" role="group" aria-label="Colour themes">${opts}</div><p class="hint">${signedIn() ? 'Saved to your account, so your other devices use it too.' : 'Saved on this device.'}</p></div>`;
+}
+function setTheme(id) {
+    if (themeOf(id).id === themeOf(data.settings.theme).id)
+        return;
+    data.settings.theme = themeOf(id).id;
+    applyTheme(data.settings.theme);
+    save();
+    render();
 }

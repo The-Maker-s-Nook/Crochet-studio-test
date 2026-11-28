@@ -1,4 +1,5 @@
-# Builds the Android test app (APK) on GitHub whenever the app-wrap branch changes.
+# Builds the Android test app (APK) on GitHub whenever the app-wrap branch changes,
+# plus the Google Play file (signed .aab) once the upload key is saved in the repo's Actions secrets.
 # Each build is attached to a GitHub release named "Android test build N" (open it on an Android phone and tap the .apk),
 # and also kept under this run's "Artifacts".
 name: Android test app
@@ -37,7 +38,7 @@ jobs:
         run: npx cap add android
 
       - name: App icon and splash screen
-        run: npx capacitor-assets generate --android --iconBackgroundColor '#F4A7BC' --splashBackgroundColor '#F3EEFF'
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#CDBDEB' --splashBackgroundColor '#F3EEFF'
 
       - name: Version number
         run: |
@@ -77,6 +78,52 @@ jobs:
 
       - name: Name the file
         run: cp android/app/build/outputs/apk/debug/app-debug.apk "makers-nook-test-${{ github.run_number }}.apk"
+
+      # Google Play needs an Android App Bundle (.aab) signed with the private upload key.
+      # The key lives only in GitHub secrets (Settings > Secrets and variables > Actions):
+      # ANDROID_UPLOAD_KEYSTORE (base64 of the .jks), ANDROID_UPLOAD_STORE_PASSWORD, ANDROID_UPLOAD_KEY_ALIAS, ANDROID_UPLOAD_KEY_PASSWORD.
+      # Until those are added this step is skipped, and the test APK above still builds as before.
+      - name: Google Play file (signed .aab)
+        env:
+          KS: ${{ secrets.ANDROID_UPLOAD_KEYSTORE }}
+          KS_PASS: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS" ]; then
+            echo "::notice::No Google Play upload key in GitHub secrets yet, so the .aab was skipped. The test APK still built."
+            exit 0
+          fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          cat >> android/app/build.gradle <<GRADLE
+
+          // Google Play builds: signed with the private upload key from GitHub secrets
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("$RUNNER_TEMP/upload.jks")
+                      storePassword System.getenv("KS_PASS")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASS")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          GRADLE
+          cd android && ./gradlew bundleRelease --no-daemon && cd ..
+          cp android/app/build/outputs/bundle/release/app-release.aab "makers-nook-play-${{ github.run_number }}.aab"
+          rm -f "$RUNNER_TEMP/upload.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: makers-nook-google-play
+          path: makers-nook-play-*.aab
+          if-no-files-found: ignore
+          retention-days: 90
 
       - uses: actions/upload-artifact@v4
         with:

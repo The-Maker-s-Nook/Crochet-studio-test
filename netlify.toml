@@ -1,4 +1,4 @@
-# Crochet Studio is a ready-made web app. The build step only copies the web files into www/,
+# The Makers Nook is a ready-made web app. The build step only copies the web files into www/,
 # so the phone-app setup files in this project never get published to the website.
 [build]
   publish = "www"
