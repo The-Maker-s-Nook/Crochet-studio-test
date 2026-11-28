@@ -50,6 +50,14 @@ jobs:
           sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 30/' android/variables.gradle
           grep -n minSdkVersion android/variables.gradle
 
+      # Google Play requires new apps to target the latest Android (API 36 / Android 16).
+      - name: Target Android 16 (API 36) for Google Play
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          sed -i -E 's/compileSdkVersion = [0-9]+/compileSdkVersion = 36/; s/targetSdkVersion = [0-9]+/targetSdkVersion = 36/' android/variables.gradle
+          echo "android.suppressUnsupportedCompileSdk=36" >> android/gradle.properties
+          grep -n "SdkVersion" android/variables.gradle
+
       - name: Put the web app into the Android project
         run: npx cap sync android
 
