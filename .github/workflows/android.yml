@@ -53,6 +53,24 @@ jobs:
       - name: Put the web app into the Android project
         run: npx cap sync android
 
+      # The Stripe card-reader add-on marks Bluetooth, NFC, USB, location and Wi-Fi as REQUIRED, which hides the app
+      # on Google Play from any phone or tablet missing one of them. They're only needed for card readers / Tap to Pay,
+      # so mark them optional; the app checks for them before taking a card payment.
+      - name: Hardware features are optional (so the app installs on every phone)
+        run: |
+          python3 - <<'PY'
+          import re
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          if 'xmlns:tools=' not in s:
+              s = s.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
+          feats = ['bluetooth', 'bluetooth_le', 'location', 'location.gps', 'location.network', 'nfc', 'usb.accessory', 'usb.host', 'wifi', 'faketouch', 'camera', 'camera.autofocus']
+          lines = ''.join(f'    <uses-feature android:name="android.hardware.{f}" android:required="false" tools:replace="android:required" />\n' for f in feats)
+          s = s.replace('</manifest>', lines + '</manifest>')
+          open(p, 'w').write(s)
+          PY
+          grep -c 'required="false"' android/app/src/main/AndroidManifest.xml
+
       - name: Use the fixed test signing key (so new test builds install over old ones)
         run: |
           cat >> android/app/build.gradle <<'GRADLE'
