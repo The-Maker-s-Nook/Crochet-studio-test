@@ -25,7 +25,7 @@ p{font-weight:700;font-size:40px;margin:22px 60px 0;text-align:center;color:#5B4
     await p.screenshot({ path: path.join(out, `phone-${k}.png`) });
   }
   // Feature graphic
-  const art = ['octopus', 'bunny', 'bee', 'dino', 'beanie'].map(n => b64(path.join(__dirname, 'art', n + '.jpg')));
+  const PH = process.env.STORE_PHOTOS, art = (PH ? ['owl-red', 'goose', 'turtle', 'chameleon'].map(n => path.join(PH, n + '.jpg')) : ['octopus', 'bunny', 'bee', 'dino'].map(n => path.join(__dirname, 'art', n + '.jpg'))).map(b64);
   await p.setViewportSize({ width: 1024, height: 500 });
   await show(`<!doctype html><html><head><meta charset="utf-8">${FONTS}<style>body{margin:0;width:1024px;height:500px;overflow:hidden;background:#CDBDEB;font-family:Nunito,sans-serif;color:#2E1F47;position:relative}
 .brand{position:absolute;left:56px;top:92px;display:flex;align-items:center;gap:22px;color:#111}.house{width:100px;height:92px}
