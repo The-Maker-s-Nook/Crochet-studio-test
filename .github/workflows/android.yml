@@ -61,6 +61,12 @@ jobs:
       - name: Put the web app into the Android project
         run: npx cap sync android
 
+      # The Google sign-in add-on pulls in androidx.browser 1.9.0, which needs a newer Android build tool than
+      # Capacitor 7 ships with. 1.8.0 does the same job and works with it.
+      - name: Keep androidx.browser at 1.8.0 (Google sign-in add-on)
+        run: |
+          printf '\nconfigurations.all {\n    resolutionStrategy {\n        force "androidx.browser:browser:1.8.0"\n    }\n}\n' >> android/app/build.gradle
+
       # The Stripe card-reader add-on marks Bluetooth, NFC, USB, location and Wi-Fi as REQUIRED, which hides the app
       # on Google Play from any phone or tablet missing one of them. They're only needed for card readers / Tap to Pay,
       # so mark them optional; the app checks for them before taking a card payment.
