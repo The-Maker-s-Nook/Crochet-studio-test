@@ -243,8 +243,10 @@ async function syncOnce() {
                 throw e;
             }
         }
-        let head = await cloudHead(), remoteAt = tms(head?.updated_at);
-        if (head && remoteAt > tms(syncMeta.lastServerAt)) {
+        // Any difference from the save this device last saw or sent means another device saved since.
+        // (Compared for equality, not "newer", so a phone or computer with its clock set wrong can't hide changes.)
+        let head = await cloudHead();
+        if (head && tms(head.updated_at) !== tms(syncMeta.lastServerAt)) {
             // Another device saved changes since this one last synced. If this device also has changes it
             // hasn't sent (usually made offline), combine both; otherwise just take the account's version.
             if (syncMeta.dirty)
@@ -339,7 +341,8 @@ async function keepUnsyncedCopy() {
     lsSet('csUnsynced', at);
     setTimeout(() => appAlert('Another of your devices saved newer changes, so this device now shows those.\n\nChanges made here that hadn’t been sent yet (for example while offline) were kept as a copy. Find it in Settings › Backup & restore.'), 0);
 }
-async function pushAll(onProgress) {
+// replace = true only when the person chose to put this device's data into the account (first upload / Replace account data).
+async function pushAll(onProgress, replace = false) {
     syncMeta.pats = syncMeta.pats || {};
     syncMeta.del = syncMeta.del || [];
     let startedAt = syncMeta.dirtyAt;
@@ -367,6 +370,11 @@ async function pushAll(onProgress) {
     }
     // Photos go up once each as files (js/photos.js); the data row only carries their references
     await pushPhotos();
+    // Last check right before saving: if another device saved in the meantime, combine its changes first
+    // so this save never replaces something this device hasn't seen.
+    let head = await cloudHead();
+    if (!replace && head && tms(head.updated_at) !== tms(syncMeta.lastServerAt))
+        await mergeRemote();
     let at = new Date().toISOString(), sent = JSON.stringify(data);
     await cloudPut({ ...JSON.parse(sent), _patterns: local.filter(p => syncMeta.pats[p.id] === 1).map(patMeta) }, at);
     syncMeta.lastServerAt = at;
@@ -772,7 +780,7 @@ async function startUpload() {
         syncView.i = i;
         syncView.n = n;
         drawSync();
-    }));
+    }, true));
 }
 async function startDownload(row) {
     applyingRemote = true;
@@ -820,7 +828,7 @@ function retrySyncView() {
         syncView.i = i;
         syncView.n = n;
         drawSync();
-    }) : () => pullApply(null, (i, n) => {
+    }, true) : () => pullApply(null, (i, n) => {
         syncView.phase = 'patterns';
         syncView.i = i;
         syncView.n = n;
