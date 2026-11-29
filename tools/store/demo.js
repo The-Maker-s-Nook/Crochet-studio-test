@@ -18,7 +18,7 @@ module.exports = function demo() {
     P('p3', 'Goose plush', 'photo:goose', 40, 5, 3.5, [['m2', 160], ['m3', 30], ['m6', 1], ['m7', 90]], 't1', 'Pink bow'),
     P('p4', 'Santa critter ornament', 'photo:santa', 16, 26, 1, [['m3', 20], ['m5', 15], ['m7', 10]], 't3'),
     P('p5', 'Hippo plush', 'photo:hippo', 35, 9, 3, [['m4', 180], ['m6', 1], ['m7', 90]], 't1', 'Sage'),
-    P('p6', 'Market tote', 'tote', 42, 4, 4, [['m4', 240]], 't2'),
+    P('p6', 'Sea turtle plush', 'photo:turtle', 34, 4, 3, [['m1', 150], ['m5', 40], ['m6', 1], ['m7', 70]], 't1', 'Mint'),
     P('p7', 'Strawberry buddy', 'photo:strawberries', 12, 15, .8, [['m5', 30], ['m4', 10], ['m6', 1], ['m7', 15]], 't3'),
     P('p8', 'Pocket cactus', 'cactus', 12, 15, .7, [['m4', 25], ['m7', 8]], 't3')];
   const markets = [
