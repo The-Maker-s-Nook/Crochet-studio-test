@@ -31,6 +31,7 @@ jobs:
       PROJECT_REF: jrxapujzegvsjgljzxrp
     steps:
       - uses: actions/checkout@v4
+      # The Supabase CLI runs through npx (the setup-cli action's GitHub lookup sometimes hits a rate limit)
 
       - name: Check the secrets
         id: check
@@ -55,11 +56,6 @@ jobs:
           echo "Mode: $STRIPE_MODE"
           echo "go=yes" >> "$GITHUB_OUTPUT"
 
-      - uses: supabase/setup-cli@v1
-        if: steps.check.outputs.go == 'yes'
-        with:
-          version: latest
-
       - name: Give the server the Stripe keys
         if: steps.check.outputs.go == 'yes'
         run: |
@@ -67,11 +63,11 @@ jobs:
           if [ -n "$STRIPE_WEBHOOK_SECRET" ]; then set -- "$@" STRIPE_WEBHOOK_SECRET="$STRIPE_WEBHOOK_SECRET"; fi
           if [ -n "$STRIPE_SECRET_KEY_LIVE" ]; then set -- "$@" STRIPE_SECRET_KEY_LIVE="$STRIPE_SECRET_KEY_LIVE"; fi
           if [ -n "$STRIPE_WEBHOOK_SECRET_LIVE" ]; then set -- "$@" STRIPE_WEBHOOK_SECRET_LIVE="$STRIPE_WEBHOOK_SECRET_LIVE"; fi
-          supabase secrets set "$@" --project-ref "$PROJECT_REF" --yes
+          npx -y supabase@latest secrets set "$@" --project-ref "$PROJECT_REF" --yes
 
       - name: Install the Stripe functions
         if: steps.check.outputs.go == 'yes'
         # Both functions check callers themselves (the app's sign-in, or Stripe's signature), so Supabase's gateway check is off.
         run: |
-          supabase functions deploy stripe --project-ref "$PROJECT_REF" --no-verify-jwt --yes
-          supabase functions deploy stripe-webhook --project-ref "$PROJECT_REF" --no-verify-jwt --yes
+          npx -y supabase@latest functions deploy stripe --project-ref "$PROJECT_REF" --no-verify-jwt --yes
+          npx -y supabase@latest functions deploy stripe-webhook --project-ref "$PROJECT_REF" --no-verify-jwt --yes
