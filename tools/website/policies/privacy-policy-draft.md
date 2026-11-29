@@ -1,7 +1,7 @@
 # Privacy Policy — DRAFT
 
 > **DRAFT for review. Not published.** Filled in Oct 23, 2026. **Updated Nov 28, 2026** after comparing it with the privacy policies of comparable Canadian apps (see `claude/policy-benchmark-canadian-apps.md`) and Canadian requirements (PIPEDA, Quebec Law 25, Quebec's French-language rules, Google Play's account-deletion rule). Still open: [EFFECTIVE DATE] (set on the day it's published). Have a lawyer review before publishing.
-> Written to match how the app works as of update 23–24 (Nov 2026): address app.themakersnook.ca, account emails sent from support@themakersnook.ca through Zoho, Square card payments, colour themes. Stripe card payments, Google/Apple sign-in and store subscriptions are described as "when available" so the policy doesn't need rewriting when they arrive. Update it whenever the app starts collecting or sharing something new (e.g. analytics, push notifications, crash reports).
+> Written to match how the app works as of update 23–24 (Nov 2026): address app.themakersnook.ca, account emails sent from support@themakersnook.ca through Zoho, Square card payments, colour themes. Google sign-in is live (update 25). Stripe card payments, Apple sign-in and store subscriptions are described as "when available" so the policy doesn't need rewriting when they arrive. Update it whenever the app starts collecting or sharing something new (e.g. analytics, push notifications, crash reports).
 
 **Effective date:** [EFFECTIVE DATE]
 
@@ -29,8 +29,8 @@ The Makers Nook ("the app", "we", "us") is operated by Baylee Mete, doing busine
 The app is built so you **don't need to enter your customers' personal information**: sales record what was sold and how it was paid, not who bought it. If you choose to type a customer's details into a note, you are responsible for having their permission, and we store it only on your behalf, the same way as the rest of your records. Your customers' questions about their own information should go to you.
 
 ### Account information (only if you create an account)
-- You sign in with your **email address** and a **password**. Your password is stored in scrambled (hashed) form by our sign-in provider, and we cannot see it.
-- When **Google** or **Apple** sign-in is available and you choose it, we receive your **name** and **email address** from them. Apple lets you hide your real email address; we then receive a private relay address instead. We never receive your Google or Apple password.
+- You sign in with your **Google account**, or with your **email address** and a **password**. A password is stored in scrambled (hashed) form by our sign-in provider, and we cannot see it.
+- If you sign in with **Google**, Google shares your **name**, **email address** and a link to your **profile picture** with us. We only use them to identify your account. When **Apple** sign-in is available and you choose it, we receive your name and email address; Apple lets you hide your real email address, and we then receive a private relay address instead. We never receive your Google or Apple password.
 - Basic sign-in records, such as when your account was created and last signed in.
 
 ### Information from card payments (only if you turn them on)
@@ -94,7 +94,8 @@ We share information only with providers that help us run the app, and only what
 | Zoho Mail | Our support inbox, and sends account emails (sign-up and password codes) | Emails you send us; your email address and the content of account emails |
 | Square (optional) | Card payments, only if you turn it on | Sale total, currency and a note listing items sold |
 | Stripe (optional, when available) | Card payments and Tap to Pay, only if you connect it | Your account email, business name and selling address; payment details are handled by Stripe |
-| Google / Apple sign-in (when available) | Lets you sign in with your Google or Apple account | Confirms who you are; shares your name and email with us |
+| Google sign-in | Lets you sign in with your Google account | Confirms who you are; shares your name, email address and profile picture link with us |
+| Apple sign-in (when available) | Lets you sign in with your Apple account | Confirms who you are; shares your name and email (or a private relay address) with us |
 | Apple App Store / Google Play (when available) | App downloads and subscription billing | Purchase information, under their own privacy policies |
 | RevenueCat (when available) | Tracks which accounts have an active subscription | An anonymous account ID and subscription status |
 | Photon address search (based on OpenStreetMap data) | Address suggestions | The address text you type and, if allowed, approximate location |
@@ -161,5 +162,5 @@ This policy is also available in French. / *Cette politique est également offer
 - *Quebec Law 25: ask the lawyer whether a privacy impact assessment is needed for providers outside Quebec (Netlify, Zoho, Google Fonts, Photon; and Stripe, RevenueCat, app stores later).*
 - *"Generally 6 years" for tax records: confirm with the accountant/lawyer.*
 - *Backup retention of 7 days assumes Supabase Pro daily backups; confirm after upgrading.*
-- *Before publishing, remove any provider not actually in use yet (Stripe, RevenueCat, Google/Apple sign-in, app stores), or keep them marked "when available".*
+- *Before publishing, remove any provider not actually in use yet (Stripe, RevenueCat, Apple sign-in, app stores), or keep them marked "when available".*
 - *If app-store versions add push notifications, crash reports or analytics, this policy must be updated before release.*

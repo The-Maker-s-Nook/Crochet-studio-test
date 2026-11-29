@@ -40,7 +40,14 @@ iPhones and iPads don't show this warning.
 
 ## Accounts and your data
 You can use the app with or without an account. An account keeps your data safe in the cloud and lets you use it on more than one device.
-### Creating an account
+### Signing in with Google (easiest)
+On the Welcome screen, tap **Continue with Google** and pick your Google account. That's it: no password or confirmation email. If you already used the app on this phone, tap **Yes, move it** to put your existing data into your account.
+### Already have an email account? Connect Google
+1. Sign in the way you always have (email and password).
+2. Go to **Settings -> Account -> Connect Google** and pick your Google account.
+3. The row changes to **Google connected**. From now on, **Continue with Google** opens the same account with all your data.
+If your account email is a Gmail address, you can also skip this and just tap **Continue with Google** with that same Gmail. If you use a different email (Hotmail, iCloud, work), connect Google first: tapping Continue with Google before connecting makes a separate, empty account. If that happens, nothing is lost. Sign out, sign in with your email, and connect Google, or email us for help.
+### Creating an account with email
 1. On the Welcome screen, tap **Sign up with email**, enter your email and a password (twice), and tap **Create account**.
 2. Open the email from The Makers Nook (it may come from "Supabase") and tap **Confirm your mail**. Check spam or promotions if you don't see it within a few minutes.
 3. A page says "Email confirmed". Go back to the app and tap **Continue**.
