@@ -609,12 +609,12 @@ function setPayMethod(key, k) {
     render();
     flash(`Paid by ${payLabel(k)}.`);
 }
-async function deleteSale(key) {
+async function deleteSale(key, skipAsk) {
     let m = marketSelected ? data.markets.find(x => x.id === marketSelected) : null, g = orderGroups(m ? m.id : null).find(x => x.key === key);
     if (!g)
         return;
     let sq = g.order?.payment?.via === 'square';
-    if (!await appConfirm(`Delete this ${cash(g.total)} sale?\n\n${g.lines.reduce((a, x) => a + num(x.qty), 0)} item(s) go back into ${m && !m.completed ? 'this market’s inventory' : 'your stock'}.${sq ? '\n\nThis doesn’t refund the card payment. Refund it in the Square app.' : ''}`, { ok: 'Delete sale', danger: true }))
+    if (!skipAsk && !await appConfirm(`Delete this ${cash(g.total)} sale?\n\n${g.lines.reduce((a, x) => a + num(x.qty), 0)} item(s) go back into ${m && !m.completed ? 'this market’s inventory' : 'your stock'}.${sq ? '\n\nThis doesn’t refund the card payment. Refund it in the Square app.' : ''}`, { ok: 'Delete sale', danger: true }))
         return;
     for (let x of g.lines) {
         let p = product(x.productId);
