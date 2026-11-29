@@ -1,5 +1,5 @@
-// Stripe Tap to Pay (TEST, phone app only: lives on the app-wrap branch).
-// Part of the Crochet Studio app. Loads after settings.js / checkout.js and adds a third choice for card payments:
+// Stripe Tap to Pay (phone app only: lives on the app-wrap branch). Test or live is decided on the server (STRIPE_MODE).
+// Part of The Makers Nook app. Loads after settings.js / checkout.js and adds a third choice for card payments:
 // Settings › Finances › Payments › "Take card payments with: None / Square / Stripe".
 // With Stripe chosen, checkout's Card button becomes "Charge $X with Tap to Pay" (the customer taps their card or phone on the back of this phone).
 // Everything sensitive happens on the server (supabase/functions/stripe): the Stripe secret key, the 1% app fee for free-plan users,
@@ -11,11 +11,12 @@ let stripeInfo = lsGet('csStripeInfo', null), stripeLoading = false, stripeBusy 
 let stripeTerm = { ready: false, connected: false, init: null, listeners: false };
 const stripeChosen = () => data.settings?.cardProvider === 'stripe';
 const stripeOn = () => STRIPE_DEVICE && stripeChosen();
-const stripeReal = () => !!lsGet('csStripeRealTap', false);
+// Live mode always uses the phone's real tap reader; in the sandbox the owner can choose Stripe's simulated tap
+const stripeReal = () => (stripeInfo && !stripeInfo.sandbox) || !!lsGet('csStripeRealTap', false);
 
 function stripeApi(action, body = {}) {
     if (!signedIn())
-        return Promise.reject(new Error('Sign in to your Crochet Studio account first (Settings › Account). Stripe payments are linked to your account.'));
+        return Promise.reject(new Error('Sign in to your Makers Nook account first (Settings › Account). Stripe payments are linked to your account.'));
     return sbFetch('/functions/v1/stripe', { method: 'POST', body: { action, ...body } });
 }
 function stripeMsg(e) {
@@ -67,7 +68,7 @@ function stripeStatusPill(i) {
 }
 function stripePanel() {
     if (!signedIn())
-        return `<div class="panel"><h3>Stripe</h3><p class="hint">Stripe payments are linked to your Crochet Studio account, so sign in first.</p><button onclick="go('settingsAccount')">Sign in</button></div>`;
+        return `<div class="panel"><h3>Stripe</h3><p class="hint">Stripe payments are linked to your Makers Nook account, so sign in first.</p><button onclick="go('settingsAccount')">Sign in</button></div>`;
     let i = stripeInfo;
     if (!i && !stripeLoading && !stripeErr)
         stripeRefresh(true).then(render);
@@ -80,7 +81,7 @@ function stripePanel() {
             ? `<p class="hint">${i.submitted ? 'Stripe is still checking your details. This can take a few minutes.' : 'Your Stripe sign-up isn’t finished yet.'}</p><div class="actions"><button onclick="stripeConnect()">${i.submitted ? 'Open Stripe setup' : 'Continue setup'}</button><button class="alt" onclick="stripeRecheck()">${ic('sync', 16)} Check again</button></div>`
             : `<div class="row" style="margin-top:6px"><span class="muted">Selling address</span><span>${i.address ? esc([i.address.city, i.address.state].filter(Boolean).join(', ')) : 'Not set'}</span></div><div class="linkrow"><button class="linkbtn" onclick="stripeAddressForm()">${i.address ? 'Change address' : '+ Add your selling address'}</button></div><button class="alt" style="margin-top:8px" onclick="stripeTest()">${ic('card', 18)} Test Tap to Pay with $1.00</button>`;
     let sandbox = i.sandbox ? `<div class="panel" style="background:var(--tg-bg)"><h3>Test mode <span class="pill beta">Stripe sandbox</span></h3><p class="hint">No real money moves. Fake details are fine in the Stripe sign-up (use 000-000 for codes, test bank 000123456789).</p><label class="check"><input type="checkbox" ${i.testPlan === 'paid' ? 'checked' : ''} onchange="stripeTestPlan(this.checked)"> Pretend I’m on Pro (no 1% fee)</label><label class="check"><input type="checkbox" ${stripeReal() ? 'checked' : ''} onchange="lsSet('csStripeRealTap',this.checked);appAlert('Close and reopen the app for this to take effect.')"> Use the phone’s real tap reader</label><p class="hint">Off: Stripe’s simulated tap (approves instantly, no card needed). On: the real NFC reader, which in test mode needs a Stripe physical test card.</p></div>` : '';
-    return `<div class="panel"><div class="row"><h3 style="margin:0">Stripe</h3>${stripeStatusPill(i)}</div>${acct}<p class="hint" style="margin-top:10px">${fee}</p><p class="hint">Refunds: open the payment in your Stripe Dashboard. Deleting a sale in the app doesn’t refund the card.</p></div>${sandbox}`;
+    return `<div class="panel"><div class="row"><h3 style="margin:0">Stripe</h3>${stripeStatusPill(i)}</div>${acct}<p class="hint" style="margin-top:10px">${fee}</p><p class="hint">${i.interac ? 'Takes credit cards and Interac debit (tap). ' : ''}Refunds: open the sale and tap <b>Refund</b>, or refund it in your Stripe Dashboard. Deleting a sale in the app doesn’t refund the card.</p></div>${sandbox}`;
 }
 const settingsPaymentsSquare = settingsPayments;
 settingsPayments = function () {
@@ -239,7 +240,7 @@ async function stripeReader() {
     let readers = await stripeDiscover(T, tok.location);
     if (!readers?.length)
         throw new Error('This phone can’t do Tap to Pay. It needs NFC and Android 11 or newer.');
-    await T.connectReader({ reader: readers[0], locationId: tok.location, merchantDisplayName: data.settings.businessName || 'Crochet Studio', autoReconnectOnUnexpectedDisconnect: true });
+    await T.connectReader({ reader: readers[0], locationId: tok.location, merchantDisplayName: data.settings.businessName || 'The Makers Nook', autoReconnectOnUnexpectedDisconnect: true });
     stripeTerm.connected = true;
     return T;
 }
@@ -285,7 +286,7 @@ async function stripeCancelTap() {
     }
 }
 // Runs one payment. Returns { id, fee, brand, last4, amount } once Stripe confirms it, or null if cancelled.
-async function stripeCollect(total, description, ref, test) {
+async function stripeCollect(total, description, ref, test, snap) {
     let cents = Math.round(total * 100);
     if (cents < 50) {
         await appAlert('Tap to Pay needs a total of at least $0.50.');
@@ -310,6 +311,9 @@ async function stripeCollect(total, description, ref, test) {
             return null;
         let pi = await stripeApi('charge', { amount: cents, description, ref, test });
         stripePiId = pi.id;
+        // Safety net: remember this sale until it's saved, in case the app closes mid-payment
+        if (snap)
+            stripePendingAdd(pi.id, snap);
         stripeTapStep('Ready: tap the card on the back of the phone', undefined, true);
         await T.collectPaymentMethod({ paymentIntent: pi.client_secret });
         if (stripeCancelled)
@@ -320,12 +324,14 @@ async function stripeCollect(total, description, ref, test) {
         if (c.status !== 'succeeded')
             throw new Error(`Stripe didn’t approve the payment (${c.status}).`);
         stripePiId = '';
-        return { id: pi.id, amount: c.amount / 100, fee: (c.fee || 0) / 100, stripeFee: c.stripeFee == null ? null : c.stripeFee / 100, brand: c.brand, last4: c.last4, currency: c.currency };
+        return stripeResult(pi.id, c);
     }
     catch (e) {
-        if (stripePiId)
-            stripeApi('cancel', { id: stripePiId }).catch(() => {
+        if (stripePiId) {
+            let pid = stripePiId;
+            stripeApi('cancel', { id: pid }).then(() => stripePendingDrop(pid)).catch(() => {
             });
+        }
         let m = stripeCancelled ? '' : stripeFriendly(e);
         closeModal();
         if (m)
@@ -338,7 +344,7 @@ async function stripeCollect(total, description, ref, test) {
     }
 }
 async function stripeTest() {
-    let r = await stripeCollect(1, 'Crochet Studio test payment', 'test', true);
+    let r = await stripeCollect(1, 'The Makers Nook test payment', 'test', true);
     if (r)
         appAlert(`Tap to Pay worked! ${r.brand ? `${r.brand.toUpperCase()} •••• ${r.last4}.` : ''}${stripeInfo?.sandbox ? ' This was a test payment, no real money.' : ' Refund the $1.00 in your Stripe Dashboard.'}`, 'Stripe is connected');
 }
@@ -352,10 +358,12 @@ async function stripeCharge() {
         return appAlert('Stock has changed since this sale started. Please check the items and try again.');
     // Keep this sale as it is while the customer taps
     let draft = JSON.parse(JSON.stringify(marketSaleDraft)), adj = JSON.parse(JSON.stringify(saleAdj)), kind = saleKind;
-    let r = await stripeCollect(o.total, (m ? m.name + ': ' : '') + o.lines.map(l => `${l.name} × ${l.qty}`).join(', '), id(), false);
+    let snap = { mid, draft, adj, kind, total: o.total, at: new Date().toISOString() };
+    let r = await stripeCollect(o.total, (m ? m.name + ': ' : '') + o.lines.map(l => `${l.name} × ${l.qty}`).join(', '), id(), false, snap);
     if (!r)
         return;
-    let oid = finalizeOrder(mid, draft, adj, { method: 'card', via: 'stripe', stripePi: r.id, appFee: r.fee, stripeFee: r.stripeFee, cardBrand: r.brand || '', cardLast4: r.last4 || '', test: !!stripeInfo?.sandbox }, true);
+    let oid = stripeSaveSale(snap, r);
+    stripePendingDrop(r.id);
     if (!oid)
         return appAlert(`The ${cash(o.total)} payment went through, but the sale couldn’t be saved. Please add it by hand.`);
     saleKind = kind;
@@ -380,6 +388,122 @@ saleReview = function () {
     return h.replace(/<p class="hint">Records a card payment taken on your own reader\.[\s\S]*?<\/p>/, hint).replace(/<button class="btn-wide" onclick="completeSale\(\)">[\s\S]*?<\/button>$/, `<button class="btn-wide" onclick="completeSale()">${ic('card', 18)} Charge ${cash(o.total)} with Tap to Pay</button>`);
 };
 
+// ---------- Saving a Stripe sale (also used by the safety net) ----------
+function stripeResult(piId, c) {
+    return { id: piId, amount: c.amount / 100, fee: (c.fee || 0) / 100, stripeFee: c.stripeFee == null ? null : c.stripeFee / 100, brand: c.brand, last4: c.last4, currency: c.currency, interac: !!c.interac };
+}
+function stripeSaveSale(snap, r) {
+    if (data.orders.some(o => o.payment?.stripePi === r.id))
+        return 'already';
+    let oid = finalizeOrder(snap.mid, snap.draft, snap.adj, { method: 'card', via: 'stripe', stripePi: r.id, charged: r.amount, appFee: r.fee, stripeFee: r.stripeFee, cardBrand: r.brand || '', cardLast4: r.last4 || '', interac: r.interac || undefined, test: !!stripeInfo?.sandbox }, true);
+    // A sale recovered later keeps the time the customer actually paid
+    if (oid && snap.recovered) {
+        for (let o of data.orders)
+            if (o.id === oid)
+                o.date = snap.at;
+        for (let x of data.sales)
+            if (x.orderId === oid)
+                x.date = snap.at;
+        save();
+    }
+    return oid;
+}
+
+// ---------- Safety net: a payment that went through while the app closed ----------
+// Before the customer taps, the sale is remembered on this phone. If the app closes before the sale is saved,
+// the next time the app opens it asks Stripe what happened: paid → the sale is saved (and captured, so the seller gets the money);
+// not paid → it's forgotten.
+const stripePending = () => lsGet('csStripePending', {}) || {};
+function stripePendingAdd(piId, snap) {
+    let p = stripePending();
+    p[piId] = snap;
+    lsSet('csStripePending', p);
+}
+function stripePendingDrop(piId) {
+    let p = stripePending();
+    delete p[piId];
+    lsSet('csStripePending', p);
+}
+let stripeRecovering = false;
+async function stripeRecover() {
+    let p = stripePending(), ids = Object.keys(p);
+    if (!ids.length || stripeRecovering || stripeBusy || !signedIn() || !navigator.onLine)
+        return;
+    stripeRecovering = true;
+    try {
+        for (let pid of ids) {
+            let snap = p[pid];
+            if (data.orders.some(o => o.payment?.stripePi === pid)) {
+                stripePendingDrop(pid);
+                continue;
+            }
+            let c;
+            try {
+                c = await stripeApi('confirm', { id: pid });
+            }
+            catch (e) {
+                if (/unknown payment/i.test(String(e?.message)) || Date.now() - Date.parse(snap.at) > 7 * 864e5)
+                    stripePendingDrop(pid);
+                continue;
+            }
+            if (c.status === 'succeeded') {
+                if (!stripeInfo)
+                    await stripeRefresh(true);
+                let oid = stripeSaveSale({ ...snap, recovered: true }, stripeResult(pid, c));
+                stripePendingDrop(pid);
+                if (oid && oid !== 'already')
+                    await appAlert(`A Tap to Pay sale from ${new Date(snap.at).toLocaleString()} (${cash(snap.total)}) went through while the app was closed. It’s now saved in your sales.`, 'Sale saved');
+                else if (!oid)
+                    await appAlert(`A Tap to Pay payment of ${cash(snap.total)} from ${new Date(snap.at).toLocaleString()} went through, but the sale couldn’t be saved (the market may have been deleted). Please add it by hand.`, 'Tap to Pay');
+            }
+            else if (['canceled', 'requires_payment_method'].includes(c.status))
+                stripePendingDrop(pid);
+        }
+    }
+    finally {
+        stripeRecovering = false;
+        render();
+    }
+}
+setTimeout(() => {
+    if (STRIPE_DEVICE)
+        stripeRecover();
+}, 4000);
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && STRIPE_DEVICE)
+        setTimeout(stripeRecover, 1500);
+});
+
+// ---------- Refunds from the app ----------
+async function stripeRefund(key) {
+    let o = stripeOrder(key);
+    if (!o)
+        return;
+    let p = o.payment, paid = num(p.charged || o.total), left = Math.round((paid - num(p.refunded)) * 100) / 100;
+    if (left <= 0)
+        return appAlert('This payment has already been fully refunded.');
+    if (p.interac) {
+        if (!await appConfirm(`This sale was paid with Interac debit. Interac can only be refunded with the customer’s card in hand, which the app can’t do yet, so give the customer their money back in cash or by e-transfer.\n\nWe’ll return the ${p.appFee ? 'app fee for the refunded amount' : 'refund in your records'}. Refund ${cash(left)}?`, { ok: 'Refund' }))
+            return;
+    }
+    else if (!await appConfirm(`Refund ${cash(left)} to the customer’s card (${p.cardBrand ? p.cardBrand.toUpperCase() + ' •••• ' + (p.cardLast4 || '') : 'card'})?\n\nIt usually reaches them in 5–10 business days. ${num(p.appFee) ? 'The app fee for it is returned to you.' : ''}`, { ok: `Refund ${cash(left)}` }))
+        return;
+    try {
+        flash('Refunding…');
+        let r = await stripeApi('refund', { id: p.stripePi, amount: Math.round(left * 100) });
+        p.refunded = Math.round((num(p.refunded) + left) * 100) / 100;
+        p.appFee = Math.max(0, Math.round((num(p.appFee) - (r.feeReturned || 0) / 100) * 100) / 100);
+        p.refundedAt = new Date().toISOString();
+        save();
+        if (await appConfirm(`${r.interac ? 'Recorded the refund' : 'Refund sent'} (${cash(left)}). Remove this sale from your records and put the items back in stock?`, { ok: 'Remove sale', cancel: 'Keep it' }))
+            return deleteSaleBase(key, true);
+        render();
+    }
+    catch (e) {
+        appAlert(stripeMsg(e), 'Refund');
+    }
+}
+
 // ---------- Saved sales paid with Stripe ----------
 function stripeOrder(key) {
     let o = data.orders.find(x => x.id === key);
@@ -390,8 +514,9 @@ saleEdit = function () {
     let h = saleEditBase(), o = stripeOrder(selected);
     if (!o)
         return h;
-    let p = o.payment, card = p.cardBrand ? `${esc(p.cardBrand.toUpperCase())} •••• ${esc(p.cardLast4 || '')}` : 'Card';
-    let paid = `<div class="eyebrow">Paid by</div><p class="muted" style="margin:6px 0 0">${card} · Tap to Pay (Stripe${p.test ? ', test' : ''})</p><p class="muted" style="margin:4px 0 0">Fees taken from your payout: Stripe ${p.stripeFee == null ? 'not recorded' : cash(p.stripeFee)} · app fee ${cash(num(p.appFee))}</p><p class="hint">Changing the price or discount here doesn't change what Stripe charged. Refund any difference in your Stripe Dashboard.</p></div>`;
+    let p = o.payment, card = p.interac ? `Interac debit${p.cardLast4 ? ' •••• ' + esc(p.cardLast4) : ''}` : p.cardBrand ? `${esc(p.cardBrand.toUpperCase())} •••• ${esc(p.cardLast4 || '')}` : 'Card';
+    let refunded = num(p.refunded), full = refunded >= num(p.charged || o.total) - 0.004;
+    let paid = `<div class="eyebrow">Paid by</div><p class="muted" style="margin:6px 0 0">${card} · Tap to Pay (Stripe${p.test ? ', test' : ''})</p><p class="muted" style="margin:4px 0 0">Fees taken from your payout: Stripe ${p.stripeFee == null ? 'not recorded' : cash(p.stripeFee)} · app fee ${cash(num(p.appFee))}</p>${refunded ? `<p style="margin:6px 0 0"><span class="pill">${full ? 'Refunded' : 'Partly refunded'} · ${cash(refunded)}</span></p>` : ''}${full ? '' : `<div class="actions"><button class="alt small" onclick="stripeRefund('${esc(selected)}')">${ic('card', 15)} Refund${refunded ? ' the rest' : ''}</button></div>`}<p class="hint">Changing the price or discount here doesn't change what Stripe charged. Use Refund to give money back.</p></div>`;
     return h.replace(/<div class="eyebrow">Paid by<\/div><div class="paygrid">[\s\S]*?<\/div><\/div>/, paid);
 };
 const setPayMethodBase = setPayMethod;
@@ -402,7 +527,7 @@ setPayMethod = function (key, k) {
 };
 const deleteSaleBase = deleteSale;
 deleteSale = async function (key) {
-    if (stripeOrder(key) && !await appConfirm('This sale was paid with Tap to Pay. Deleting it here doesn’t refund the card. Refund it in your Stripe Dashboard.\n\nContinue?', { ok: 'Continue' }))
+    if (stripeOrder(key) && !num(stripeOrder(key).payment.refunded) && !await appConfirm('This sale was paid with Tap to Pay. Deleting it doesn’t refund the card. To give the money back, open the sale and tap Refund first.\n\nDelete anyway?', { ok: 'Delete' }))
         return;
     return deleteSaleBase(key);
 };
