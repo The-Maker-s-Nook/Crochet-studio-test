@@ -64,9 +64,9 @@ jobs:
         if: steps.check.outputs.go == 'yes'
         run: |
           set -- STRIPE_MODE="$STRIPE_MODE" STRIPE_SECRET_KEY="$STRIPE_SECRET_KEY"
-          [ -n "$STRIPE_WEBHOOK_SECRET" ] && set -- "$@" STRIPE_WEBHOOK_SECRET="$STRIPE_WEBHOOK_SECRET"
-          [ -n "$STRIPE_SECRET_KEY_LIVE" ] && set -- "$@" STRIPE_SECRET_KEY_LIVE="$STRIPE_SECRET_KEY_LIVE"
-          [ -n "$STRIPE_WEBHOOK_SECRET_LIVE" ] && set -- "$@" STRIPE_WEBHOOK_SECRET_LIVE="$STRIPE_WEBHOOK_SECRET_LIVE"
+          if [ -n "$STRIPE_WEBHOOK_SECRET" ]; then set -- "$@" STRIPE_WEBHOOK_SECRET="$STRIPE_WEBHOOK_SECRET"; fi
+          if [ -n "$STRIPE_SECRET_KEY_LIVE" ]; then set -- "$@" STRIPE_SECRET_KEY_LIVE="$STRIPE_SECRET_KEY_LIVE"; fi
+          if [ -n "$STRIPE_WEBHOOK_SECRET_LIVE" ]; then set -- "$@" STRIPE_WEBHOOK_SECRET_LIVE="$STRIPE_WEBHOOK_SECRET_LIVE"; fi
           supabase secrets set "$@" --project-ref "$PROJECT_REF"
 
       - name: Install the Stripe functions
