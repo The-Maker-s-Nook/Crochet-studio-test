@@ -7,7 +7,7 @@ const SHOTS = [
   ['2-products', `go('products'); toggleFolder('t1')`, '#productList', 175],
   ['3-pricing', `editProduct('p2'); setTimeout(()=>{ updatePrice && updatePrice() },300)`, 'h3:text("Pricing")', 150],
   ['4-market', `openMarket('k1')`, 'h3:text("Market inventory")', 135],
-  ['5-sale', `startQuickSale(); setTimeout(()=>{ adjustQuickSale('p1',1); adjustQuickSale('p4',2); adjustQuickSale('p2',1); render() },200)`],
+  ['5-sale', `startQuickSale(); setTimeout(()=>{ adjustQuickSale('p4',2); adjustQuickSale('p2',1); render() },200)`],
   ['6-reports', `go('reports')`]];
 (async () => {
   const b = await chromium.launch(), out = path.join(__dirname, 'raw'); fs.mkdirSync(out, { recursive: true });

@@ -1,6 +1,8 @@
 // Demo account for store screenshots (made-up crochet business). Loaded into the app by shoot.js; never saved to any account.
 const fs = require('fs'), path = require('path');
-const pic = n => 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, 'art', n + '.jpg')).toString('base64');
+// Real product photos (not kept in the repo) live in STORE_PHOTOS; drawn ones in art/
+const PHOTOS = process.env.STORE_PHOTOS || '/mnt/user-data/outputs/owl-crops';
+const pic = n => 'data:image/jpeg;base64,' + fs.readFileSync(n.startsWith('photo:') ? path.join(PHOTOS, n.slice(6) + '.jpg') : path.join(__dirname, 'art', n + '.jpg')).toString('base64');
 module.exports = function demo() {
   const day = n => { let d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
   const T = (n, h) => day(n) + `T${String(h).padStart(2, '0')}:15:00.000Z`;
@@ -11,8 +13,8 @@ module.exports = function demo() {
     ['m7', 'Polyfill', 'cat_stuffing', 'g', 1000, 14.99, 1250]].map(([id, name, categoryId, unit, weight, price, stock, colour]) => ({ id, name, categoryId, unit, weight, price, stock, colour, trackStock: true, store: 'Craft store' }));
   const P = (id, name, img, price, stock, hours, materials, tag, variation) => ({ id, name, variation, price, stock, hours, materials: materials.map(([materialId, amount]) => ({ materialId, amount })), tagIds: [tag], photo: pic(img), photos: [pic(img)], batches: [] });
   const products = [
-    P('p1', 'Mini octopus', 'octopus', 18, 14, 1.2, [['m1', 45], ['m6', 1], ['m7', 20]], 't1', 'Lavender'),
-    P('p2', 'Bunny plush', 'bunny', 32, 7, 2.5, [['m2', 95], ['m6', 1], ['m7', 60]], 't1'),
+    P('p1', 'Grey owl', 'photo:owl-green', 38, 6, 3, [['m1', 140], ['m6', 1], ['m7', 80]], 't1', 'Green scarf'),
+    P('p2', 'Snowy owl', 'photo:owl-red', 38, 7, 3, [['m2', 150], ['m6', 1], ['m7', 80]], 't1', 'Red scarf'),
     P('p3', 'Dino buddy', 'dino', 36, 5, 3, [['m4', 120], ['m6', 1], ['m7', 70]], 't1', 'Sage'),
     P('p4', 'Bee keychain', 'bee', 9, 26, .5, [['m3', 10], ['m7', 4]], 't3'),
     P('p5', 'Cozy beanie', 'beanie', 30, 9, 2, [['m5', 110]], 't2', 'Berry'),
