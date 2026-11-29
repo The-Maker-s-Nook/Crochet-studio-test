@@ -11,18 +11,22 @@ const FONTS = '<link href="https://fonts.googleapis.com/css2?family=Sour+Gummy:w
 const HOUSE = '<svg viewBox="0 0 48 44" width="100%" height="100%"><path d="M33 4H38a1 1 0 0 1 1 1V17.7L32 11.8V5a1 1 0 0 1 1-1Z" fill="currentColor"/><path d="M4 22L24 5L44 22" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 13L38 25V38a2 2 0 0 1-2 2H28V30H20V40H12a2 2 0 0 1-2-2V25Z" fill="currentColor"/></svg>';
 const b64 = f => 'data:image/' + (f.endsWith('.png') ? 'png' : 'jpeg') + ';base64,' + fs.readFileSync(f).toString('base64');
 (async () => {
+  const TAB = !!process.env.TABLET, CW = TAB ? 1600 : 1080, CH = TAB ? 2560 : 1920, RAW = TAB ? 'raw-tablet' : 'raw';
   const b = await chromium.launch(), out = path.join(__dirname, 'play'); fs.mkdirSync(out, { recursive: true });
-  const p = await b.newPage({ viewport: { width: 1080, height: 1920 } }); await require('./fonts.js')(p);
+  const p = await b.newPage({ viewport: { width: CW, height: CH } }); await require('./fonts.js')(p);
   const tmp = path.join(__dirname, 'tmp.html');
   const show = async html => { fs.writeFileSync(tmp, html); await p.goto('http://localhost:8765/tools/store/tmp.html', { waitUntil: 'networkidle' });
     await p.evaluate(async () => { await document.fonts.load('600 80px "Sour Gummy"'); await document.fonts.load('800 40px Nunito'); await document.fonts.load('900 76px Nunito'); await document.fonts.load('700 40px Nunito'); await document.fonts.ready; }); };
   for (const [k, [t, s]] of Object.entries(CAP)) {
-    await show(`<!doctype html><html><head><meta charset="utf-8">${FONTS}<style>body{margin:0;width:1080px;height:1920px;overflow:hidden;background:linear-gradient(180deg,#CDBDEB 0%,#E6DCF7 55%,#F3EEFF 100%);font-family:Nunito,sans-serif;color:#2E1F47;position:relative}
-h1{font-family:Nunito,sans-serif;font-weight:900;font-size:76px;line-height:1.08;letter-spacing:-.5px;margin:0;text-align:center;padding:96px 60px 0}
-p{font-weight:700;font-size:40px;margin:22px 60px 0;text-align:center;color:#5B4782}
-.ph{position:absolute;left:50%;transform:translateX(-50%);top:390px;width:860px;border-radius:56px;overflow:hidden;box-shadow:0 30px 70px rgba(60,30,110,.28),0 0 0 14px #fff}
-.ph img{display:block;width:100%}</style></head><body><h1>${t}</h1><p>${s}</p><div class="ph"><img src="${b64(path.join(__dirname, 'raw', k + '.png'))}"></div></body></html>`);
-    await p.screenshot({ path: path.join(out, `phone-${k}.png`) });
+    await show(`<!doctype html><html><head><meta charset="utf-8">${FONTS}<style>body{margin:0;width:${CW}px;height:${CH}px;overflow:hidden;background:linear-gradient(180deg,#CDBDEB 0%,#E6DCF7 55%,#F3EEFF 100%);font-family:Nunito,sans-serif;color:#2E1F47;position:relative}
+h1{font-family:Nunito,sans-serif;font-weight:900;font-size:${TAB ? 104 : 76}px;line-height:1.08;letter-spacing:-.5px;margin:0;text-align:center;padding:96px 60px 0}
+p{font-weight:700;font-size:${TAB ? 54 : 40}px;margin:22px 60px 0;text-align:center;color:#5B4782}
+.ph{position:absolute;left:50%;transform:translateX(-50%);top:${TAB ? 470 : 390}px;width:${TAB ? 1340 : 860}px;border-radius:56px;overflow:hidden;box-shadow:0 30px 70px rgba(60,30,110,.28),0 0 0 14px #fff}
+.ph img{display:block;width:100%}</style></head><body><h1>${t}</h1><p>${s}</p><div class="ph"><img src="${b64(path.join(__dirname, RAW, k + '.png'))}"></div></body></html>`);
+    await p.screenshot({ path: path.join(out, `${TAB ? 'tablet' : 'phone'}-${k}.png`) });
+  }
+  if (TAB) { fs.unlinkSync(tmp); await b.close(); return; }
+  {
   }
   // Feature graphic
   const PH = process.env.STORE_PHOTOS, art = (PH ? ['owl-red', 'goose', 'turtle', 'chameleon'].map(n => path.join(PH, n + '.jpg')) : ['octopus', 'bunny', 'bee', 'dino'].map(n => path.join(__dirname, 'art', n + '.jpg'))).map(b64);

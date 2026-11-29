@@ -1,7 +1,7 @@
 // node shoot.js  (serve the repo root on :8765 first) -> raw/*.png app screens with the demo account
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
 const demo = require('./demo.js')();
-const W = 412, H = 732, DSF = 2.5;
+const TAB = !!process.env.TABLET, W = TAB ? 800 : 412, H = TAB ? 1180 : 732, DSF = TAB ? 2 : 2.5;
 const SHOTS = [
   ['1-home', `go('home')`],
   ['2-products', `go('products'); toggleFolder('t1')`, '#productList', 175],
@@ -10,7 +10,7 @@ const SHOTS = [
   ['5-sale', `startQuickSale(); setTimeout(()=>{ adjustQuickSale('p3',1); adjustQuickSale('p1',2); render() },200)`],
   ['6-reports', `go('reports')`]];
 (async () => {
-  const b = await chromium.launch(), out = path.join(__dirname, 'raw'); fs.mkdirSync(out, { recursive: true });
+  const b = await chromium.launch(), out = path.join(__dirname, TAB ? 'raw-tablet' : 'raw'); fs.mkdirSync(out, { recursive: true });
   const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DSF });
   await require('./fonts.js')(ctx);
   const p = await ctx.newPage(); p.on('pageerror', e => console.log('ERR', e.message));

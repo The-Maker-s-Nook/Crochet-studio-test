@@ -36,6 +36,6 @@ module.exports = function demo() {
   sell(null, -3, 18, [['p6', 1]], 'etransfer'); sell(null, -9, 19, [['p2', 1]], 'etransfer');
   const expenses = [{ id: 'e1', name: 'Michaels', amount: 64.37, category: 'Yarn', date: day(-12) }, { id: 'e2', name: 'Dollarama', amount: 11.25, category: 'Packaging', date: day(-8), marketId: 'k1' }, { id: 'e3', name: 'Winter Makers Market', amount: 85, category: 'Booth fees', date: day(-20), marketId: 'k1' }];
   const reminders = [{ id: 'r1', kind: 'product', refId: 'p6', done: false, created: day(-2) }, { id: 'r2', kind: 'material', refId: 'm3', done: false, created: day(-2) }, { id: 'r3', kind: 'note', text: 'Order more gift bags', done: false, created: day(-1) }];
-  return { productCategories: [{ id: 't1', name: 'Plushies' }, { id: 't2', name: 'Wearables & bags' }, { id: 't3', name: 'Small gifts' }], materials: mats, products, markets, sales, orders, expenses, reminders,
+  return { productCategories: [{ id: 't1', name: 'Plushies' }, { id: 't3', name: 'Small gifts' }], materials: mats, products, markets, sales, orders, expenses, reminders,
     settings: { userName: 'Jess', businessName: 'Cozy Loop Crochet', setupDone: true, country: 'CA', currency: 'CAD', taxRate: 13 }, lastBackup: Date.now() };
 };
