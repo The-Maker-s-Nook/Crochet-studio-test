@@ -545,9 +545,32 @@ function nativeSocial() {
 function googleBtn(cls = 'btn-wide btn-white') {
     return `<button type="button" class="${cls} gbtn" onclick="googleSignIn()"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> Continue with Google</button>`;
 }
-// Phone app: asks the phone's Google account picker for an ID token. Returns '' if the person closes the picker.
-async function nativeGoogleToken(sl) {
-    socialReady = socialReady || sl.initialize({ google: { webClientId: GOOGLE_WEB_CLIENT } });
+// Apple: switch on once the Apple Developer account, the Apple keys and Supabase's Apple provider are set up.
+// Apple is offered on iPhone/iPad and the website only; the Android app shows Google only.
+const APPLE_READY = false, APP_BUNDLE_ID = 'ca.themakersnook.app';
+// iPhone/iPad Google sign-in needs its own "iOS" client from Google Cloud (bundle ID ca.themakersnook.app). Paste it here.
+const GOOGLE_IOS_CLIENT = '';
+const PROVIDER_NAME = { google: 'Google', apple: 'Apple' };
+const appPlatform = () => window.Capacitor?.getPlatform?.() || 'web';
+function appleAvailable() {
+    return APPLE_READY && appPlatform() !== 'android';
+}
+function appleBtn(cls = 'btn-wide btn-dark') {
+    return appleAvailable() ? `<button type="button" class="${cls}" onclick="appleSignIn()">Continue with Apple</button>` : '';
+}
+async function sha256Hex(t) {
+    let b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+// Phone app: asks the phone's own Google or Apple sign-in for an ID token. Returns null if the person closes it.
+async function nativeIdToken(sl, provider) {
+    let cfg = { google: { webClientId: GOOGLE_WEB_CLIENT } };
+    if (appPlatform() === 'ios') {
+        if (GOOGLE_IOS_CLIENT)
+            cfg.google.iOSClientId = GOOGLE_IOS_CLIENT;
+        cfg.apple = { clientId: APP_BUNDLE_ID };
+    }
+    socialReady = socialReady || sl.initialize(cfg);
     try {
         await socialReady;
     }
@@ -555,67 +578,90 @@ async function nativeGoogleToken(sl) {
         socialReady = null;
         throw e;
     }
+    let rawNonce = '', options = {};
+    if (provider === 'apple') {
+        rawNonce = [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, '0')).join('');
+        options = { scopes: ['email', 'name'], nonce: await sha256Hex(rawNonce) };
+    }
     let r;
     try {
-        r = await sl.login({ provider: 'google', options: {} });
+        r = await sl.login({ provider, options });
     }
     catch (e) {
-        // Closing the Google account picker is not an error.
-        if (/cancel|dismiss|user.*(closed|abort)/i.test(String(e?.message || e)))
-            return '';
-        throw new Error('Google sign-in didn’t work: ' + (e?.message || e));
+        // Closing the account picker is not an error.
+        if (/cancel|dismiss|user.*(closed|abort)|1001/i.test(String(e?.message || e)))
+            return null;
+        throw new Error(`${PROVIDER_NAME[provider]} sign-in didn’t work: ` + (e?.message || e));
     }
-    let tok = r?.result?.idToken || r?.idToken;
+    let res = r?.result || r || {}, tok = res.idToken || res.identityToken;
     if (!tok)
-        throw new Error('Google didn’t send a sign-in. Please try again.');
-    return tok;
+        throw new Error(`${PROVIDER_NAME[provider]} didn’t send a sign-in. Please try again.`);
+    return { tok, rawNonce, givenName: res.profile?.givenName || '' };
 }
-async function googleSignIn() {
+function idTokenBody(provider, t, link) {
+    let b = { provider, id_token: t.tok };
+    if (t.rawNonce)
+        b.nonce = t.rawNonce;
+    if (link)
+        b.link_identity = true;
+    return b;
+}
+// Apple only shares the person's name the very first time, so keep it for the greeting.
+function keepGivenName(n) {
+    if (n && !data.settings.userName) {
+        data.settings.userName = n;
+        save();
+    }
+}
+async function socialSignIn(provider) {
     if (!navigator.onLine)
         return appAlert("You're offline. Connect to the internet to sign in.");
     let sl = nativeSocial();
     if (!sl) {
-        lsSet('csOAuth', 'signin');
-        location.href = `${SB_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin + '/')}`;
+        lsSet('csOAuth', 'signin:' + provider);
+        location.href = `${SB_URL}/auth/v1/authorize?provider=${provider}&redirect_to=${encodeURIComponent(location.origin + '/')}`;
         return;
     }
     await busy(async () => {
-        let tok = await nativeGoogleToken(sl);
-        if (!tok)
+        let t = await nativeIdToken(sl, provider);
+        if (!t)
             return;
-        setSession(await sbFetch('/auth/v1/token?grant_type=id_token', { method: 'POST', auth: false, body: { provider: 'google', id_token: tok } }));
-        authFlow = { purpose: 'signin', via: 'google', email: session.user.email };
+        setSession(await sbFetch('/auth/v1/token?grant_type=id_token', { method: 'POST', auth: false, body: idTokenBody(provider, t) }));
+        authFlow = { purpose: 'signin', via: provider, email: session.user.email };
         accountIds = null;
+        keepGivenName(t.givenName);
         await afterAuth();
     });
 }
-// For people who signed up with email: add Google as a second way into the same account.
-async function connectGoogle() {
+// Adds Google or Apple as another way into the account you're signed in to. Your data stays the same.
+async function connectSocial(provider) {
     if (!navigator.onLine)
         return appAlert("You're offline. Connect to the internet first.");
-    let sl = nativeSocial();
+    let sl = nativeSocial(), nm = PROVIDER_NAME[provider];
     if (sl)
         return busy(async () => {
             await ensureToken();
-            let tok = await nativeGoogleToken(sl);
-            if (!tok)
+            let t = await nativeIdToken(sl, provider);
+            if (!t)
                 return;
-            let uid = session.user.id, r = await sbFetch('/auth/v1/token?grant_type=id_token', { method: 'POST', body: { provider: 'google', id_token: tok, link_identity: true } });
+            let uid = session.user.id, r = await sbFetch('/auth/v1/token?grant_type=id_token', { method: 'POST', body: idTokenBody(provider, t, true) });
             if (r?.access_token && r.user?.id === uid)
                 setSession(r);
             accountIds = null;
             render();
-            flash('Google is connected. You can sign in with it next time.');
+            flash(`${nm} is connected. You can sign in with it next time.`);
         });
     await busy(async () => {
         await ensureToken();
-        let r = await sbFetch(`/auth/v1/user/identities/authorize?provider=google&skip_http_redirect=true&redirect_to=${encodeURIComponent(location.origin + '/')}`);
+        let r = await sbFetch(`/auth/v1/user/identities/authorize?provider=${provider}&skip_http_redirect=true&redirect_to=${encodeURIComponent(location.origin + '/')}`);
         if (!r?.url)
-            throw new Error('Couldn’t start connecting Google. Please try again.');
-        lsSet('csOAuth', 'link');
+            throw new Error(`Couldn’t start connecting ${nm}. Please try again.`);
+        lsSet('csOAuth', 'link:' + provider);
         location.href = r.url;
     });
 }
+const googleSignIn = () => socialSignIn('google'), appleSignIn = () => socialSignIn('apple');
+const connectGoogle = () => connectSocial('google'), connectApple = () => connectSocial('apple');
 async function loadAccountIds() {
     if (accountIds || !signedIn() || !navigator.onLine)
         return;
@@ -631,6 +677,7 @@ async function loadAccountIds() {
     if (screen === 'settingsAccount')
         render();
 }
+// Settings › Account: which sign-ins this account has, and buttons to add the others.
 function googleRow() {
     if (!signedIn())
         return '';
@@ -638,9 +685,15 @@ function googleRow() {
         loadAccountIds();
         return '';
     }
-    if (accountIds.includes('google'))
-        return `<div class="menu-row static"><span class="tic aqua">${ic('check', 18)}</span><span class="grow"><b>Google connected</b><span class="muted">You can sign in with Google</span></span></div>`;
-    return menuRow('user', 'Connect Google', 'Sign in with Google next time. Your data stays the same', 'connectGoogle()');
+    const done = (p, sub) => `<div class="menu-row static"><span class="tic aqua">${ic('check', 18)}</span><span class="grow"><b>${PROVIDER_NAME[p]} connected</b><span class="muted">${sub}</span></span></div>`;
+    let hasG = accountIds.includes('google'), hasA = accountIds.includes('apple'), rows = '';
+    rows += hasG ? done('google', 'You can sign in with Google on any phone, tablet or computer')
+        : menuRow('user', 'Connect Google', hasA ? 'Use an Android phone too? Connect Google to sign in there. Your data stays the same' : 'Sign in with Google next time. Your data stays the same', 'connectGoogle()');
+    if (hasA)
+        rows += done('apple', 'You can sign in with Apple on iPhone, iPad and the website');
+    else if (appleAvailable())
+        rows += menuRow('user', 'Connect Apple', 'Sign in with Apple on iPhone and iPad. Your data stays the same', 'connectApple()');
+    return rows;
 }
 // ---- Flow ----
 async function busy(fn) {
@@ -1032,7 +1085,7 @@ async function authBoot() {
         }
         let err = h.get('error_description') || q.get('error_description');
         if (err)
-            setTimeout(() => appAlert(friendlyAuth({ message: err, code: h.get('error_code') || q.get('error_code') || '' }) + (oauth === 'link' ? '' : '\n\nYou can also sign in with your email and password.')), 300);
+            setTimeout(() => appAlert(friendlyAuth({ message: err, code: h.get('error_code') || q.get('error_code') || '' }) + (String(oauth).startsWith('link') ? '' : '\n\nYou can also sign in with your email and password.')), 300);
         else {
             let prevSession = session;
             setSession({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: h.get('expires_in'), expires_at: h.get('expires_at'), user: {} });
@@ -1040,9 +1093,9 @@ async function authBoot() {
                 let u = await sbFetch('/auth/v1/user');
                 setSession({ ...session, user: { id: u.id, email: u.email } });
                 accountIds = (u.identities || []).map(i => i.provider);
-                authFlow = { purpose: 'signin', via: 'google', email: u.email };
-                if (oauth === 'link')
-                    setTimeout(() => flash('Google is connected. You can sign in with it next time.'), 400);
+                authFlow = { purpose: 'signin', via: String(oauth).split(':')[1] || 'google', email: u.email };
+                if (String(oauth).startsWith('link'))
+                    setTimeout(() => flash(`${PROVIDER_NAME[String(oauth).split(':')[1]] || 'Google'} is connected. You can sign in with it next time.`), 400);
             }
             catch (e) {
                 console.warn(e);

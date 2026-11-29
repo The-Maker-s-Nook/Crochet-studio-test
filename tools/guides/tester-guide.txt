@@ -42,6 +42,7 @@ iPhones and iPads don't show this warning.
 You can use the app with or without an account. An account keeps your data safe in the cloud and lets you use it on more than one device.
 ### Signing in with Google (easiest)
 On the Welcome screen, tap **Continue with Google** and pick your Google account. That's it: no password or confirmation email. If you already used the app on this phone, tap **Yes, move it** to put your existing data into your account.
+**Using both an iPhone or iPad and an Android phone?** Sign in with **Google** on all of them. The Android app only offers Google, so an account that only has Apple can't be opened there. Already signed in with Apple? Go to **Settings -> Account -> Connect Google** to add it.
 ### Already have an email account? Connect Google
 1. Sign in the way you always have (email and password).
 2. Go to **Settings -> Account -> Connect Google** and pick your Google account.
