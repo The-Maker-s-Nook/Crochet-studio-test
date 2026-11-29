@@ -67,11 +67,11 @@ jobs:
           if [ -n "$STRIPE_WEBHOOK_SECRET" ]; then set -- "$@" STRIPE_WEBHOOK_SECRET="$STRIPE_WEBHOOK_SECRET"; fi
           if [ -n "$STRIPE_SECRET_KEY_LIVE" ]; then set -- "$@" STRIPE_SECRET_KEY_LIVE="$STRIPE_SECRET_KEY_LIVE"; fi
           if [ -n "$STRIPE_WEBHOOK_SECRET_LIVE" ]; then set -- "$@" STRIPE_WEBHOOK_SECRET_LIVE="$STRIPE_WEBHOOK_SECRET_LIVE"; fi
-          supabase secrets set "$@" --project-ref "$PROJECT_REF"
+          supabase secrets set "$@" --project-ref "$PROJECT_REF" --yes
 
       - name: Install the Stripe functions
         if: steps.check.outputs.go == 'yes'
         # Both functions check callers themselves (the app's sign-in, or Stripe's signature), so Supabase's gateway check is off.
         run: |
-          supabase functions deploy stripe --project-ref "$PROJECT_REF" --no-verify-jwt
-          supabase functions deploy stripe-webhook --project-ref "$PROJECT_REF" --no-verify-jwt
+          supabase functions deploy stripe --project-ref "$PROJECT_REF" --no-verify-jwt --yes
+          supabase functions deploy stripe-webhook --project-ref "$PROJECT_REF" --no-verify-jwt --yes
