@@ -545,6 +545,31 @@ function nativeSocial() {
 function googleBtn(cls = 'btn-wide btn-white') {
     return `<button type="button" class="${cls} gbtn" onclick="googleSignIn()"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> Continue with Google</button>`;
 }
+// Phone app: asks the phone's Google account picker for an ID token. Returns '' if the person closes the picker.
+async function nativeGoogleToken(sl) {
+    socialReady = socialReady || sl.initialize({ google: { webClientId: GOOGLE_WEB_CLIENT } });
+    try {
+        await socialReady;
+    }
+    catch (e) {
+        socialReady = null;
+        throw e;
+    }
+    let r;
+    try {
+        r = await sl.login({ provider: 'google', options: {} });
+    }
+    catch (e) {
+        // Closing the Google account picker is not an error.
+        if (/cancel|dismiss|user.*(closed|abort)/i.test(String(e?.message || e)))
+            return '';
+        throw new Error('Google sign-in didn’t work: ' + (e?.message || e));
+    }
+    let tok = r?.result?.idToken || r?.idToken;
+    if (!tok)
+        throw new Error('Google didn’t send a sign-in. Please try again.');
+    return tok;
+}
 async function googleSignIn() {
     if (!navigator.onLine)
         return appAlert("You're offline. Connect to the internet to sign in.");
@@ -555,37 +580,33 @@ async function googleSignIn() {
         return;
     }
     await busy(async () => {
-        socialReady = socialReady || sl.initialize({ google: { webClientId: GOOGLE_WEB_CLIENT } });
-        try {
-            await socialReady;
-        }
-        catch (e) {
-            socialReady = null;
-            throw e;
-        }
-        let r;
-        try {
-            r = await sl.login({ provider: 'google', options: {} });
-        }
-        catch (e) {
-            // Closing the Google account picker is not an error.
-            if (/cancel|dismiss|user.*(closed|abort)/i.test(String(e?.message || e)))
-                return;
-            throw new Error('Google sign-in didn’t work: ' + (e?.message || e));
-        }
-        let tok = r?.result?.idToken || r?.idToken;
+        let tok = await nativeGoogleToken(sl);
         if (!tok)
-            throw new Error('Google didn’t send a sign-in. Please try again.');
+            return;
         setSession(await sbFetch('/auth/v1/token?grant_type=id_token', { method: 'POST', auth: false, body: { provider: 'google', id_token: tok } }));
         authFlow = { purpose: 'signin', via: 'google', email: session.user.email };
         accountIds = null;
         await afterAuth();
     });
 }
-// For people who signed up with email: add Google as a second way into the same account (website only).
+// For people who signed up with email: add Google as a second way into the same account.
 async function connectGoogle() {
     if (!navigator.onLine)
         return appAlert("You're offline. Connect to the internet first.");
+    let sl = nativeSocial();
+    if (sl)
+        return busy(async () => {
+            await ensureToken();
+            let tok = await nativeGoogleToken(sl);
+            if (!tok)
+                return;
+            let uid = session.user.id, r = await sbFetch('/auth/v1/token?grant_type=id_token', { method: 'POST', body: { provider: 'google', id_token: tok, link_identity: true } });
+            if (r?.access_token && r.user?.id === uid)
+                setSession(r);
+            accountIds = null;
+            render();
+            flash('Google is connected. You can sign in with it next time.');
+        });
     await busy(async () => {
         await ensureToken();
         let r = await sbFetch(`/auth/v1/user/identities/authorize?provider=google&skip_http_redirect=true&redirect_to=${encodeURIComponent(location.origin + '/')}`);
@@ -619,8 +640,6 @@ function googleRow() {
     }
     if (accountIds.includes('google'))
         return `<div class="menu-row static"><span class="tic aqua">${ic('check', 18)}</span><span class="grow"><b>Google connected</b><span class="muted">You can sign in with Google</span></span></div>`;
-    if (nativeSocial())
-        return `<div class="menu-row static"><span class="tic lav">${ic('user', 18)}</span><span class="grow"><b>Sign in with Google</b><span class="muted">Use Continue with Google with the same Gmail address, or connect a different Google account at app.themakersnook.ca</span></span></div>`;
     return menuRow('user', 'Connect Google', 'Sign in with Google next time. Your data stays the same', 'connectGoogle()');
 }
 // ---- Flow ----
