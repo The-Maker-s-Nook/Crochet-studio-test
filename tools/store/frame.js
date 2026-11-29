@@ -15,10 +15,10 @@ const b64 = f => 'data:image/' + (f.endsWith('.png') ? 'png' : 'jpeg') + ';base6
   const p = await b.newPage({ viewport: { width: 1080, height: 1920 } }); await require('./fonts.js')(p);
   const tmp = path.join(__dirname, 'tmp.html');
   const show = async html => { fs.writeFileSync(tmp, html); await p.goto('http://localhost:8765/tools/store/tmp.html', { waitUntil: 'networkidle' });
-    await p.evaluate(async () => { await document.fonts.load('600 80px "Sour Gummy"'); await document.fonts.load('800 40px Nunito'); await document.fonts.load('700 40px Nunito'); await document.fonts.ready; }); };
+    await p.evaluate(async () => { await document.fonts.load('600 80px "Sour Gummy"'); await document.fonts.load('800 40px Nunito'); await document.fonts.load('900 76px Nunito'); await document.fonts.load('700 40px Nunito'); await document.fonts.ready; }); };
   for (const [k, [t, s]] of Object.entries(CAP)) {
     await show(`<!doctype html><html><head><meta charset="utf-8">${FONTS}<style>body{margin:0;width:1080px;height:1920px;overflow:hidden;background:linear-gradient(180deg,#CDBDEB 0%,#E6DCF7 55%,#F3EEFF 100%);font-family:Nunito,sans-serif;color:#2E1F47;position:relative}
-h1{font-family:'Sour Gummy',sans-serif;font-weight:600;font-size:78px;line-height:1.05;margin:0;text-align:center;padding:96px 60px 0}
+h1{font-family:Nunito,sans-serif;font-weight:900;font-size:76px;line-height:1.08;letter-spacing:-.5px;margin:0;text-align:center;padding:96px 60px 0}
 p{font-weight:700;font-size:40px;margin:22px 60px 0;text-align:center;color:#5B4782}
 .ph{position:absolute;left:50%;transform:translateX(-50%);top:390px;width:860px;border-radius:56px;overflow:hidden;box-shadow:0 30px 70px rgba(60,30,110,.28),0 0 0 14px #fff}
 .ph img{display:block;width:100%}</style></head><body><h1>${t}</h1><p>${s}</p><div class="ph"><img src="${b64(path.join(__dirname, 'raw', k + '.png'))}"></div></body></html>`);
@@ -30,7 +30,7 @@ p{font-weight:700;font-size:40px;margin:22px 60px 0;text-align:center;color:#5B4
   await show(`<!doctype html><html><head><meta charset="utf-8">${FONTS}<style>body{margin:0;width:1024px;height:500px;overflow:hidden;background:#CDBDEB;font-family:Nunito,sans-serif;color:#2E1F47;position:relative}
 .brand{position:absolute;left:56px;top:92px;display:flex;align-items:center;gap:22px;color:#111}.house{width:100px;height:92px}
 .name{font-family:'Sour Gummy',sans-serif;font-weight:600;font-size:64px;line-height:.95}.the{display:block;font-size:28px;margin-left:3px}
-.tag{position:absolute;left:58px;top:250px;font-weight:800;font-size:36px;color:#3F2E5E;line-height:1.2}
+.tag{position:absolute;left:58px;top:250px;font-weight:900;font-size:36px;color:#3F2E5E;line-height:1.2}
 .sub{position:absolute;left:58px;top:310px;font-weight:700;font-size:25px;color:#5B4782;width:440px;line-height:1.35}
 .pics{position:absolute;right:10px;top:42px;width:420px;height:420px}.pics img{position:absolute;width:172px;height:172px;border-radius:44px;box-shadow:0 14px 30px rgba(60,30,110,.25);border:8px solid #fff}</style></head><body>
 <div class="brand"><div class="house">${HOUSE}</div><div class="name"><span class="the">The</span>Makers Nook</div></div>
