@@ -20,7 +20,7 @@ You must be at least 18 years old. If you use the app for a business, you confir
 ## 3. Your account
 
 - An account is optional. Without one, your information stays only on your device. Some features, such as syncing between devices and Stripe card payments, need an account.
-- You sign in with your email address and a password, or with your Google or Apple account once those options are available. We don't see or store your Google or Apple password.
+- You sign in with your Google account, or with your email address and a password. Signing in with Apple will be added later. We don't see or store your Google or Apple password.
 - Your sign-in details are personal: don't share them. Tell us right away at support@themakersnook.ca if you think someone else has used your account.
 - You are responsible for activity on your account.
 - You can delete your account at any time in Settings → Account → Delete account, or by following the instructions at themakersnook.ca/delete-account. If you have an active subscription, cancel it in your App Store or Google Play account first. Deleting your account doesn't close your Stripe account (see section 10).

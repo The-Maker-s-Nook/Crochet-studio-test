@@ -63,8 +63,8 @@ a{color:#8E2A4C}a:hover{color:#2E1F47}
 <p>The app is built so you <strong>don't need to enter your customers' personal information</strong>: sales record what was sold and how it was paid, not who bought it. If you choose to type a customer's details into a note, you are responsible for having their permission, and we store it only on your behalf, the same way as the rest of your records. Your customers' questions about their own information should go to you.</p>
 <h3>Account information (only if you create an account)</h3>
 <ul>
-<li>You sign in with your <strong>email address</strong> and a <strong>password</strong>. Your password is stored in scrambled (hashed) form by our sign-in provider, and we cannot see it.</li>
-<li>When <strong>Google</strong> or <strong>Apple</strong> sign-in is available and you choose it, we receive your <strong>name</strong> and <strong>email address</strong> from them. Apple lets you hide your real email address; we then receive a private relay address instead. We never receive your Google or Apple password.</li>
+<li>You sign in with your <strong>Google account</strong>, or with your <strong>email address</strong> and a <strong>password</strong>. A password is stored in scrambled (hashed) form by our sign-in provider, and we cannot see it.</li>
+<li>If you sign in with <strong>Google</strong>, Google shares your <strong>name</strong>, <strong>email address</strong> and a link to your <strong>profile picture</strong> with us. We only use them to identify your account. When <strong>Apple</strong> sign-in is available and you choose it, we receive your name and email address; Apple lets you hide your real email address, and we then receive a private relay address instead. We never receive your Google or Apple password.</li>
 <li>Basic sign-in records, such as when your account was created and last signed in.</li>
 </ul>
 <h3>Information from card payments (only if you turn them on)</h3>
@@ -152,9 +152,14 @@ a{color:#8E2A4C}a:hover{color:#2E1F47}
 <td>Your account email, business name and selling address; payment details are handled by Stripe</td>
 </tr>
 <tr>
-<td>Google / Apple sign-in (when available)</td>
-<td>Lets you sign in with your Google or Apple account</td>
-<td>Confirms who you are; shares your name and email with us</td>
+<td>Google sign-in</td>
+<td>Lets you sign in with your Google account</td>
+<td>Confirms who you are; shares your name, email address and profile picture link with us</td>
+</tr>
+<tr>
+<td>Apple sign-in (when available)</td>
+<td>Lets you sign in with your Apple account</td>
+<td>Confirms who you are; shares your name and email (or a private relay address) with us</td>
 </tr>
 <tr>
 <td>Apple App Store / Google Play (when available)</td>
