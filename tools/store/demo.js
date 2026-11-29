@@ -15,9 +15,9 @@ module.exports = function demo() {
   const products = [
     P('p1', 'Grey owl', 'photo:owl-green', 38, 6, 3, [['m1', 140], ['m6', 1], ['m7', 80]], 't1', 'Green scarf'),
     P('p2', 'Snowy owl', 'photo:owl-red', 38, 7, 3, [['m2', 150], ['m6', 1], ['m7', 80]], 't1', 'Red scarf'),
-    P('p3', 'Dino buddy', 'dino', 36, 5, 3, [['m4', 120], ['m6', 1], ['m7', 70]], 't1', 'Sage'),
-    P('p4', 'Bee keychain', 'bee', 9, 26, .5, [['m3', 10], ['m7', 4]], 't3'),
-    P('p5', 'Cozy beanie', 'beanie', 30, 9, 2, [['m5', 110]], 't2', 'Berry'),
+    P('p3', 'Goose plush', 'photo:goose', 40, 5, 3.5, [['m2', 160], ['m3', 30], ['m6', 1], ['m7', 90]], 't1', 'Pink bow'),
+    P('p4', 'Santa critter ornament', 'photo:santa', 16, 26, 1, [['m3', 20], ['m5', 15], ['m7', 10]], 't3'),
+    P('p5', 'Hippo plush', 'photo:hippo', 35, 9, 3, [['m4', 180], ['m6', 1], ['m7', 90]], 't1', 'Sage'),
     P('p6', 'Market tote', 'tote', 42, 4, 4, [['m4', 240]], 't2'),
     P('p7', 'Granny coasters (set of 2)', 'coasters', 14, 12, .8, [['m1', 15], ['m2', 15], ['m3', 8]], 't3'),
     P('p8', 'Pocket cactus', 'cactus', 12, 15, .7, [['m4', 25], ['m7', 8]], 't3')];
