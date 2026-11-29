@@ -19,7 +19,7 @@ module.exports = function demo() {
     P('p4', 'Santa critter ornament', 'photo:santa', 16, 26, 1, [['m3', 20], ['m5', 15], ['m7', 10]], 't3'),
     P('p5', 'Hippo plush', 'photo:hippo', 35, 9, 3, [['m4', 180], ['m6', 1], ['m7', 90]], 't1', 'Sage'),
     P('p6', 'Market tote', 'tote', 42, 4, 4, [['m4', 240]], 't2'),
-    P('p7', 'Granny coasters (set of 2)', 'coasters', 14, 12, .8, [['m1', 15], ['m2', 15], ['m3', 8]], 't3'),
+    P('p7', 'Strawberry buddy', 'photo:strawberries', 12, 15, .8, [['m5', 30], ['m4', 10], ['m6', 1], ['m7', 15]], 't3'),
     P('p8', 'Pocket cactus', 'cactus', 12, 15, .7, [['m4', 25], ['m7', 8]], 't3')];
   const markets = [
     { id: 'k1', name: 'Winter Makers Market', days: [{ date: day(6), start: '10:00', end: '16:00' }, { date: day(7), start: '10:00', end: '15:00' }], location: 'Riverside Community Centre', cost: 85, target: 900, items: { p1: 10, p2: 5, p3: 4, p4: 18, p5: 6, p6: 3, p7: 8, p8: 10 }, todos: [{ id: 'td1', text: 'Print price tags', done: true }, { id: 'td2', text: 'Pack table cloth and stands', done: true }, { id: 'td3', text: 'Charge card reader', done: false }, { id: 'td4', text: 'Bring change float', done: false }] },
