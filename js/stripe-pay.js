@@ -74,7 +74,7 @@ function stripePanel() {
         stripeRefresh(true).then(render);
     if (!i)
         return `<div class="panel"><h3>Stripe</h3><p class="muted">${stripeErr ? esc(stripeErr) : 'Checking your Stripe setup…'}</p>${stripeErr ? `<button class="alt" onclick="stripeErr='';stripeRefresh(true).then(render);render()">Try again</button>` : ''}</div>`;
-    let fee = i.paid ? '<b>Pro:</b> no app fee. You pay only Stripe’s normal card fee.' : `<b>Free plan:</b> a ${i.feePct}% app fee is added to each card sale, on top of Stripe’s normal card fee. Pro has no app fee.`;
+    let fee = i.paid ? '<b>Pro:</b> no app fee. You pay only Stripe’s normal card fee.' : !i.feePct ? '<b>No app fee while testing.</b> You pay only Stripe’s normal card fee. (At launch, Free-plan card sales have a small app fee; Pro has none.)' : `<b>Free plan:</b> a ${i.feePct}% app fee is added to each card sale, on top of Stripe’s normal card fee. Pro has no app fee.`;
     let acct = !i.connected
         ? `<p class="hint">Stripe opens its own sign-up in your browser. You’ll add your business details and the bank account where your sales are paid out. Your money goes straight to you.</p><button onclick="stripeConnect()">${ic('card', 18)} Connect Stripe</button>`
         : !i.ready

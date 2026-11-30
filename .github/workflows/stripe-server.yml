@@ -7,8 +7,9 @@
 #   STRIPE_WEBHOOK_SECRET       - signing secret of the sandbox webhook endpoint (whsec_...), optional until the webhook is set up
 #   STRIPE_SECRET_KEY_LIVE      - Stripe LIVE secret key (sk_live_... or a restricted rk_live_...), only when going live
 #   STRIPE_WEBHOOK_SECRET_LIVE  - signing secret of the live webhook endpoint, only when going live
-# Repository variable (Settings › Secrets and variables › Actions › Variables):
+# Repository variables (Settings › Secrets and variables › Actions › Variables):
 #   STRIPE_MODE = test (default) or live. Real money moves only when this is "live" AND the live key is added.
+#   APP_FEE_PCT = app fee on Free-plan card sales in percent. Not set = 0 (testing). Set to 1 at launch.
 name: Stripe server
 
 on:
@@ -28,6 +29,8 @@ jobs:
       STRIPE_SECRET_KEY_LIVE: ${{ secrets.STRIPE_SECRET_KEY_LIVE }}
       STRIPE_WEBHOOK_SECRET_LIVE: ${{ secrets.STRIPE_WEBHOOK_SECRET_LIVE }}
       STRIPE_MODE: ${{ vars.STRIPE_MODE || 'test' }}
+      # App fee on Free-plan card sales, in percent. 0 while testing (no fee for testers); set the variable APP_FEE_PCT to 1 at launch.
+      APP_FEE_PCT: ${{ vars.APP_FEE_PCT || '0' }}
       PROJECT_REF: jrxapujzegvsjgljzxrp
     steps:
       - uses: actions/checkout@v4
@@ -53,13 +56,13 @@ jobs:
           if [ "$STRIPE_MODE" = "live" ] && [ -z "$STRIPE_SECRET_KEY_LIVE" ]; then
             echo "::error::STRIPE_MODE is live but STRIPE_SECRET_KEY_LIVE isn't added."; exit 1
           fi
-          echo "Mode: $STRIPE_MODE"
+          echo "Mode: $STRIPE_MODE · app fee: $APP_FEE_PCT%"
           echo "go=yes" >> "$GITHUB_OUTPUT"
 
       - name: Give the server the Stripe keys
         if: steps.check.outputs.go == 'yes'
         run: |
-          set -- STRIPE_MODE="$STRIPE_MODE" STRIPE_SECRET_KEY="$STRIPE_SECRET_KEY"
+          set -- STRIPE_MODE="$STRIPE_MODE" APP_FEE_PCT="$APP_FEE_PCT" STRIPE_SECRET_KEY="$STRIPE_SECRET_KEY"
           if [ -n "$STRIPE_WEBHOOK_SECRET" ]; then set -- "$@" STRIPE_WEBHOOK_SECRET="$STRIPE_WEBHOOK_SECRET"; fi
           if [ -n "$STRIPE_SECRET_KEY_LIVE" ]; then set -- "$@" STRIPE_SECRET_KEY_LIVE="$STRIPE_SECRET_KEY_LIVE"; fi
           if [ -n "$STRIPE_WEBHOOK_SECRET_LIVE" ]; then set -- "$@" STRIPE_WEBHOOK_SECRET_LIVE="$STRIPE_WEBHOOK_SECRET_LIVE"; fi

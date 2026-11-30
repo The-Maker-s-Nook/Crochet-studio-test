@@ -25,7 +25,9 @@ const STRIPE_KEY = (MODE === 'live' ? Deno.env.get('STRIPE_SECRET_KEY_LIVE') : D
 const SB_URL = Deno.env.get('SUPABASE_URL') || '';
 const SB_SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 const SANDBOX = STRIPE_KEY.startsWith('sk_test_');
-const FREE_FEE_PCT = 1; // app fee for free-plan users, percent of each card sale
+// App fee for free-plan users, percent of each card sale. Set by the GitHub variable APP_FEE_PCT:
+// 0 while testing (testers pay no app fee), 1 at launch.
+const FREE_FEE_PCT = Math.max(0, Math.min(5, Number(Deno.env.get('APP_FEE_PCT') ?? '1') || 0));
 const RETURN_URL = 'https://app.themakersnook.ca/?stripe=done';
 const REFRESH_URL = 'https://app.themakersnook.ca/?stripe=again';
 // app_metadata key for this mode (test keeps the original names so existing sandbox setups carry on)
