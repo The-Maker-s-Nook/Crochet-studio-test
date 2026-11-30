@@ -306,8 +306,11 @@ async function handle(action: string, b: Record<string, any>, user: User) {
         const feeBack = await returnAppFee(acct, ch.id, want, pi.amount);
         return { interac: true, refunded: 0, feeReturned: feeBack };
       }
-      const r = await stripe('POST', '/refunds', { payment_intent: pi.id, amount: want, refund_application_fee: true, metadata: { user_id: user.id } }, acct);
+      // Only ask Stripe to return the app fee when this payment had one (0% while testing, and Pro accounts, have none)
       const fee = pi.application_fee_amount || 0;
+      const params: Record<string, unknown> = { payment_intent: pi.id, amount: want, metadata: { user_id: user.id } };
+      if (fee > 0 && ch.application_fee) params.refund_application_fee = true;
+      const r = await stripe('POST', '/refunds', params, acct);
       return { interac: false, refunded: r.amount, status: r.status, feeReturned: fee ? Math.round(fee * want / pi.amount) : 0 };
     }
     case 'test_plan': {
