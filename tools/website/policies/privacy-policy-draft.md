@@ -1,7 +1,7 @@
 # Privacy Policy — DRAFT
 
 > **DRAFT for review. Not published.** Filled in Oct 23, 2026. **Updated Nov 28, 2026** after comparing it with the privacy policies of comparable Canadian apps (see `claude/policy-benchmark-canadian-apps.md`) and Canadian requirements (PIPEDA, Quebec Law 25, Quebec's French-language rules, Google Play's account-deletion rule). Still open: [EFFECTIVE DATE] (set on the day it's published). Have a lawyer review before publishing.
-> Written to match how the app works as of update 23–24 (Nov 2026): address app.themakersnook.ca, account emails sent from support@themakersnook.ca through Zoho, Square card payments, colour themes. Google sign-in is live (update 25). Stripe card payments, Apple sign-in and store subscriptions are described as "when available" so the policy doesn't need rewriting when they arrive. Update it whenever the app starts collecting or sharing something new (e.g. analytics, push notifications, crash reports).
+> Written to match how the app works as of update 23–24 (Nov 2026): address app.themakersnook.ca, account emails sent from support@themakersnook.ca through Zoho, Square card payments, colour themes. Google sign-in is live (update 25). **Stripe Tap to Pay (cards and Interac debit) is live in the Android app (Nov 30, 2026).** Apple sign-in and store subscriptions are described as "when available" so the policy doesn't need rewriting when they arrive. Update it whenever the app starts collecting or sharing something new (e.g. analytics, push notifications, crash reports).
 
 **Effective date:** [EFFECTIVE DATE]
 
@@ -13,7 +13,7 @@ The Makers Nook ("the app", "we", "us") is operated by Baylee Mete, doing busine
 - If you create an account, your information is stored securely in the cloud **in Canada** so it syncs between your devices. **Only you can see it.**
 - We **do not sell** your information, **do not show ads**, and **do not use tracking, advertising or analytics tools**.
 - We **do not use your records, photos or patterns to train artificial intelligence (AI)**, and we don't let our providers do so.
-- We never see or store your **card numbers**. Card payments are handled by Square, or by Stripe when available.
+- We never see or store your **card numbers**. Card payments are handled by Square, or by Stripe (Tap to Pay in the Android app).
 - You can **download a copy** of your data or **delete your account** at any time.
 
 ## 2. Information we collect
@@ -35,7 +35,7 @@ The app is built so you **don't need to enter your customers' personal informati
 
 ### Information from card payments (only if you turn them on)
 - **Square:** when you take a card payment, the app sends the **sale total**, the **currency** and a short **note listing the items sold** to the Square app on your device. Square returns a **transaction reference number**, which we save with the sale.
-- **Stripe (when available):** to connect your Stripe account, we send Stripe your **account email**, your **business name** (if entered) and the **selling address** you add. Stripe collects any identity and banking information **directly from you**. For each card payment we receive and keep the **amount, Stripe's fee, the app fee, the payment status and a payment reference**, so your sales and Reports are accurate. Tap to Pay needs your device's **location permission** while a payment is taken; Stripe requires this to protect payments. We don't store your location.
+- **Stripe (Tap to Pay in the Android app):** to connect your Stripe account, we send Stripe your **account email**, your **business name** (if entered) and the **selling address** you add. Stripe collects any identity and banking information **directly from you**. For each card or Interac debit payment we receive and keep the **amount, Stripe's fee, the app fee, the payment status, the card type and last 4 digits, any refund, and a payment reference**, so your sales and Reports are accurate. Tap to Pay needs your device's **precise location permission** while a payment is taken; Stripe requires this to protect payments. We don't store your location.
 - In both cases we **never receive card numbers** or your customer's payment details.
 
 ### Subscriptions (app-store versions)
@@ -93,7 +93,7 @@ We share information only with providers that help us run the app, and only what
 | Netlify | Hosts the app's website (app.themakersnook.ca) | Basic technical information when the app loads |
 | Zoho Mail | Our support inbox, and sends account emails (sign-up and password codes) | Emails you send us; your email address and the content of account emails |
 | Square (optional) | Card payments, only if you turn it on | Sale total, currency and a note listing items sold |
-| Stripe (optional, when available) | Card payments and Tap to Pay, only if you connect it | Your account email, business name and selling address; payment details are handled by Stripe |
+| Stripe (optional) | Card and Interac debit payments with Tap to Pay, only if you connect it | Your account email, business name and selling address; payment details are handled by Stripe |
 | Google sign-in | Lets you sign in with your Google account | Confirms who you are; shares your name, email address and profile picture link with us |
 | Apple sign-in (when available) | Lets you sign in with your Apple account | Confirms who you are; shares your name and email (or a private relay address) with us |
 | Apple App Store / Google Play (when available) | App downloads and subscription billing | Purchase information, under their own privacy policies |
@@ -113,7 +113,7 @@ Square, Stripe, Apple and Google handle payments under their own privacy policie
 - **With an account:** we keep your information until you delete your account. When you delete your account, your data, photos and pattern files are deleted from our cloud storage. Copies may remain in our provider's routine backups for up to 7 days before being removed automatically.
 - **If a subscription ends:** your information stays saved in your account; features that need a subscription are locked until you subscribe again or delete your account.
 - **Signing out** removes your data from that device; it stays safely in your account.
-- **Card payment and app-fee records** (when Stripe is available) are kept as long as tax law requires us to keep records of fees we charge (generally 6 years in Canada), even after the rest of your account is deleted. Stripe keeps its own records under its policies.
+- **Card payment and app-fee records** (Stripe) are kept as long as tax law requires us to keep records of fees we charge (generally 6 years in Canada), even after the rest of your account is deleted. Stripe keeps its own records under its policies.
 - **Support emails** are kept as long as needed to help you, then deleted.
 
 ## 8. Your choices and rights

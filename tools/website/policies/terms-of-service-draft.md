@@ -1,6 +1,6 @@
 # Terms of Service — DRAFT
 
-> **DRAFT for review. Not published.** Filled in Oct 23, 2026; updated Oct 31, 2026 for Stripe card payments (Tap to Pay) with the 1% app fee. **Updated Nov 28, 2026** after comparing it with the terms of comparable Canadian apps (see `claude/policy-benchmark-canadian-apps.md`) and Canadian requirements (Quebec consumer and French-language rules, Ontario's Consumer Protection Act 2023, Apple/Google store rules). Still open: [EFFECTIVE DATE] (set on the day it's published). Have a lawyer review before publishing.
+> **DRAFT for review. Not published.** Filled in Oct 23, 2026; updated Oct 31, 2026 for Stripe card payments (Tap to Pay) with the 1% app fee. **Updated Nov 30, 2026: Stripe Tap to Pay is live in the Android app (cards and Interac debit, refunds in the app).** **Updated Nov 28, 2026** after comparing it with the terms of comparable Canadian apps (see `claude/policy-benchmark-canadian-apps.md`) and Canadian requirements (Quebec consumer and French-language rules, Ontario's Consumer Protection Act 2023, Apple/Google store rules). Still open: [EFFECTIVE DATE] (set on the day it's published). Have a lawyer review before publishing.
 > The subscription and fee sections are written generally on purpose: exact prices, what's included, any free trial and the current app fee are shown in the app and the app stores, so these Terms don't need updating when prices change.
 
 **Effective date:** [EFFECTIVE DATE]
@@ -11,7 +11,7 @@ These Terms of Service ("Terms") are an agreement between you and Baylee Mete, d
 
 ## 1. What the app does
 
-The Makers Nook helps makers and small craft businesses track products, materials, costs, pricing, patterns, markets, inventory, receipts, expenses and sales. It can open the Square app to take card payments and, when available, take card payments through Stripe (see section 10). Some features connect to services run by other companies.
+The Makers Nook helps makers and small craft businesses track products, materials, costs, pricing, patterns, markets, inventory, receipts, expenses and sales. It can open the Square app to take card payments, and take card and Interac debit payments with Stripe Tap to Pay in the Android app (see section 10). Some features connect to services run by other companies.
 
 ## 2. Who can use it
 
@@ -74,24 +74,25 @@ The app calculates suggested prices, costs, profit, card fees, sales tax and oth
 **Square**
 - If you turn on Square (Settings → Finances → Payments), the app opens the Square Point of Sale app on your device with the sale total. Square processes the payment under your own agreement with Square. **We don't charge an app fee on Square payments.** Refunds, fees and disputes for those payments are handled in Square.
 
-**Stripe and Tap to Pay (when available)**
+**Stripe and Tap to Pay (Android app)**
 
 *How it works*
-- To take card payments with Stripe, you connect your own Stripe account through the app. Stripe, Inc. and its affiliates ("Stripe") process the payments, not us.
+- To take card and Interac debit payments with Stripe, you connect your own Stripe account through the app. Stripe, Inc. and its affiliates ("Stripe") process the payments, not us.
 - When you connect, you create a Stripe account and agree to Stripe's terms, including the [Stripe Connected Account Agreement](https://stripe.com/connect-account/legal) and the [Stripe Services Agreement](https://stripe.com/legal/ssa). Stripe may ask for information to verify you and your business, and may approve, limit or close your Stripe account under its own rules. We don't control those decisions.
 - Payments go to your own Stripe account, and Stripe pays them out to your bank account. **We never receive your customers' full card numbers** and never hold your money.
-- Tap to Pay works on supported phones and needs an internet connection and location permission (Stripe requires these to protect payments). Card payments may not be available in every country or on every phone.
+- Tap to Pay works on supported Android phones and needs NFC, an internet connection and precise location permission (Stripe requires these to protect payments). Card payments may not be available in every country or on every phone. Interac debit is available for Canadian accounts.
 - A sale is saved in the app only after Stripe confirms the payment. If the app closes during a payment, check your Stripe Dashboard to confirm whether it went through.
 
 *Fees*
 - **Stripe's fees:** Stripe charges its own processing fees directly to your Stripe account, at Stripe's rates.
-- **App fee:** on the free plan, we charge an app fee of **1% of each Stripe card payment** taken through the app. It is taken automatically from the payment before Stripe pays you out. **There is no app fee with Pro.** The current app fee is shown in the app (Settings → Finances → Payments), and we will give you **at least 30 days' notice** in the app or by email before increasing it.
+- **App fee:** on the free plan, we charge an app fee of **1% of each Stripe card or Interac debit payment** taken through the app. It is taken automatically from the payment before Stripe pays you out. **There is no app fee with Pro.** We may charge less or nothing for a time, for example during testing. The current app fee is shown in the app (Settings → Finances → Payments), and we will give you **at least 30 days' notice** in the app or by email before increasing it.
 - The app shows the Stripe fee and app fee for each card sale and in your Reports, so you can track them for your records.
-- **Refunds:** when you refund a customer for a card payment, we return the app fee for the refunded amount (all of it for a full refund, or the matching share for a partial refund).
+- **Refunds:** when you refund a customer, we return the app fee for the refunded amount (all of it for a full refund, or the matching share for a partial refund). Stripe's own fee is usually not returned on refunds; see Stripe's pricing.
 
 *Your responsibilities*
 - **You are the seller** for every sale you take. You are responsible for your products, your prices, delivering what you sell, refunds to your customers, chargebacks and disputes, and the taxes on your sales.
-- Refunds are made in your Stripe Dashboard. Deleting or changing a sale in the app does **not** refund or change the card payment.
+- You can refund a card payment in the app (open the sale and tap **Refund**) or in your Stripe Dashboard. Deleting or changing a sale in the app does **not** refund or change the payment.
+- **Interac debit refunds:** Stripe only allows Interac refunds in person with the customer's card, which the app can't do yet. To refund an Interac payment, give the customer their money back another way (for example cash or e-transfer) and record it in the app with **Refund**; we then return the matching app fee.
 - Keep your Stripe account information accurate and up to date.
 
 *Information shared with Stripe*
@@ -166,7 +167,7 @@ Website: themakersnook.ca
 - *Ask the lawyer about: Quebec consumer protection rules on disclaimers and liability limits (section 14), US users (state auto-renewal laws), and whether the Apple clause in section 12 is enough or a separate EULA is needed.*
 - *Stripe Connect: Stripe requires platforms to show the Stripe Connected Account Agreement to sellers (section 10 links it; Stripe's sign-up also shows it). Ask the lawyer to confirm the app-fee wording, the "you are the seller" clause and the 30-day notice for fee increases.*
 - *Decided Oct 31 (Aaron): the app fee is returned on refunds (full or proportional); Square stays as a card option alongside Stripe; email + password sign-in stays until Google/Apple sign-in is set up. Nov 2026: Square card checkout is free (no app fee).*
-- *Build note: refunds are made in the seller's Stripe Dashboard, and Stripe doesn't return the app fee on its own. The server needs to watch for refunds (Stripe webhook) and return the matching app fee automatically before card payments go live.*
+- *Build note: done Nov 29–30. In-app refunds return the app fee; refunds made in the Stripe Dashboard are caught by the webhook, which returns the matching app fee.*
 - *Apple also expects the developer's name, address and contact details in the terms or store listing for questions and complaints. Decide which mailing address to publish (a PO box or business address rather than home, if possible).*
 - *Make the page themakersnook.ca/delete-account (instructions + email; no form needed) before publishing; Google Play requires a web link for account deletion.*
 - *Sign-up screen shows: "By creating an account you agree to the Terms and Privacy Policy" with links to both.*
