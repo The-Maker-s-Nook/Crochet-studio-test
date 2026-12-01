@@ -523,3 +523,5 @@ button.helpq{width:32px;height:32px;min-height:32px;font-size:16px}
 button.helpq::after{inset:-6px}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:10px}.gbtn svg{flex:none}
 .menu-row.static{cursor:default}.panel .gbtn{margin:4px 0 10px}
+/* "What are you adding?" choices (market or consignment store) */
+.choicebtn{display:block;width:100%;text-align:left;margin-top:10px;color:var(--ink);cursor:pointer}.choicebtn b{display:block;font-family:var(--display);font-weight:400;font-size:18px}.choicebtn .muted{display:block;margin-top:4px}.choicebtn:hover,.choicebtn:focus-visible{border-color:var(--lav-deep);background:var(--sel-bg)}
