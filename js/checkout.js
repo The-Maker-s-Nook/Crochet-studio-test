@@ -353,8 +353,38 @@ function squareNote(o, adj) {
 function isAndroid() {
     return /android/i.test(navigator.userAgent);
 }
+// Android app: the built-in browser can't follow intent: links, so the SquarePos add-on opens Square directly
+let sqNativeBusy = false;
+async function launchSquareApp(cents, note, ref) {
+    let basic = lsGet('csSquareBasic', false), r;
+    sqNativeBusy = true;
+    try {
+        r = await window.Capacitor.Plugins.SquarePos.charge({ clientId: SQ_APP_ID, amount: cents, currency: sqCurrency(), note: basic ? '' : note, ref, tenders: basic ? ['com.squareup.pos.TENDER_CARD'] : ['com.squareup.pos.TENDER_CARD', 'com.squareup.pos.TENDER_CARD_ON_FILE'] });
+    }
+    catch (e) {
+        r = { installed: true, ok: false, ERROR_CODE: 'APP_ERROR', ERROR_DESCRIPTION: String(e?.message || e) };
+    }
+    finally {
+        sqNativeBusy = false;
+    }
+    if (!r?.installed) {
+        let p = lsGet('csSquarePending', null);
+        lsSet('csSquarePending', null);
+        lsSet('csLastSquareErr', { code: 'SQUARE_NOT_INSTALLED', desc: '', at: Date.now() });
+        if (p && !p.test)
+            restoreDraft(p);
+        appAlert("Square Point of Sale isn't installed on this phone. Install it from the Play Store, sign in, and try again.");
+        return;
+    }
+    let err = r.ERROR_CODE || (r.ok ? '' : 'TRANSACTION_CANCELED');
+    await applySquareResult({ ok: !!r.ok && !r.ERROR_CODE, txn: r.SERVER_TRANSACTION_ID || '', client: r.CLIENT_TRANSACTION_ID || '', err, desc: r.ERROR_DESCRIPTION || '' });
+}
 function launchSquare(cents, note, ref) {
     let cb = SQ_CALLBACK();
+    if (IS_APP && isAndroid() && window.Capacitor?.Plugins?.SquarePos) {
+        launchSquareApp(cents, note, ref);
+        return true;
+    }
     if (isAndroid()) {
         let p = ['action=com.squareup.pos.action.CHARGE', 'package=com.squareup', 'S.browser_fallback_url=' + encodeURIComponent(cb + '?square=noapp'), 'S.com.squareup.pos.WEB_CALLBACK_URI=' + encodeURIComponent(cb), 'S.com.squareup.pos.CLIENT_ID=' + SQ_APP_ID, 'S.com.squareup.pos.API_VERSION=v2.0', 'i.com.squareup.pos.TOTAL_AMOUNT=' + cents, 'S.com.squareup.pos.CURRENCY_CODE=' + sqCurrency(), ...(lsGet('csSquareBasic', false) ? ['S.com.squareup.pos.TENDER_TYPES=com.squareup.pos.TENDER_CARD'] : ['S.com.squareup.pos.TENDER_TYPES=com.squareup.pos.TENDER_CARD,com.squareup.pos.TENDER_CARD_ON_FILE', 'S.com.squareup.pos.NOTE=' + encodeURIComponent(note)]), 'S.com.squareup.pos.REQUEST_METADATA=' + ref];
         window.__sqUrl = 'intent:#Intent;' + p.join(';') + ';end';
@@ -445,7 +475,7 @@ async function finishSquare(p, res) {
     render();
     scrollTo(0, 0);
     toast(oid ? `Card payment approved · ${cash(p.total)}. Sale saved.` : 'Payment approved, but the sale could not be saved. Please add it by hand.');
-    if (oid && !isStandalone())
+    if (oid && !isStandalone() && !IS_APP)
         setTimeout(() => appAlert(`The ${cash(p.total)} sale is saved.\n\nSquare opened this in your web browser. If you use the installed Makers Nook app, close this browser tab and go back to the app. The sale will be there.`, 'Payment approved'), 400);
 }
 async function handleSquareReturn() {
@@ -478,6 +508,10 @@ async function handleSquareReturn() {
     }
     catch {
     }
+    await applySquareResult(res);
+    return true;
+}
+async function applySquareResult(res) {
     let p = lsGet('csSquarePending', null);
     if (!p) {
         if (res.ok)
@@ -492,10 +526,9 @@ async function handleSquareReturn() {
         if (/INVALID_REQUEST/i.test(res.err || ''))
             lsSet('csSquareBasic', true);
         restoreDraft(p);
-        let msg = friendlySquareErr(res.err, res.desc) + (isStandalone() ? '' : '\n\nIf you use the installed Makers Nook app, close this browser tab and go back to it.');
+        let msg = friendlySquareErr(res.err, res.desc) + (isStandalone() || IS_APP ? '' : '\n\nIf you use the installed Makers Nook app, close this browser tab and go back to it.');
         setTimeout(() => appAlert(msg, p.test ? 'Square test' : ''), 300);
     }
-    return true;
 }
 let sqAsking = false;
 function watchSquareOpen() {
@@ -519,7 +552,7 @@ function watchSquareOpen() {
 }
 async function checkSquarePending() {
     let p = lsGet('csSquarePending', null);
-    if (!p || sqAsking || Date.now() - p.at < 2500)
+    if (!p || sqAsking || sqNativeBusy || Date.now() - p.at < 2500)
         return;
     sqAsking = true;
     try {
