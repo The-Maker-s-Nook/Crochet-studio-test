@@ -6,7 +6,7 @@ name: Android test app
 
 on:
   push:
-    branches: [app-wrap]
+    branches: [app-wrap, app-preview]
   workflow_dispatch:
 
 permissions:
@@ -15,6 +15,10 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    # The app-preview branch builds a separate "Makers Nook Preview" app (its own app ID, so it installs next to the
+    # real one) for trying new features. Preview builds are test APKs only: no Google Play file.
+    env:
+      PREVIEW: ${{ github.ref_name == 'app-preview' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +37,18 @@ jobs:
 
       - name: Copy the web app files
         run: npm run build:www
+
+      - name: Preview app (app-preview branch only)
+        if: env.PREVIEW == 'true'
+        run: |
+          python3 - <<'PY'
+          import json
+          c = json.load(open('capacitor.config.json'))
+          c['appId'] = 'ca.themakersnook.app.preview'
+          c['appName'] = 'Makers Nook Preview'
+          json.dump(c, open('capacitor.config.json', 'w'), indent=2)
+          PY
+          cat capacitor.config.json
 
       - name: Create the Android project
         run: npx cap add android
@@ -69,8 +85,10 @@ jobs:
           python3 - <<'PY'
           import glob, re, shutil
           main = glob.glob('android/app/src/main/java/**/MainActivity.java', recursive=True)[0]
-          shutil.copy('android-config/SquarePosPlugin.java', main.replace('MainActivity.java', 'SquarePosPlugin.java'))
           s = open(main).read()
+          pkg = re.search(r'^package ([\w.]+);', s, re.M).group(1)
+          plugin = open('android-config/SquarePosPlugin.java').read().replace('package ca.themakersnook.app;', f'package {pkg};', 1)
+          open(main.replace('MainActivity.java', 'SquarePosPlugin.java'), 'w').write(plugin)
           if 'SquarePosPlugin' not in s:
               s = re.sub(r'public class MainActivity extends BridgeActivity \{\s*\}',
                          'public class MainActivity extends BridgeActivity {\n'
@@ -88,7 +106,7 @@ jobs:
               m = m.replace('</manifest>', '    <queries>\n        <package android:name="com.squareup" />\n    </queries>\n</manifest>')
               open(p, 'w').write(m)
           PY
-          cat android/app/src/main/java/ca/themakersnook/app/MainActivity.java
+          cat android/app/src/main/java/ca/themakersnook/app/**/MainActivity.java 2>/dev/null || find android/app/src/main/java -name MainActivity.java -exec cat {} +
 
       # The Google sign-in add-on pulls in androidx.browser 1.9.0, which needs a newer Android build tool than
       # Capacitor 7 ships with. 1.8.0 does the same job and works with it.
@@ -151,6 +169,10 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
         run: |
+          if [ "$PREVIEW" = "true" ]; then
+            echo "::notice::Preview build: test APK only, no Google Play file."
+            exit 0
+          fi
           if [ -z "$KS" ]; then
             echo "::notice::No Google Play upload key in GitHub secrets yet, so the .aab was skipped. The test APK still built."
             exit 0
@@ -197,6 +219,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHANGE: ${{ github.event.head_commit.message || 'manual run' }}
         run: |
+          if [ "$PREVIEW" = "true" ]; then
+            cp "makers-nook-test-${{ github.run_number }}.apk" "makers-nook-preview-${{ github.run_number }}.apk"
+            printf 'PREVIEW app (Makers Nook Preview) for trying new features. It installs next to the real app. On your phone, tap the .apk file below to download it, then open it to install.\n\nWhat changed: %s\n' "$(printf '%s' "$CHANGE" | head -n 1)" > notes.txt
+            gh release create "android-preview-${{ github.run_number }}" "makers-nook-preview-${{ github.run_number }}.apk" \
+              --target "${{ github.sha }}" --prerelease \
+              --title "Android PREVIEW build ${{ github.run_number }}" --notes-file notes.txt
+            exit 0
+          fi
           printf 'Test version of the app for Android phones. On your phone, tap the .apk file below to download it, then open it to install.\n\nWhat changed: %s\n' "$(printf '%s' "$CHANGE" | head -n 1)" > notes.txt
           gh release create "android-test-${{ github.run_number }}" "makers-nook-test-${{ github.run_number }}.apk" \
             --target "${{ github.sha }}" --prerelease \
