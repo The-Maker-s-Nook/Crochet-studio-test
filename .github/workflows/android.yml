@@ -61,6 +61,35 @@ jobs:
       - name: Put the web app into the Android project
         run: npx cap sync android
 
+      # Square Point of Sale: the app's built-in browser can't follow intent: links, so a small
+      # add-on (android-config/SquarePosPlugin.java) opens Square directly and returns the result.
+      # <queries> lets the app see that Square is installed (Android 11+).
+      - name: Square Point of Sale add-on
+        run: |
+          python3 - <<'PY'
+          import glob, re, shutil
+          main = glob.glob('android/app/src/main/java/**/MainActivity.java', recursive=True)[0]
+          shutil.copy('android-config/SquarePosPlugin.java', main.replace('MainActivity.java', 'SquarePosPlugin.java'))
+          s = open(main).read()
+          if 'SquarePosPlugin' not in s:
+              s = re.sub(r'public class MainActivity extends BridgeActivity \{\s*\}',
+                         'public class MainActivity extends BridgeActivity {\n'
+                         '    @Override\n'
+                         '    public void onCreate(android.os.Bundle savedInstanceState) {\n'
+                         '        registerPlugin(SquarePosPlugin.class);\n'
+                         '        super.onCreate(savedInstanceState);\n'
+                         '    }\n'
+                         '}', s)
+              assert 'SquarePosPlugin' in s, 'MainActivity not patched'
+              open(main, 'w').write(s)
+          p = 'android/app/src/main/AndroidManifest.xml'
+          m = open(p).read()
+          if 'com.squareup' not in m:
+              m = m.replace('</manifest>', '    <queries>\n        <package android:name="com.squareup" />\n    </queries>\n</manifest>')
+              open(p, 'w').write(m)
+          PY
+          cat android/app/src/main/java/ca/themakersnook/app/MainActivity.java
+
       # The Google sign-in add-on pulls in androidx.browser 1.9.0, which needs a newer Android build tool than
       # Capacitor 7 ships with. 1.8.0 does the same job and works with it.
       - name: Keep androidx.browser at 1.8.0 (Google sign-in add-on)
