@@ -112,7 +112,7 @@ function allocate(lines, disc) {
 }
 function computeOrder(draft, adj) {
     let lines = Object.entries(draft || {}).filter(([, q]) => q > 0).map(([pid, q]) => {
-        let p = product(pid), list = num(p?.price), o = adj.prices[pid], t = productTaxInfo(p);
+        let p = product(pid), list = adj.lists?.[pid] != null ? num(adj.lists[pid]) : num(p?.price), o = adj.prices[pid], t = productTaxInfo(p);
         return { pid, p, name: p?.name || 'Item', qty: q, list, price: o ? num(o.price) : list, reason: o?.reason || '', taxed: t.mode !== 'none', taxIncluded: t.mode === 'included', taxRate: t.rate };
     });
     let sub = round2(lines.reduce((a, l) => a + l.qty * l.price, 0)), disc = discountAmount(sub, adj.discount);
