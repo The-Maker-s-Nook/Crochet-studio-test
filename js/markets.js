@@ -26,9 +26,9 @@ function marketDateLine(m) {
     return esc((m.days?.[0] ? formatMarketDay(m.days[0]) : m.date) || 'Date not set') + (m.days?.length > 1 ? ` (+${m.days.length - 1} more day${m.days.length > 2 ? 's' : ''})` : '');
 }
 function markets() {
-    let stores = data.markets.filter(isStore), open = data.markets.filter(m => !m.completed && !isStore(m)).sort((a, b) => (marketSortDate(a) || '9999').localeCompare(marketSortDate(b) || '9999')), done = data.markets.filter(m => m.completed).sort((a, b) => marketSortDate(b).localeCompare(marketSortDate(a)));
+    let open = data.markets.filter(m => !m.completed).sort((a, b) => (marketSortDate(a) || '9999').localeCompare(marketSortDate(b) || '9999')), done = data.markets.filter(m => m.completed).sort((a, b) => marketSortDate(b).localeCompare(marketSortDate(a)));
     const card = m => `<div class="panel"><div class="row" style="align-items:flex-start"><b style="font-family:var(--display);font-weight:400;font-size:19px">${esc(m.name)}</b><div class="pillcol">${m.completed ? '<span class="pill ok">Completed ✓</span>' : todoPill(m)}</div></div><div class="muted">${marketDateLine(m)}</div><div class="actions"><button class="alt small" onclick="openMarket('${m.id}')">Open market →</button>${m.completed ? '' : `<button class="alt small" onclick="openTodo('${m.id}')">To-do list</button>`}</div></div>`;
-    return `<div class="row"><h2>${stores.length ? 'Markets & Stores' : 'Markets & Sales'}</h2><button onclick="addChooser()">+ Add</button></div>${stores.length ? `<h3 style="margin:8px 0 10px">Stores</h3>${stores.map(storeCard).join('')}<h3 style="margin:18px 0 10px">Markets</h3>` : ''}${open.map(card).join('') || '<div class="panel muted">No upcoming markets. Tap + Add to plan one.</div>'}${done.length ? `<h3 style="margin-top:22px">Completed markets</h3>${done.map(card).join('')}` : ''}<div class="panel"><h3>Recent sales</h3>${data.sales.slice().reverse().slice(0, 15).map(s => `<div class="entry">${esc(product(s.productId)?.name || 'Deleted product')} × ${s.qty} · ${cash(lineRev(s))}<div class="muted">${new Date(s.date).toLocaleDateString()} · ${esc(data.markets.find(m => m.id === s.marketId)?.name || (s.fromMarket ? s.fromMarket + ' (deleted)' : 'Quick sale'))}</div></div>`).join('') || '<div class="muted">No sales recorded.</div>'}</div>`;
+    return `<div class="row"><h2>Markets & Sales</h2><button onclick="newMarket()">+ Market</button></div>${open.map(card).join('') || '<div class="panel muted">No upcoming markets. Tap + Market to plan one.</div>'}${done.length ? `<h3 style="margin-top:22px">Completed markets</h3>${done.map(card).join('')}` : ''}<div class="panel"><h3>Recent sales</h3>${data.sales.slice().reverse().slice(0, 15).map(s => `<div class="entry">${esc(product(s.productId)?.name || 'Deleted product')} × ${s.qty} · ${cash(lineRev(s))}<div class="muted">${new Date(s.date).toLocaleDateString()} · ${esc(data.markets.find(m => m.id === s.marketId)?.name || (s.fromMarket ? s.fromMarket + ' (deleted)' : 'Quick sale'))}</div></div>`).join('') || '<div class="muted">No sales recorded.</div>'}</div>`;
 }
 const TODO_SUGGESTIONS = ['Pack float / change', 'Charge card reader', 'Price tags & signs', 'Table & tablecloth', 'Display stands', 'Shopping bags', 'Business cards', 'Snacks & water'];
 function curMarket() {
@@ -285,8 +285,6 @@ function marketDetail() {
     let m = data.markets.find(x => x.id === marketSelected);
     if (!m)
         return '<p>Market not found.</p>';
-    if (isStore(m))
-        return storeDetail(m);
     m.items ||= {};
     let allocated = Object.entries(m.items).reduce((a, [pid, q]) => a + num(q) * num(product(pid)?.price), 0), allValue = data.products.reduce((a, p) => a + num(p.stock) * num(p.price), 0), sold = data.sales.filter(s => s.marketId === m.id).reduce((a, s) => a + lineRev(s), 0);
     let days = m.days?.length ? m.days : (m.date ? [{ date: m.date, start: '', end: '' }] : []);
@@ -469,9 +467,7 @@ async function deleteMarket() {
         return;
     let packed = Object.values(m.items || {}).reduce((a, q) => a + num(q), 0), sales = data.sales.filter(s => s.marketId === m.id), amt = sales.reduce((a, s) => a + lineRev(s), 0), n = new Set(sales.map(s => s.orderId || s.id)).size;
     let msg = (m.completed ? '' : packed ? `The ${packed} item${packed === 1 ? '' : 's'} packed for it go back to your available stock.` : 'Nothing is packed for it yet.') + (n ? `\n\nIt has ${n} sale${n === 1 ? '' : 's'} (${cash(amt)}) recorded. They'll stay in Reports as sales with no market, so your sales totals don't change.` : '') + (m.completed && num(m.cost) > 0 ? `\n\nIts booth cost (${cash(m.cost)}) will no longer be taken off your profit in Reports.` : '') + '\n\nThis can’t be undone.';
-    if (isStore(m))
-        msg = msg.replace('packed for it', 'at the store').replace('as sales with no market', 'as sales with no market or store').replace(/\n\nIts booth cost[^\n]*/, '') + '\n\nIts commission and rent expenses stay in Reports.';
-    if (!await appDialog({ title: `Delete ${m.name}?`, message: msg.trim(), ok: isStore(m) ? 'Delete store' : 'Delete market', cancel: 'Cancel', danger: true }))
+    if (!await appDialog({ title: `Delete ${m.name}?`, message: msg.trim(), ok: 'Delete market', cancel: 'Cancel', danger: true }))
         return;
     for (let s of sales) {
         s.marketId = null;

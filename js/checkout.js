@@ -11,7 +11,7 @@ const PRICE_REASONS = ['Haggled', 'Seconds / flaw', 'Friends & family', 'Repeat 
 const PAY_METHODS = [['cash', 'Cash'], ['card', 'Card'], ['etransfer', 'E-transfer'], ['other', 'Other']];
 let saleKind = 'market', saleAdj = { prices: {}, discount: null }, payTmp = { method: 'cash', given: '' }, discTmp = null, discCtx = 'draft', priceTmp = null;
 const squareOn = () => !!data.settings.squareEnabled;
-const payLabel = k => k === 'store' ? 'Through the store' : (PAY_METHODS.find(x => x[0] === k) || [, 'Not recorded'])[1];
+const payLabel = k => (PAY_METHODS.find(x => x[0] === k) || [, 'Not recorded'])[1];
 function discLabel(d, sub) {
     if (!d)
         return '';
@@ -23,7 +23,7 @@ function discLabel(d, sub) {
 }
 function resetSale() {
     marketSaleDraft = {};
-    saleAdj = { prices: {}, lists: {}, discount: null };
+    saleAdj = { prices: {}, discount: null };
     payTmp = { method: 'cash', given: '' };
 }
 function toggleMarketSale() {
@@ -37,8 +37,6 @@ function toggleMarketSale() {
     saleKind = 'market';
     marketSaleMode = !marketSaleMode;
     resetSale();
-    if (marketSaleMode)
-        applyStorePrices();
     render();
 }
 // ---- Sale panel on the market screen ----
@@ -200,9 +198,8 @@ function saleReview() {
     if (!marketSaleMode || !o.items)
         return `${backBtn()}<div class="panel" style="margin-top:12px"><p class="muted">There's no sale in progress.</p></div>`;
     let d = saleAdj.discount, meth = payTmp.method, cardSq = meth === 'card' && squareOn(), given = payTmp.given === '' ? NaN : Number(payTmp.given);
-    let st = isStore(m) ? m : null;
     let lines = o.lines.map(l => `<div class="row rline"><span class="grow">${esc(l.name)} × ${l.qty}${l.price !== l.list ? `<span class="hint block">${esc(l.reason || 'Price change')} · ${cash(l.price)} each</span>` : ''}</span><span>${l.price !== l.list ? `<s class="hint">${cash(l.qty * l.list)}</s> ` : ''}${cash(l.qty * l.price)}</span></div>`).join('');
-    return `${backBtn()}<h2 style="margin-top:12px">Review sale</h2><div class="muted" style="margin:-8px 0 12px;font-weight:700">${m ? esc(m.name) : 'Quick sale'}</div><div class="panel">${lines}<div class="divider" style="height:1.5px;margin:10px 0"></div><div class="row"><span class="muted">Subtotal</span><span>${cash(o.sub)}</span></div>${o.disc ? `<div class="row discline"><span>${esc(discLabel(d, o.sub))}</span><span>−${cash(o.disc)}</span></div><div class="linkrow"><button class="linkbtn" onclick="openDiscount()">Edit discount</button><button class="linkbtn" onclick="saleAdj.discount=null;render()">Remove</button></div>` : `<div class="linkrow"><button class="linkbtn" onclick="openDiscount()">+ Add a discount</button><button class="linkbtn" onclick="openPriceEdit()">Change a price</button></div>`}${taxRows(o)}<div class="divider" style="height:1.5px;margin:10px 0"></div><div class="row totalrow"><b>Total</b><span class="bigtotal">${cash(o.total)}</span></div></div>${st ? storePayPanel(o, st) : `<div class="panel"><div class="eyebrow">How are they paying?</div><div class="paygrid">${PAY_METHODS.map(([k, l]) => `<button class="paybtn ${meth === k ? 'on' : ''}" aria-pressed="${meth === k}" onclick="payTmp.method='${k}';payTmp.touched=true;render()">${k === 'card' ? ic('card', 18) : ''}${l}${k === 'card' && squareOn() ? '<span class="sqtag">Square</span>' : ''}</button>`).join('')}</div>${meth === 'cash' ? `<label for="cashGiven">Cash given (optional)</label><input id="cashGiven" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(payTmp.given)}" placeholder="${cash(o.total)}" oninput="payTmp.given=this.value;let c=$('changeDue');if(c)c.innerHTML=changeHtml(${o.total})"><div id="changeDue">${changeHtml(o.total)}</div>` : ''}${meth === 'etransfer' ? etransferBox(o.total) : ''}${cardSq ? `<p class="hint">Square opens with ${cash(o.total)} ready. After the payment, Square brings you back here and the sale is saved.</p>` : meth === 'card' ? `<p class="hint">Records a card payment taken on your own reader. Turn on Square in Settings › Finances › Payments to open Square automatically.</p>` : ''}</div>`}<button class="btn-wide" onclick="completeSale()">${st ? `Save sale · ${cash(o.total)}` : cardSq ? `${ic('card', 18)} Charge ${cash(o.total)} with Square` : `Complete sale · ${cash(o.total)}`}</button>`;
+    return `${backBtn()}<h2 style="margin-top:12px">Review sale</h2><div class="muted" style="margin:-8px 0 12px;font-weight:700">${m ? esc(m.name) : 'Quick sale'}</div><div class="panel">${lines}<div class="divider" style="height:1.5px;margin:10px 0"></div><div class="row"><span class="muted">Subtotal</span><span>${cash(o.sub)}</span></div>${o.disc ? `<div class="row discline"><span>${esc(discLabel(d, o.sub))}</span><span>−${cash(o.disc)}</span></div><div class="linkrow"><button class="linkbtn" onclick="openDiscount()">Edit discount</button><button class="linkbtn" onclick="saleAdj.discount=null;render()">Remove</button></div>` : `<div class="linkrow"><button class="linkbtn" onclick="openDiscount()">+ Add a discount</button><button class="linkbtn" onclick="openPriceEdit()">Change a price</button></div>`}${taxRows(o)}<div class="divider" style="height:1.5px;margin:10px 0"></div><div class="row totalrow"><b>Total</b><span class="bigtotal">${cash(o.total)}</span></div></div><div class="panel"><div class="eyebrow">How are they paying?</div><div class="paygrid">${PAY_METHODS.map(([k, l]) => `<button class="paybtn ${meth === k ? 'on' : ''}" aria-pressed="${meth === k}" onclick="payTmp.method='${k}';payTmp.touched=true;render()">${k === 'card' ? ic('card', 18) : ''}${l}${k === 'card' && squareOn() ? '<span class="sqtag">Square</span>' : ''}</button>`).join('')}</div>${meth === 'cash' ? `<label for="cashGiven">Cash given (optional)</label><input id="cashGiven" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(payTmp.given)}" placeholder="${cash(o.total)}" oninput="payTmp.given=this.value;let c=$('changeDue');if(c)c.innerHTML=changeHtml(${o.total})"><div id="changeDue">${changeHtml(o.total)}</div>` : ''}${meth === 'etransfer' ? etransferBox(o.total) : ''}${cardSq ? `<p class="hint">Square opens with ${cash(o.total)} ready. After the payment, Square brings you back here and the sale is saved.</p>` : meth === 'card' ? `<p class="hint">Records a card payment taken on your own reader. Turn on Square in Settings › Finances › Payments to open Square automatically.</p>` : ''}</div><button class="btn-wide" onclick="completeSale()">${cardSq ? `${ic('card', 18)} Charge ${cash(o.total)} with Square` : `Complete sale · ${cash(o.total)}`}</button>`;
 }
 // ---- E-transfer: show the seller's e-transfer email big, so the customer can type it in ----
 function etEmail() {
@@ -266,15 +263,6 @@ async function completeSale() {
         return;
     if (stockProblem(mid, marketSaleDraft))
         return appAlert('Stock has changed since this sale started. Please check the items and try again.');
-    if (isStore(m)) {
-        let oid = finalizeOrder(mid, marketSaleDraft, saleAdj, { method: 'store' });
-        if (oid) {
-            syncCommission(oid);
-            save();
-        }
-        afterSale(o.total);
-        return;
-    }
     if (payTmp.method === 'cash' && payTmp.given !== '' && Number(payTmp.given) < o.total && !await appConfirm(`Cash given is less than the ${cash(o.total)} total. Complete the sale anyway?`, { ok: 'Complete sale' }))
         return;
     if (payTmp.method === 'card' && squareOn())
@@ -355,8 +343,6 @@ function recomputeOrder(oid) {
     Object.assign(o, { full: round2(ls.reduce((a, x) => a + lineFull(x), 0)), subtotal: sub, tax: round2(tax), total: round2(sub - disc + added) });
     if (o.discount)
         o.discount.amount = disc;
-    if (storeById(o.marketId))
-        syncCommission(oid);
 }
 // ---- Square Point of Sale ----
 const SQ_CALLBACK = () => location.origin + '/';
@@ -674,10 +660,8 @@ async function deleteSale(key, skipAsk) {
     }
     let ids = new Set(g.lines.map(x => x.id));
     data.sales = data.sales.filter(x => !ids.has(x.id));
-    if (g.order) {
+    if (g.order)
         data.orders = data.orders.filter(o => o.id !== g.order.id);
-        data.expenses = (data.expenses || []).filter(e => e.id !== 'com-' + g.order.id);
-    }
     save();
     backWithNotice('Sale deleted. Items are back in stock.');
 }
@@ -772,8 +756,8 @@ function marketItemRowsRaw(m, keep) {
         let p = product(pid);
         if (!p)
             return '';
-        let count = marketSaleDraft[pid] || 0, st = isStore(m), pr = st ? storePrice(m, pid) : num(p.price);
-        return `<div class="entry row">${thumb(p.photo || '', 'width:46px;height:46px;flex-shrink:0;border-radius:12px')}<div class="grow"><b>${esc(p.name)}</b><div class="muted">${p.variation ? esc(p.variation) + ' · ' : ''}${st && !marketSaleMode ? `${storePriceBtn(m, pid)} × ${q}` : `${cash(pr)} × ${q} = ${cash(pr * q)}`}</div>${marketSaleMode && count ? `<div class="muted">${st ? 'Sold' : 'Selling'} ${count} · ${cash(count * (saleAdj.prices[pid] ? num(saleAdj.prices[pid].price) : pr))}${saleAdj.prices[pid] ? ' (price changed)' : ''}</div>` : ''}</div>${marketSaleMode ? `<button class="alt small" onclick="adjustMarketSale('${pid}',-1)">−</button><b>${count}</b><button class="alt small" onclick="adjustMarketSale('${pid}',1)">+</button>` : `<button class="alt small" onclick="changeMarketItem('${pid}',-1)">−</button><b>${q}</b><button class="alt small" onclick="changeMarketItem('${pid}',1)">+</button>`}</div>`;
+        let count = marketSaleDraft[pid] || 0;
+        return `<div class="entry row">${thumb(p.photo || '', 'width:46px;height:46px;flex-shrink:0;border-radius:12px')}<div class="grow"><b>${esc(p.name)}</b><div class="muted">${p.variation ? esc(p.variation) + ' · ' : ''}${cash(p.price)} × ${q} = ${cash(p.price * q)}</div>${marketSaleMode && count ? `<div class="muted">Selling ${count} · ${cash(count * (saleAdj.prices[pid] ? num(saleAdj.prices[pid].price) : num(p.price)))}${saleAdj.prices[pid] ? ' (price changed)' : ''}</div>` : ''}</div>${marketSaleMode ? `<button class="alt small" onclick="adjustMarketSale('${pid}',-1)">−</button><b>${count}</b><button class="alt small" onclick="adjustMarketSale('${pid}',1)">+</button>` : `<button class="alt small" onclick="changeMarketItem('${pid}',-1)">−</button><b>${q}</b><button class="alt small" onclick="changeMarketItem('${pid}',1)">+</button>`}</div>`;
     }).join('');
 }
 function sqErrLine() {

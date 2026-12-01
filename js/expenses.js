@@ -24,11 +24,9 @@ function expenseTaxPaid(e) {
     return expenseKind(e) === 'material' ? 0 : num(e.tax);
 }
 // Expenses with no market (or whose market was deleted), dated inside a time frame.
-// Expenses tied to a consignment store count by date too (includeStores), since a store is never "completed".
-function looseExpensesBetween(a, b, includeStores = true) {
+function looseExpensesBetween(a, b) {
     return (data.expenses || []).filter(e => {
-        let m = e.marketId ? data.markets.find(x => x.id === e.marketId) : null;
-        if (m && !(includeStores && isStore(m)))
+        if (e.marketId && data.markets.some(m => m.id === e.marketId))
             return false;
         let t = Date.parse(e.date + 'T12:00:00');
         return t >= a && t < b;

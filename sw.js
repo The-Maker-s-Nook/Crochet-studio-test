@@ -27,7 +27,6 @@ const ASSETS = [
   './js/yearend.js',
   './js/reminders.js',
   './js/checkout.js',
-  './js/stores.js',
   './js/reports.js',
   './js/report-files.js',
   './js/settings.js',
