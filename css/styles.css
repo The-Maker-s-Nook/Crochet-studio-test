@@ -532,3 +532,5 @@ button.helpq::after{inset:-6px}
 .picklist-slim .pickcard .thumb{width:42px;height:42px}.picklist-slim .pickcard{padding:8px 10px}
 .picktools .pickcard.on{box-shadow:inset 0 0 0 2.5px var(--lav-deep)}.picktools .pickcard.on .pickbox{background:var(--lav-deep)}
 .picklist-slim .pickcard .item-title{font-size:16px}.picklist-slim{gap:6px}
+/* Select bar for many products: one clean row of four actions */
+.bulkbar{display:block;padding:10px 12px 12px}.bulktop{display:flex;align-items:center;gap:10px}.bulktop b{font-size:17px}.bulktop .linkbtn{font-weight:700}.bulkacts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.bulkbtn{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:58px;padding:8px 4px;border-radius:14px;background:var(--card2);color:var(--ink);box-shadow:none;font-size:13px;font-weight:700}.bulkbtn.del{color:var(--bad)}.bulkbtn:disabled{opacity:.45}
