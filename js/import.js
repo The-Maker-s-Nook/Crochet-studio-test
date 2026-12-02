@@ -1,7 +1,7 @@
 // Settings › Import from spreadsheet (.xlsx/.csv): reading, review screen, undo
 // Part of The Makers Nook app. Files load in the order listed in index.html.
 
-let importPlan = null, importBusy = false, importUseWage = true, lastImportResult = null, fbType = 'Something broke';
+let importPlan = null, importBusy = false, importUseWage = true, importKeepStock = true, lastImportResult = null, fbType = 'Something broke';
 // ---- File reading: .xlsx (own small reader, no library) and .csv ----
 const xmlEls = (n, tag) => Array.from(n.getElementsByTagNameNS('*', tag));
 async function unzipEntries(buf, want) {
@@ -459,6 +459,7 @@ async function importSheetFile(e) {
         }
         importPlan = plan;
         importUseWage = true;
+        importKeepStock = true;
         go('importReview');
     }
     catch (err) {
@@ -481,6 +482,7 @@ function importReview() {
   ${importStockPicker(p)}
   ${np.length + nm.length ? `<div class="panel" style="margin-top:12px"><h3>A few examples</h3>${examples}${total > 5 ? `<button class="linkbtn" onclick="importShowAll()">See all ${total}</button><div id="importAll" class="hidden">${items.slice(5).join('')}</div>` : ''}</div>` : ''}
   ${p.reused || p.inApp ? `<div class="tip" style="margin-top:12px">${p.inApp ? `${p.inApp} product${p.inApp === 1 ? ' is' : 's are'} already in your app and will be left as ${p.inApp === 1 ? 'it is' : 'they are'}. ` : ''}${p.reused ? `${p.reused} material${p.reused === 1 ? ' is' : 's are'} already saved, so ${p.reused === 1 ? 'it' : 'they'}’ll be reused.` : ''}</div>` : ''}
+  ${np.some(x => x.qty > 0) ? `<div class="panel" style="margin-top:12px"><label class="check" style="margin:0"><input type="checkbox" id="importStock" ${importKeepStock ? 'checked' : ''} onchange="importKeepStock=this.checked"> Bring in stock counts from the spreadsheet (${np.filter(x => x.qty > 0).length} product${np.filter(x => x.qty > 0).length === 1 ? '' : 's'} have one)</label><p class="hint" style="margin-bottom:0">Untick if those counts are old or were planning numbers. Every product then starts with 0 in stock, and you add what you really have.</p></div>` : ''}
   ${p.wageChange ? `<div class="panel" style="margin-top:12px"><label class="check" style="margin:0"><input type="checkbox" id="importWage" ${importUseWage ? 'checked' : ''} onchange="importUseWage=this.checked"> Set my hourly wage to ${cash(p.hourly)} (from the spreadsheet; now ${cash(data.settings.hourly)})</label></div>` : ''}
   ${p.warnings.length ? `<div class="tip" style="margin-top:12px"><b>Check after importing (${p.warnings.length})</b>${p.warnings.slice(0, 8).map(w => `<div class="iline">${esc(w.text)}</div>`).join('')}${p.warnings.length > 8 ? `<div class="iline">…and ${p.warnings.length - 8} more</div>` : ''}</div>` : ''}
   ${p.skipped.length ? `<div class="tip warn" style="margin-top:12px"><b>${p.skipped.length} row${p.skipped.length === 1 ? '' : 's'} skipped</b>${p.skipped.slice(0, 8).map(s => `<div class="iline">${rowRef(s)}: ${esc(s.reason)}</div>`).join('')}${p.skipped.length > 8 ? `<div class="iline">…and ${p.skipped.length - 8} more</div>` : ''}</div>` : ''}
@@ -537,6 +539,7 @@ function applyImport() {
     }
     let now = new Date().toISOString();
     for (let x of p.newProducts) {
+        x = importKeepStock ? x : { ...x, qty: 0 };
         let pr = { id: id(), name: x.name, variation: x.variation, photo: '', photos: [], hook: x.hook, hours: x.hours, materials: x.lines.map(l => ({ materialId: l.ref.existing || tmpIds[l.ref.tmp], amount: l.amount })).filter(l => l.materialId), categoryId: '', patternId: '', stock: x.qty, batches: [] };
         pr.price = x.price === null ? suggest(pr) : x.price;
         if (x.qty > 0)
