@@ -162,6 +162,17 @@ async function deleteKeptCopy() {
     lsSet('csUnsynced', null);
     render();
 }
+function downloadBackupFile(file, name) {
+    let a = document.createElement('a'), u = URL.createObjectURL(file);
+    a.href = u;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 5000);
+    save();
+    toast('Backup downloaded.');
+}
 async function exportData(share) {
     try {
         let patterns = await pdfAll();
@@ -177,7 +188,20 @@ async function exportData(share) {
             catch (e) {
                 if (e.name === 'AbortError')
                     return;
-                throw e;
+                // Android refuses to share ("Permission denied") when getting a big backup ready took a few seconds.
+                // A fresh tap on the dialog's button lets it share; otherwise download it instead.
+                if (e.name !== 'NotAllowedError')
+                    throw e;
+                if (!await appDialog({ title: 'Your backup is ready', message: 'Tap Share to send or save it.', ok: 'Share', cancel: 'Download instead' }))
+                    return downloadBackupFile(file, name);
+                try {
+                    await navigator.share({ files: [file], title: 'Makers Nook backup' });
+                }
+                catch (e2) {
+                    if (e2.name === 'AbortError')
+                        return;
+                    downloadBackupFile(file, name);
+                }
             }
         }
         else {
