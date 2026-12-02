@@ -525,3 +525,5 @@ button.helpq::after{inset:-6px}
 .menu-row.static{cursor:default}.panel .gbtn{margin:4px 0 10px}
 /* "What are you adding?" choices (market or consignment store) */
 .choicebtn{display:block;width:100%;text-align:left;margin-top:10px;color:var(--ink);cursor:pointer}.choicebtn b{display:block;font-family:var(--display);font-weight:400;font-size:18px}.choicebtn .muted{display:block;margin-top:4px}.choicebtn:hover,.choicebtn:focus-visible{border-color:var(--lav-deep);background:var(--sel-bg)}
+/* Profit per item on the product form */
+.profitline{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--card2);font-size:15px}.profitline:empty{display:none}.profitline .muted{font-size:13px;margin-top:2px}
