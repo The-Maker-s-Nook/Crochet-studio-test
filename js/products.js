@@ -86,17 +86,17 @@ function endProductSelect() {
 }
 function togglePickProduct(pid) {
     productPicked.has(pid) ? productPicked.delete(pid) : productPicked.add(pid);
-    $('productList').innerHTML = productRows();
-    $('pickBar').outerHTML = productPickBar();
+    refreshProductList();
 }
 function pickAllProducts() {
-    let shown = data.products.filter(p => productMatches(p, productFilter));
+    let shown = data.products.filter(p => productMatches(p, productFilter) && chipMatch(p, prodTools() ? productChip : 'all'));
     productPicked = shown.every(p => productPicked.has(p.id)) ? new Set() : new Set(shown.map(p => p.id));
-    $('productList').innerHTML = productRows();
-    $('pickBar').outerHTML = productPickBar();
+    refreshProductList();
 }
 function productPickBar() {
     let n = productPicked.size;
+    if (prodTools())
+        return `<div class="pickbar" id="pickBar"><span class="grow"><b>${n}</b> selected</span><button class="alt small" onclick="pickAllProducts()">Select all</button><button class="alt small" onclick="endProductSelect()">Done</button><div class="actions" style="margin:2px 0 0;width:100%;gap:6px"><button class="small" ${n ? '' : 'disabled'} onclick="bulkTag()">${ic('tag', 14)} Add tag</button><button class="alt small" ${n ? '' : 'disabled'} onclick="bulkStock()">Set stock</button><button class="alt small" ${n ? '' : 'disabled'} onclick="bulkPrice()">Change price</button><button class="danger small" ${n ? '' : 'disabled'} onclick="deletePickedProducts()">${ic('trash', 14)} Delete</button></div></div>`;
     return `<div class="pickbar" id="pickBar"><span class="grow"><b>${n}</b> selected</span><button class="alt small" onclick="pickAllProducts()">Select all</button><button class="danger small" ${n ? '' : 'disabled'} onclick="deletePickedProducts()">${ic('trash', 16)} Delete</button><button class="alt small" onclick="endProductSelect()">Cancel</button></div>`;
 }
 async function deletePickedProducts() {
@@ -382,7 +382,7 @@ function categoryPicker(selId) {
 // ===== Products page with folders =====
 let productFolderOpen = new Set();
 function products() {
-    return `<div class="row"><h2>Products</h2></div><div class="actions toprow" style="margin:-6px 0 12px"><button onclick="newProduct()">+ Product</button><button class="aqua" onclick="startQuickSale()">Sell</button><button class="alt" onclick="openCategoryModal()">+ Tag</button><button class="alt iconsq" aria-label="Delete products" title="Delete products" onclick="${productSelectMode ? 'endProductSelect()' : 'startProductSelect()'}">${ic('trash', 18)}</button></div>${productSelectMode ? productPickBar() + '<p class="hint" style="margin:-4px 0 8px">Tap the products to delete, then tap Delete. Open a tag to pick products inside it.</p>' : ''}<input placeholder="Search products (name, variation, tag)" aria-label="Search products" value="${esc(productFilter)}" oninput="productFilter=this.value;document.getElementById('productList').innerHTML=productRows()"><select class="fancy" aria-label="Sort products" style="margin-top:10px" onchange="setProductSort(this.value)">${PROD_SORTS.map(([v, l]) => `<option value="${v}" ${productSort === v ? 'selected' : ''}>Sort: ${l}</option>`).join('')}</select><div id="productList" style="margin-top:12px">${productRows()}</div>`;
+    return `<div class="row"><h2>Products</h2></div><div class="actions toprow" style="margin:-6px 0 12px"><button onclick="newProduct()">+ Product</button><button class="aqua" onclick="startQuickSale()">Sell</button><button class="alt" onclick="openCategoryModal()">+ Tag</button>${prodTools() ? `<button class="alt" onclick="${productSelectMode ? 'endProductSelect()' : 'startProductSelect()'}" aria-pressed="${productSelectMode}">${ic('check', 16)} Select</button>` : `<button class="alt iconsq" aria-label="Delete products" title="Delete products" onclick="${productSelectMode ? 'endProductSelect()' : 'startProductSelect()'}">${ic('trash', 18)}</button>`}</div>${productSelectMode ? productPickBar() + `<p class="hint" style="margin:-4px 0 8px">${prodTools() ? 'Tap products to pick them (or Select all to pick everything shown), then choose what to change.' : 'Tap the products to delete, then tap Delete.'} Open a tag to pick products inside it.</p>` : ''}<input placeholder="Search products (name, variation, tag)" aria-label="Search products" value="${esc(productFilter)}" oninput="productFilter=this.value;document.getElementById('productList').innerHTML=productRows()">${prodTools() ? '<div class="row sortrow">' : ''}<select class="fancy" aria-label="Sort products" style="margin-top:10px" onchange="setProductSort(this.value)">${PROD_SORTS.map(([v, l]) => `<option value="${v}" ${productSort === v ? 'selected' : ''}>Sort: ${l}</option>`).join('')}</select>${prodTools() ? `<div class="viewswitch" role="group" aria-label="Show products as"><button class="${productView === 'cards' ? 'on' : ''}" aria-pressed="${productView === 'cards'}" aria-label="Cards" onclick="setProductView('cards')">${ic('grid', 18)}</button><button class="${productView === 'list' ? 'on' : ''}" aria-pressed="${productView === 'list'}" aria-label="List" onclick="setProductView('list')">${ic('list', 18)}</button></div></div><div id="prodChips">${productChipRow()}</div>` : ''}<div id="productList" class="${prodTools() ? 'picktools' : ''}" style="margin-top:12px">${productRows()}</div>`;
 }
 function toggleFolder(cid) {
     productFolderOpen.has(cid) ? productFolderOpen.delete(cid) : productFolderOpen.add(cid);
@@ -429,23 +429,23 @@ function productMatches(p, q) {
 function productCard(p, inTag) {
     if (productSelectMode) {
         let on = productPicked.has(p.id);
-        return `<button type="button" class="panel item pickcard ${on ? 'on' : ''}" aria-pressed="${on}" onclick="togglePickProduct('${p.id}')"><span class="pickbox" aria-hidden="true">${on ? ic('check', 16) : ''}</span>${p.photo ? thumb(p.photo, '') : '<div class="thumb thumb-empty"></div>'}<span class="grow"><span class="item-title">${esc(p.name)}</span><span class="muted block">${cash(p.price)} · ${num(p.stock)} in stock</span></span></button>`;
+        return `<button type="button" class="panel item pickcard ${on ? 'on' : ''}" aria-pressed="${on}" onclick="togglePickProduct('${p.id}')"><span class="pickbox" aria-hidden="true">${on ? ic('check', 16) : ''}</span>${p.photo ? thumb(p.photo, '') : '<div class="thumb thumb-empty"></div>'}<span class="grow"><span class="item-title">${esc(p.name)}${p.variation ? `<span class="itemvar"> · ${esc(p.variation)}</span>` : ''}</span><span class="muted block">${cash(p.price)} · ${num(p.stock)} in stock</span></span></button>`;
     }
     let others = inTag ? ptags(p).filter(c => c.id !== inTag) : [];
     return swipeWrap(`<div class="panel item hasbell">${reminderToggleBtn('product', p.id, p.name, true)}${photoSlot(p.photo || '', "", 'product', p.id, p.name)}<div class="grow"><div class="row titlerow"><div class="item-title">${esc(p.name)}${p.variation ? `<span class="itemvar"> · ${esc(p.variation)}</span>` : ''}</div>${ptagIds(p).length ? '' : `<button class="alt small addcat" onclick="openAddToCategory('${p.id}')">${ic('tag', 14)} Add tag</button>`}</div><div class="muted">${cash(p.price)} · ${num(p.stock)} in stock${/^profit/.test(productSort) && productProfit(p, p.price) ? ` · <b class="${productProfit(p, p.price).profit < 0 ? 'neg' : 'pos'}">${cash(productProfit(p, p.price).profit)} profit</b>` : ''}</div>${others.length ? `<span class="chip tagchip">Also tagged ${others.map(c => esc(c.name)).join(', ')}</span>` : ''}<div class="actions"><button class="alt small" onclick="quickRemove('${p.id}')" aria-label="Remove one ${esc(p.name)} from stock">−1</button><button class="small" onclick="quickAdd('${p.id}')" aria-label="Add one ${esc(p.name)} to stock">+1</button><button class="alt small" onclick="detail('${p.id}')">Open / adjust</button></div></div></div>`, `swipeDeleteProduct('${p.id}')`, p.name);
 }
 function productRows() {
-    let q = productFilter, match = p => productMatches(p, q), loose = sortProducts(data.products.filter(p => !ptagIds(p).length && match(p))), cats = data.productCategories.slice().sort(byName), folders = '';
+    let q = productFilter, chip = prodTools() ? productChip : 'all', match = p => productMatches(p, q) && chipMatch(p, chip), narrowed = q.trim() || chip !== 'all', loose = sortProducts(data.products.filter(p => !ptagIds(p).length && match(p))), cats = data.productCategories.slice().sort(byName), folders = '';
     for (let c of cats) {
         let items = sortProducts(data.products.filter(p => hasTag(p, c.id) && match(p)));
-        if (q.trim() && !items.length && !c.name.toLowerCase().includes(q.toLowerCase().trim()))
+        if (narrowed && !items.length && (chip !== 'all' || !c.name.toLowerCase().includes(q.toLowerCase().trim())))
             continue;
-        let open = (q.trim() && items.length) || productFolderOpen.has(c.id);
-        folders += `<div class="folder ${open ? 'open' : ''}"><button class="folder-head" onclick="toggleFolder('${c.id}')" aria-expanded="${!!open}">${ic('tag', 22)}<span class="grow"><b>${esc(c.name)}</b><span class="muted">${items.length} product${items.length === 1 ? '' : 's'}</span></span><span class="chev" aria-hidden="true">›</span></button>${open ? `<div class="folder-body">${items.length ? `<div class="cardgrid">${items.map(p => productCard(p, c.id)).join('')}</div>` : '<p class="muted" style="margin:4px 4px 10px">No products with this tag yet.</p>'}<div class="actions" style="margin:4px 0 2px"><button class="small" onclick="openTagAdd('${c.id}')">+ Add products</button><button class="alt small" onclick="newProduct('${c.id}')">+ New product here</button><button class="alt small" onclick="openCategoryModal('${c.id}')">Rename / delete</button></div></div>` : ''}</div>`;
+        let open = (narrowed && items.length) || productFolderOpen.has(c.id);
+        folders += `<div class="folder ${open ? 'open' : ''}"><button class="folder-head" onclick="toggleFolder('${c.id}')" aria-expanded="${!!open}">${ic('tag', 22)}<span class="grow"><b>${esc(c.name)}</b><span class="muted">${items.length} product${items.length === 1 ? '' : 's'}</span></span><span class="chev" aria-hidden="true">›</span></button>${open ? `<div class="folder-body">${items.length ? productGroup(items, c.id) : '<p class="muted" style="margin:4px 4px 10px">No products with this tag yet.</p>'}<div class="actions" style="margin:4px 0 2px"><button class="small" onclick="openTagAdd('${c.id}')">+ Add products</button><button class="alt small" onclick="newProduct('${c.id}')">+ New product here</button><button class="alt small" onclick="openCategoryModal('${c.id}')">Rename / delete</button></div></div>` : ''}</div>`;
     }
     if (!loose.length && !folders)
-        return '<div class="panel muted">' + (q.trim() ? 'No products match your search.' : 'No products yet. Tap + Product to add your first one.') + '</div>';
-    return (loose.length ? `<div class="cardgrid">${loose.map(p => productCard(p)).join('')}</div>` : '') + (folders ? (loose.length ? '<div class="section-label">Tags</div>' : '') + folders : '');
+        return '<div class="panel muted">' + (narrowed ? `No products match${q.trim() ? ' your search' : ''}${chip !== 'all' ? ` the ${esc(PROD_CHIPS.find(x => x[0] === chip)[1])} filter` : ''}.` : 'No products yet. Tap + Product to add your first one.') + '</div>';
+    return (loose.length ? productGroup(loose) : '') + (folders ? (loose.length ? '<div class="section-label">Tags</div>' : '') + folders : '');
 }
 function tagModalHtml(pid) {
     let pr = product(pid), cats = data.productCategories.slice().sort(byName), on = new Set(ptagIds(pr));
@@ -614,4 +614,123 @@ function applyTagAdd() {
     save();
     goBack();
     toast(`${n} product${n === 1 ? '' : 's'} tagged ${c.name}.`);
+}
+
+// ---- Products page tools for big catalogs (Dec 2026, app only for now) ----
+// List view (slim rows), filter chips and Select with bulk changes. On the website the page stays as it was.
+Object.assign(ICONS, { grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1" fill="currentColor"/><circle cx="3.5" cy="12" r="1" fill="currentColor"/><circle cx="3.5" cy="18" r="1" fill="currentColor"/>' });
+const prodTools = () => (typeof IS_APP !== 'undefined' && IS_APP) || !!lsGet('csProdTools', false);
+const LOW_STOCK = 2;
+let productView = lsGet('csProductView', 'cards'), productChip = 'all';
+const PROD_CHIPS = [['all', 'All'], ['in', 'In stock'], ['low', 'Low stock'], ['out', 'Out of stock'], ['notag', 'No tag'], ['look', 'Needs a look']];
+// Needs a look: no price, no photo, or a material line with no amount or no price
+function productNeedsLook(p) {
+    return !num(p.price) || !p.photo || (p.materials || []).some(x => !num(x.amount) || !material(x.materialId) || !num(material(x.materialId)?.price));
+}
+function chipMatch(p, chip) {
+    let s = num(p.stock);
+    return chip === 'in' ? s > 0 : chip === 'low' ? s > 0 && s <= LOW_STOCK : chip === 'out' ? s <= 0 : chip === 'notag' ? !ptagIds(p).length : chip === 'look' ? productNeedsLook(p) : true;
+}
+function productChipRow() {
+    return `<div class="chiprow" role="group" aria-label="Filter products">${PROD_CHIPS.map(([k, l]) => {
+        let n = k === 'all' ? data.products.length : data.products.filter(p => chipMatch(p, k)).length;
+        return `<button class="fchip ${productChip === k ? 'on' : ''}" aria-pressed="${productChip === k}" onclick="setProductChip('${k}')">${l} <span>${n}</span></button>`;
+    }).join('')}</div>`;
+}
+function setProductChip(k) {
+    productChip = productChip === k ? 'all' : k;
+    refreshProductList();
+}
+function setProductView(v) {
+    productView = v;
+    lsSet('csProductView', v);
+    render();
+}
+function refreshProductList() {
+    let e = $('productList');
+    if (e)
+        e.innerHTML = productRows();
+    let c = $('prodChips');
+    if (c)
+        c.innerHTML = productChipRow();
+    let b = $('pickBar');
+    if (b)
+        b.outerHTML = productPickBar();
+}
+// A group of products: cards, or slim rows in list view
+function productGroup(items, inTag) {
+    if (prodTools() && productView === 'list' && !productSelectMode)
+        return `<div class="prodlist">${items.map(p => productListRow(p)).join('')}</div>`;
+    return `<div class="cardgrid ${productSelectMode && productView === 'list' && prodTools() ? 'picklist-slim' : ''}">${items.map(p => productCard(p, inTag)).join('')}</div>`;
+}
+function productListRow(p) {
+    let s = num(p.stock), pr = /^profit/.test(productSort) ? productProfit(p, p.price) : null;
+    return `<div class="prow"><button class="prow-open" onclick="detail('${p.id}')" aria-label="Open ${esc(p.name)}">${p.photo ? thumb(p.photo, 'width:42px;height:42px;border-radius:10px;flex:none') : '<div class="thumb thumb-empty" style="width:42px;height:42px;border-radius:10px;flex:none"></div>'}<span class="grow"><b>${esc(p.name)}</b>${p.variation ? `<span class="muted"> · ${esc(p.variation)}</span>` : ''}<span class="muted block">${cash(p.price)} · <span class="${s <= 0 ? 'outst' : s <= LOW_STOCK ? 'lowst' : ''}">${s <= 0 ? 'Out of stock' : s + ' in stock'}</span>${pr ? ` · <b class="${pr.profit < 0 ? 'neg' : 'pos'}">${cash(pr.profit)} profit</b>` : ''}</span></span></button><div class="prow-step"><button class="alt small" onclick="quickRemove('${p.id}')" aria-label="Remove one ${esc(p.name)} from stock">−</button><b aria-hidden="true">${s}</b><button class="small" onclick="quickAdd('${p.id}')" aria-label="Add one ${esc(p.name)} to stock">+</button></div></div>`;
+}
+const pickedProducts = () => [...productPicked].map(product).filter(Boolean);
+function afterBulk(snap, msg) {
+    save();
+    productSelectMode = false;
+    productPicked = new Set();
+    closeModal();
+    render();
+    offerUndo(snap, msg);
+}
+function bulkTag() {
+    let n = productPicked.size;
+    openModal(`<div class="row"><h2 style="margin:0">Add a tag to ${n} product${n === 1 ? '' : 's'}</h2>${closeX()}</div>${data.productCategories.length ? `<div class="actions" style="gap:8px">${data.productCategories.slice().sort(byName).map(c => `<button class="alt" onclick="applyBulkTag('${c.id}')">${ic('tag', 14)} ${esc(c.name)}</button>`).join('')}</div>` : '<p class="muted">No tags yet. Make one below.</p>'}<label for="bulkTagName">Or a new tag</label><div class="row" style="gap:8px"><input id="bulkTagName" placeholder="Owls" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();applyBulkTag()}"><button onclick="applyBulkTag()">Add</button></div>`);
+}
+function applyBulkTag(cid) {
+    let snap = undoSnapshot();
+    if (!cid) {
+        let name = normName($('bulkTagName')?.value);
+        if (!name)
+            return needField('bulkTagName', 'Type a name for the new tag.');
+        let c = data.productCategories.find(x => x.name.toLowerCase() === name.toLowerCase());
+        if (!c) {
+            c = { id: id(), name };
+            data.productCategories.push(c);
+        }
+        cid = c.id;
+    }
+    let ps = pickedProducts();
+    for (let p of ps)
+        setTags(p, ptagIds(p).concat(cid));
+    afterBulk(snap, `Tagged ${ps.length} product${ps.length === 1 ? '' : 's'} ${pcat(cid)?.name || ''}.`);
+}
+function bulkStock() {
+    let n = productPicked.size;
+    openModal(`<div class="row"><h2 style="margin:0">Set stock for ${n} product${n === 1 ? '' : 's'}</h2>${closeX()}</div><label for="bulkStockVal">How many of each do you have?</label><input id="bulkStockVal" type="number" inputmode="numeric" min="0" step="1" value="0"><p class="hint">Every picked product is set to this number. This is a count correction: it doesn't use up materials.</p><div class="actions"><button onclick="applyBulkStock()">Set stock</button></div>`);
+}
+function applyBulkStock() {
+    let v = Number($('bulkStockVal').value);
+    if (!Number.isInteger(v) || v < 0)
+        return needField('bulkStockVal', 'Enter a whole number, 0 or more.');
+    let snap = undoSnapshot(), ps = pickedProducts();
+    for (let p of ps) {
+        let d = v - num(p.stock);
+        if (!d)
+            continue;
+        p.stock = v;
+        if (d < 0)
+            trimAllocations(p.id);
+        else {
+            p.batches ||= [];
+            p.batches.push({ id: id(), qty: d, unitCost: recipeCost(p), date: new Date().toISOString(), deducted: false });
+        }
+    }
+    afterBulk(snap, `Stock set to ${v} for ${ps.length} product${ps.length === 1 ? '' : 's'}.`);
+}
+function bulkPrice() {
+    let n = productPicked.size;
+    openModal(`<div class="row"><h2 style="margin:0">Change price of ${n} product${n === 1 ? '' : 's'}</h2>${closeX()}</div><label for="bulkPriceMode">How</label><select id="bulkPriceMode" class="fancy" onchange="$('bulkPriceLbl').textContent=this.value==='pct'?'Percent (use − to lower)':this.value==='add'?'Dollars (use − to lower)':'New price ($)'"><option value="pct">Raise or lower by %</option><option value="add">Raise or lower by $</option><option value="set">Set one price for all</option></select><label for="bulkPriceVal" id="bulkPriceLbl">Percent (use − to lower)</label><input id="bulkPriceVal" type="number" inputmode="decimal" step="0.01" placeholder="10"><p class="hint">Prices are rounded to the cent. Past sales keep the price they sold for.</p><div class="actions"><button onclick="applyBulkPrice()">Change prices</button></div>`);
+}
+function applyBulkPrice() {
+    let mode = $('bulkPriceMode').value, raw = $('bulkPriceVal').value.trim(), v = Number(raw);
+    if (raw === '' || !Number.isFinite(v) || (mode === 'set' && v < 0))
+        return needField('bulkPriceVal', mode === 'set' ? 'Enter the new price.' : 'Enter an amount, like 10 or −10.');
+    let snap = undoSnapshot(), ps = pickedProducts();
+    for (let p of ps)
+        p.price = Math.max(0, round2(mode === 'pct' ? num(p.price) * (1 + v / 100) : mode === 'add' ? num(p.price) + v : v));
+    afterBulk(snap, `Changed the price of ${ps.length} product${ps.length === 1 ? '' : 's'}.`);
 }
