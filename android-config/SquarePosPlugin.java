@@ -79,6 +79,9 @@ public class SquarePosPlugin extends Plugin {
         }
         if (tenders.isEmpty()) tenders.add(NS + "TENDER_CARD");
         i.putExtra(NS + "TENDER_TYPES", tenders);
+        // Come back to The Makers Nook on its own a few seconds after "Payment complete" (Square's shortest allowed wait),
+        // like the website version's auto_return. Without it Square stays on its done screen.
+        i.putExtra(NS + "AUTO_RETURN_TIMEOUT_MS", 3200L);
         try {
             startActivityForResult(call, i, "squareResult");
         } catch (ActivityNotFoundException e) {
