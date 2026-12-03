@@ -1,0 +1,112 @@
+# Builds the iPhone/iPad app on GitHub (on a Mac that GitHub provides) whenever the app-wrap branch changes.
+# Shows up in Actions as "iPhone app", run numbers of its own.
+#
+# Until the Apple keys are saved in the repo's Actions secrets, this only checks that the iPhone app builds
+# (no signing). iPhone apps can't be installed from GitHub like the Android test APK: they go to testers
+# through TestFlight. Once these secrets exist, each build is signed and uploaded to App Store Connect / TestFlight:
+#   APPLE_TEAM_ID      10-character Team ID (developer.apple.com › Account › Membership details)
+#   ASC_KEY_ID         App Store Connect API key ID   (App Store Connect › Users and Access › Integrations)
+#   ASC_ISSUER_ID      Issuer ID shown on the same page
+#   ASC_KEY_P8         the whole text of the downloaded AuthKey_XXXX.p8 file
+name: iPhone app
+
+on:
+  push:
+    branches: [app-wrap]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install the app wrapper (Capacitor)
+        run: npm install --no-audit --no-fund
+
+      - name: Copy the web app files
+        run: npm run build:www
+
+      - name: Create the iPhone project
+        run: npx cap add ios
+
+      - name: App icon and splash screen
+        run: npx capacitor-assets generate --ios --iconBackgroundColor '#CDBDEB' --splashBackgroundColor '#F3EEFF'
+
+      # Stripe Tap to Pay needs iOS 16.4 or newer on the phone; Capacitor's default is lower.
+      - name: Minimum iOS version
+        run: |
+          sed -i '' "s/platform :ios, '[0-9.]*'/platform :ios, '16.4'/" ios/App/Podfile
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 16.4;/g' ios/App/App.xcodeproj/project.pbxproj
+          grep -n "platform :ios" ios/App/Podfile
+
+      # What the app says when it asks for permissions, version number, and the export-compliance answer
+      - name: App settings (Info.plist)
+        run: |
+          P=ios/App/App/Info.plist
+          pb() { /usr/libexec/PlistBuddy -c "Delete :$1" "$P" 2>/dev/null || true; /usr/libexec/PlistBuddy -c "Add :$1 $2 $3" "$P"; }
+          pb NSCameraUsageDescription string "Take photos of your products, materials and receipts."
+          pb NSPhotoLibraryUsageDescription string "Choose photos of your products, materials and receipts."
+          pb NSPhotoLibraryAddUsageDescription string "Save pictures and files you export from the app."
+          pb NSLocationWhenInUseUsageDescription string "Used while taking a card payment with Tap to Pay (required by Stripe to protect payments), and to suggest nearby addresses if you allow it."
+          pb NSBluetoothAlwaysUsageDescription string "Used only if you connect a card reader."
+          pb ITSAppUsesNonExemptEncryption bool false
+          pb CFBundleDisplayName string "The Makers Nook"
+          pb CFBundleShortVersionString string "0.24.${{ github.run_number }}"
+          pb CFBundleVersion string "${{ github.run_number }}"
+          /usr/libexec/PlistBuddy -c "Delete :LSApplicationQueriesSchemes" "$P" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :LSApplicationQueriesSchemes array" "$P"
+          /usr/libexec/PlistBuddy -c "Add :LSApplicationQueriesSchemes:0 string square-commerce-v1" "$P"
+          plutil -lint "$P"
+
+      - name: Copy everything into the iPhone project
+        run: npx cap sync ios
+
+      - name: Build check (no signing yet)
+        if: env.ASC_KEY_P8 == ''
+        run: |
+          echo "::notice::No Apple keys saved yet: checking that the iPhone app builds, without signing or uploading."
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build | tail -n 40
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Build, sign and upload to TestFlight
+        if: env.ASC_KEY_P8 != ''
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          KEY=~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY"
+          AUTH="-allowProvisioningUpdates -authenticationKeyPath $KEY -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID"
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/App.xcarchive \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic $AUTH archive | tail -n 40
+          test "${PIPESTATUS[0]}" -eq 0
+          cat > ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${TEAM}</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist ExportOptions.plist \
+            -exportPath build/export $AUTH | tail -n 40
+          test "${PIPESTATUS[0]}" -eq 0
+          echo "::notice::Uploaded iPhone build ${{ github.run_number }} to App Store Connect. It appears in TestFlight after Apple finishes processing (usually 10-30 minutes)."
+          rm -f "$KEY"
