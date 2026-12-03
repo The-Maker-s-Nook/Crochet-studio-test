@@ -621,7 +621,7 @@ function applyTagAdd() {
 Object.assign(ICONS, { grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1" fill="currentColor"/><circle cx="3.5" cy="12" r="1" fill="currentColor"/><circle cx="3.5" cy="18" r="1" fill="currentColor"/>' });
 const prodTools = () => (typeof IS_APP !== 'undefined' && IS_APP) || !!lsGet('csProdTools', false);
 const LOW_STOCK = 2;
-let productView = lsGet('csProductView', 'cards'), productChip = 'all';
+let productView = lsGet('csProductView', 'list'), productChip = 'all';
 const PROD_CHIPS = [['all', 'All'], ['in', 'In stock'], ['low', 'Low stock'], ['out', 'Out of stock'], ['notag', 'No tag'], ['look', 'Needs a look']];
 // Needs a look: no price, no photo, or a material line with no amount or no price
 function productNeedsLook(p) {
@@ -678,7 +678,7 @@ function afterBulk(snap, msg) {
 }
 function bulkTag() {
     let n = productPicked.size;
-    openModal(`<div class="row"><h2 style="margin:0">Add a tag to ${n} product${n === 1 ? '' : 's'}</h2>${closeX()}</div>${data.productCategories.length ? `<div class="actions" style="gap:8px">${data.productCategories.slice().sort(byName).map(c => `<button class="alt" onclick="applyBulkTag('${c.id}')">${ic('tag', 14)} ${esc(c.name)}</button>`).join('')}</div>` : '<p class="muted">No tags yet. Make one below.</p>'}<label for="bulkTagName">Or a new tag</label><div class="row" style="gap:8px"><input id="bulkTagName" placeholder="Owls" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();applyBulkTag()}"><button onclick="applyBulkTag()">Add</button></div>`);
+    openModal(`<div class="row"><h2 style="margin:0">Add a tag to ${n} product${n === 1 ? '' : 's'}</h2>${closeX()}</div>${data.productCategories.length ? `<div class="actions" style="gap:8px">${data.productCategories.slice().sort(byName).map(c => `<button class="alt" onclick="applyBulkTag('${c.id}')">${ic('tag', 14)} ${esc(c.name)}</button>`).join('')}</div>` : '<p class="muted">No tags yet. Make one below.</p>'}<label for="bulkTagName">Or a new tag</label><div class="row" style="gap:8px"><input id="bulkTagName" placeholder="Owls" style="flex:1;min-width:0" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();applyBulkTag()}"><button style="flex:none;white-space:nowrap" onclick="applyBulkTag()">Add</button></div>`);
 }
 function applyBulkTag(cid) {
     let snap = undoSnapshot();
