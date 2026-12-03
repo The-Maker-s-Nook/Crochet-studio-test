@@ -70,7 +70,28 @@ jobs:
           /usr/libexec/PlistBuddy -c "Delete :LSApplicationQueriesSchemes" "$P" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :LSApplicationQueriesSchemes array" "$P"
           /usr/libexec/PlistBuddy -c "Add :LSApplicationQueriesSchemes:0 string square-commerce-v1" "$P"
+          # Google sign-in returns to the app through its reversed iOS client ID
+          /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes" "$P" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$P"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$P"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$P"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string com.googleusercontent.apps.169547986205-9t18beqors8mcbj1objok15l3brjh811" "$P"
           plutil -lint "$P"
+
+      # Hand Google's sign-in return link to Google before Capacitor (the sign-in add-on's iPhone setup)
+      - name: Google sign-in return (AppDelegate)
+        run: |
+          python3 - <<'PY'
+          p = 'ios/App/App/AppDelegate.swift'
+          s = open(p).read()
+          if 'GIDSignIn' not in s:
+              s = s.replace('import Capacitor', 'import Capacitor\nimport GoogleSignIn', 1)
+              key = 'return ApplicationDelegateProxy.shared.application(app, open: url, options: options)'
+              assert key in s, 'AppDelegate open-URL handler not found'
+              s = s.replace(key, 'if GIDSignIn.sharedInstance.handle(url) {\n            return true\n        }\n        ' + key, 1)
+              open(p, 'w').write(s)
+          PY
+          grep -n "GIDSignIn\|import" ios/App/App/AppDelegate.swift
 
       - name: Copy everything into the iPhone project
         run: npx cap sync ios
