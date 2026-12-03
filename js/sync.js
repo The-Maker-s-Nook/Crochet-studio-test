@@ -557,7 +557,7 @@ function googleBtn(cls = 'btn-wide btn-white') {
 // Apple is offered on iPhone/iPad and the website only; the Android app shows Google only.
 const APPLE_READY = false, APP_BUNDLE_ID = 'ca.themakersnook.app';
 // iPhone/iPad Google sign-in needs its own "iOS" client from Google Cloud (bundle ID ca.themakersnook.app). Paste it here.
-const GOOGLE_IOS_CLIENT = '';
+const GOOGLE_IOS_CLIENT = '169547986205-9t18beqors8mcbj1objok15l3brjh811.apps.googleusercontent.com';
 const PROVIDER_NAME = { google: 'Google', apple: 'Apple' };
 const appPlatform = () => window.Capacitor?.getPlatform?.() || 'web';
 function appleAvailable() {
