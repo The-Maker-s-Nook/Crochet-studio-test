@@ -65,7 +65,7 @@ def build(name, title):
     (HERE / f'{name}.html').write_text(page)
     return title
 
-JOBS = [('tester-guide', 'The Makers Nook: Tester Guide'), ('whats-new-24', "The Makers Nook: What's New in Version 24")]
+JOBS = [('app-tester-guide', 'The Makers Nook: App Tester Guide'), ('tester-guide', 'The Makers Nook: Tester Guide'), ('whats-new-24', "The Makers Nook: What's New in Version 24")]
 for n, t in JOBS:
     build(n, t)
 js = """

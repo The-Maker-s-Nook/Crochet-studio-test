@@ -11,7 +11,7 @@ function menuRow(icon, title, sub, action) {
 }
 function settings() {
     let s = data.settings, meth = { labour: 'Materials + hourly labour', multiply: 'Materials × multiplier', markup: 'Materials with markup + labour' }[s.method] || '';
-    return `${navStack.length ? backBtn() : ''}<h2 style="margin-top:12px">Settings</h2><div class="panel menu">${menuRow('user', 'Account', signedIn() ? session.user.email : (s.userName ? s.userName + ' · not signed in' : 'Sign in to sync your devices'), "go('settingsAccount')")}${menuRow('palette', 'Colour theme', themeOf(s.theme).name, "go('settingsTheme')")}${menuRow('percent', 'Finances', 'Tax, pricing defaults, currency and payments', "go('settingsFinances')")}${menuRow('download', 'Backup & restore', data.lastBackup ? 'Last backup ' + new Date(data.lastBackup).toLocaleDateString() : 'No backup yet', "go('settingsBackup')")}${menuRow('download', 'Import from spreadsheet', 'Beta · bring in products and materials', "go('settingsImport')")}${menuRow('mail', 'Send feedback', 'Report a problem or share an idea', "go('settingsFeedback')")}${menuRow('gear', 'Setup guide', 'Go through your main settings step by step', 'openSetupGuide(true)')}${menuRow('help', 'Tutorials', 'Learn each page at your own pace', "go('tutorials')")}${menuRow('book', 'What’s new & tester guide', `Version ${APP_VERSION} notes · guide updated`, "go('settingsGuides')")}</div><p class="hint" style="margin:-4px 8px 14px">The Makers Nook test version ${APP_VERSION} · update ${APP_BUILD}</p>${installCard()}<div class="panel"><h3>Danger zone</h3><button class="danger" onclick="resetData()">Delete all app data</button></div>`;
+    return `${navStack.length ? backBtn() : ''}<h2 style="margin-top:12px">Settings</h2><div class="panel menu">${menuRow('user', 'Account', signedIn() ? session.user.email : (s.userName ? s.userName + ' · not signed in' : 'Sign in to sync your devices'), "go('settingsAccount')")}${menuRow('palette', 'Colour theme', themeOf(s.theme).name, "go('settingsTheme')")}${menuRow('percent', 'Finances', 'Tax, pricing defaults, currency and payments', "go('settingsFinances')")}${menuRow('download', 'Backup & restore', data.lastBackup ? 'Last backup ' + new Date(data.lastBackup).toLocaleDateString() : 'No backup yet', "go('settingsBackup')")}${menuRow('download', 'Import from spreadsheet', 'Beta · bring in products and materials', "go('settingsImport')")}${menuRow('mail', 'Send feedback', 'Report a problem or share an idea', "go('settingsFeedback')")}${menuRow('gear', 'Setup guide', 'Go through your main settings step by step', 'openSetupGuide(true)')}${menuRow('help', 'Tutorials', 'Learn each page at your own pace', "go('tutorials')")}${(inStoreApp() ? menuRow('book', 'Tester guide', 'How to use the app and what to try', "go('settingsGuides')") : menuRow('book', 'What’s new & tester guide', `Version ${APP_VERSION} notes · guide updated`, "go('settingsGuides')"))}</div><p class="hint" style="margin:-4px 8px 14px">The Makers Nook test version ${APP_VERSION} · update ${APP_BUILD}</p>${installCard()}<div class="panel"><h3>Danger zone</h3><button class="danger" onclick="resetData()">Delete all app data</button></div>`;
 }
 function settingsPricing() {
     let s = data.settings;
@@ -129,7 +129,9 @@ function setCurrency(v) {
     toast(v === 'USD' ? 'Currency set to US dollars.' : 'Currency set to Canadian dollars.');
 }
 // ---- What's new + guides ----
-const GUIDES = { whats: { file: 'guides/whats-new-24.pdf', name: 'What’s new in version 24' }, guide: { file: 'guides/tester-guide.pdf', name: 'The Makers Nook Tester Guide' } };
+const GUIDES = { whats: { file: 'guides/whats-new-24.pdf', name: 'What’s new in version 24' }, guide: { file: 'guides/tester-guide.pdf', name: 'The Makers Nook Tester Guide' }, app: { file: 'guides/app-tester-guide.pdf', name: 'The Makers Nook App Tester Guide' } };
+// Store apps show only the app guide (the other two are about the website version)
+const inStoreApp = () => !!window.Capacitor?.isNativePlatform?.();
 async function openGuide(k) {
     let g = GUIDES[k];
     if (!g)
@@ -146,6 +148,8 @@ async function openGuide(k) {
     }
 }
 function settingsGuides() {
+    if (inStoreApp())
+        return `${backBtn()}<h2 style="margin-top:12px">Tester guide</h2><div class="panel menu">${guideRow('app', 'App tester guide', 'Getting the app, signing in, markets, card payments, what to try', 'New')}</div><p class="hint" style="margin:0 6px">Opens as a PDF you can read or save.</p>`;
     return `${backBtn()}<h2 style="margin-top:12px">What's new &amp; tester guide</h2><div class="panel menu">${guideRow('whats', 'What’s new in version ' + APP_VERSION, 'Fixes from your feedback and new features', 'New')}${guideRow('guide', 'Tester guide', 'Install, accounts, Square, import, what to test', 'Updated')}</div><div class="panel"><h3>What changed in the guide</h3><ul class="tips"><li>Settings › Finances and the new tax options</li><li>Tax, expenses and packing for markets</li><li>Adding photos: take, gallery or files</li></ul></div><p class="hint" style="margin:0 6px">Opens in the app’s PDF viewer.</p>`;
 }
 function guideRow(k, t, sub, badge) {
@@ -153,7 +157,7 @@ function guideRow(k, t, sub, badge) {
 }
 let whatsNewShown = false;
 function maybeWhatsNew() {
-    if (whatsNewShown || screen !== 'home' || !dataLoaded)
+    if (whatsNewShown || screen !== 'home' || !dataLoaded || inStoreApp())
         return;
     let seen = lsGet('csSeenVersion', null);
     if (seen === APP_VERSION)

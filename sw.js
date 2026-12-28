@@ -45,7 +45,8 @@ const ASSETS = [
   './lib/pdf.worker.min.js',
   './fonts/DancingScript.ttf',
   './guides/whats-new-24.pdf',
-  './guides/tester-guide.pdf'
+  './guides/tester-guide.pdf',
+  './guides/app-tester-guide.pdf'
 ];
 
 self.addEventListener('install', event => {
