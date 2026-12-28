@@ -54,7 +54,8 @@ function backupReminder() {
     return `<div class="strip">${ic('clock', 18)}<span class="grow">${last ? `Last backup ${Math.floor(days)} days ago` : 'No backup yet'}</span><button onclick="go('settingsBackup')">Back up</button></div>`;
 }
 let installPromptEvent = null;
-const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+// The store apps (Android / iPhone) count as installed, so no "install / add to home screen" tips show there.
+const isStandalone = () => !!window.Capacitor?.isNativePlatform?.() || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function installCard() {
     if (isStandalone() || IS_APP)
