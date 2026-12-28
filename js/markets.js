@@ -1,8 +1,17 @@
 // Markets: list, details, dates, address search, packing inventory, to-do list, completing a market
 // Part of The Makers Nook app. Files load in the order listed in index.html.
 
+// Market status: confirmed (normal), 'applied' (waiting to hear back), 'cancelled', 'declined' (not accepted).
+// Cancelled and declined markets are also marked completed, so their packed stock is released like a finished market.
+const statusTools = () => (typeof IS_APP !== 'undefined' && IS_APP) || !!lsGet('csMktStatus', false);
+const isApplied = m => m?.status === 'applied' && !m.completed;
+const isGone = m => m?.status === 'cancelled' || m?.status === 'declined';
+// Left out of Reports entirely: not accepted, or cancelled with the booth fee refunded
+const skipInReports = m => m?.status === 'declined' || (m?.status === 'cancelled' && m.feeRefunded);
+const shortDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
 function packedFor(pid) {
-    return data.markets.filter(m => !m.completed).reduce((a, m) => a + num(m.items?.[pid]), 0);
+    // Items packed for an Applied market stay available to other markets until it's confirmed
+    return data.markets.filter(m => !m.completed && !isApplied(m)).reduce((a, m) => a + num(m.items?.[pid]), 0);
 }
 function marketSortDate(m) {
     return m.days?.[0]?.date || m.date || '';
@@ -26,9 +35,9 @@ function marketDateLine(m) {
     return esc((m.days?.[0] ? formatMarketDay(m.days[0]) : m.date) || 'Date not set') + (m.days?.length > 1 ? ` (+${m.days.length - 1} more day${m.days.length > 2 ? 's' : ''})` : '');
 }
 function markets() {
-    let stores = data.markets.filter(isStore), open = data.markets.filter(m => !m.completed && !isStore(m)).sort((a, b) => (marketSortDate(a) || '9999').localeCompare(marketSortDate(b) || '9999')), done = data.markets.filter(m => m.completed).sort((a, b) => marketSortDate(b).localeCompare(marketSortDate(a)));
-    const card = m => `<div class="panel"><div class="row" style="align-items:flex-start"><b style="font-family:var(--display);font-weight:400;font-size:19px">${esc(m.name)}</b><div class="pillcol">${m.completed ? '<span class="pill ok">Completed ✓</span>' : todoPill(m)}</div></div><div class="muted">${marketDateLine(m)}</div><div class="actions"><button class="alt small" onclick="openMarket('${m.id}')">Open market →</button>${m.completed ? '' : `<button class="alt small" onclick="openTodo('${m.id}')">To-do list</button>`}</div></div>`;
-    return `<div class="row"><h2>${stores.length ? 'Markets & Stores' : 'Markets & Sales'}</h2><button onclick="addChooser()">+ Add</button></div>${stores.length ? `<h3 style="margin:8px 0 10px">Stores</h3>${stores.map(storeCard).join('')}<h3 style="margin:18px 0 10px">Markets</h3>` : ''}${open.map(card).join('') || '<div class="panel muted">No upcoming markets. Tap + Add to plan one.</div>'}${done.length ? `<h3 style="margin-top:22px">Completed markets</h3>${done.map(card).join('')}` : ''}<div class="panel"><h3>Recent sales</h3>${data.sales.slice().reverse().slice(0, 15).map(s => `<div class="entry">${esc(product(s.productId)?.name || 'Deleted product')} × ${s.qty} · ${cash(lineRev(s))}<div class="muted">${new Date(s.date).toLocaleDateString()} · ${esc(data.markets.find(m => m.id === s.marketId)?.name || (s.fromMarket ? s.fromMarket + ' (deleted)' : 'Quick sale'))}</div></div>`).join('') || '<div class="muted">No sales recorded.</div>'}</div>`;
+    let stores = data.markets.filter(isStore), gone = data.markets.filter(m => isGone(m) && !isStore(m)).sort((a, b) => marketSortDate(b).localeCompare(marketSortDate(a))), open = data.markets.filter(m => !m.completed && !isStore(m)).sort((a, b) => (marketSortDate(a) || '9999').localeCompare(marketSortDate(b) || '9999')), done = data.markets.filter(m => m.completed && !isGone(m) && !isStore(m)).sort((a, b) => marketSortDate(b).localeCompare(marketSortDate(a)));
+    const card = m => `<div class="panel ${isApplied(m) ? 'pendcard' : isGone(m) ? 'gonecard' : ''}"><div class="row" style="align-items:flex-start"><b style="font-family:var(--display);font-weight:400;font-size:19px">${esc(m.name)}</b><div class="pillcol">${statusPill(m) || todoPill(m)}</div></div><div class="muted">${marketDateLine(m)}${isApplied(m) && m.hearBy ? ` · Hear back by ${shortDate(m.hearBy)}` : ''}</div>${marketStatusLines(m)}<div class="actions"><button class="alt small" onclick="openMarket('${m.id}')">Open market →</button>${m.completed ? '' : `<button class="alt small" onclick="openTodo('${m.id}')">To-do list</button>`}</div></div>`;
+    return `<div class="row"><h2>${stores.length ? 'Markets & Stores' : 'Markets & Sales'}</h2><button onclick="addChooser()">+ Add</button></div>${stores.length ? `<h3 style="margin:8px 0 10px">Stores</h3>${stores.map(storeCard).join('')}<h3 style="margin:18px 0 10px">Markets</h3>` : ''}${open.map(card).join('') || '<div class="panel muted">No upcoming markets. Tap + Add to plan one.</div>'}${done.length ? `<h3 style="margin-top:22px">Completed markets</h3>${done.map(card).join('')}` : ''}${gone.length ? `<h3 style="margin-top:22px">Cancelled &amp; not accepted</h3>${gone.map(card).join('')}` : ''}<div class="panel"><h3>Recent sales</h3>${data.sales.slice().reverse().slice(0, 15).map(s => `<div class="entry">${esc(product(s.productId)?.name || 'Deleted product')} × ${s.qty} · ${cash(lineRev(s))}<div class="muted">${new Date(s.date).toLocaleDateString()} · ${esc(data.markets.find(m => m.id === s.marketId)?.name || (s.fromMarket ? s.fromMarket + ' (deleted)' : 'Quick sale'))}</div></div>`).join('') || '<div class="muted">No sales recorded.</div>'}</div>`;
 }
 const TODO_SUGGESTIONS = ['Pack float / change', 'Charge card reader', 'Price tags & signs', 'Table & tablecloth', 'Display stands', 'Shopping bags', 'Business cards', 'Snacks & water'];
 function curMarket() {
@@ -150,6 +159,9 @@ function completedPanel(m) {
 }
 function finishPanel(m) {
     let left = Object.values(m.items || {}).reduce((a, q) => a + num(q), 0);
+    return finishPanelBody(m, left).replace(/<\/div>$/, statusTools() ? `<div class="divider"></div><div class="row" style="align-items:center"><span class="muted">Market not happening?</span><button class="alt small" onclick="cancelMarket('${m.id}')">Market cancelled</button></div></div>` : '</div>');
+}
+function finishPanelBody(m, left) {
     return `<div class="panel"><h3>Finished with this market?</h3><p class="muted">Marking it completed adds its sales, booth cost and expenses to your Reports${left ? ` and puts the ${left} unsold item${left > 1 ? 's' : ''} back into your available stock for other markets` : ''}.</p><button class="aqua" onclick="completeMarket('${m.id}')">${ic('check', 18)} Mark market as completed</button></div>`;
 }
 async function completeMarket(mid) {
@@ -174,10 +186,17 @@ async function reopenMarket(mid) {
     let m = data.markets.find(x => x.id === mid);
     if (!m)
         return;
-    if (!await appConfirm(`Reopen ${m.name}?\n\nIt will be left out of Reports until you complete it again.`))
+    if (!await appConfirm(isGone(m) ? `Reopen ${m.name}?\n\nIt goes back to your ${m.status === 'declined' ? 'Applied' : 'upcoming'} markets and is left out of Reports until you complete it.` : `Reopen ${m.name}?\n\nIt will be left out of Reports until you complete it again.`))
         return;
     m.completed = false;
     delete m.completedAt;
+    if (m.status === 'declined')
+        m.status = 'applied';
+    else if (m.status === 'cancelled')
+        delete m.status;
+    delete m.feeRefunded;
+    delete m.reason;
+    delete m.closedAt;
     m.items ||= {};
     let back = 0;
     for (let [pid, q] of Object.entries(m.packedAtCompletion || {})) {
@@ -193,7 +212,7 @@ async function reopenMarket(mid) {
     toast(back ? `Market reopened. ${back} item${back > 1 ? 's' : ''} packed again.` : 'Market reopened.');
 }
 function marketForm() {
-    return `${backBtn()}<div class="panel" style="margin-top:12px"><h2>New market</h2><label>Market name</label><input id="marketName" placeholder="Fall Craft Fair">${addressField('marketLocation', '')}<label>Market / booth cost ($)</label><input id="marketCost" type="number" min="0" step="0.01" value="0"><h3 style="margin-top:20px">Market dates & times</h3><div id="marketDays">${marketDayRow()}</div><button class="alt small" onclick="addMarketDay()">+ Add another day</button><label>Packing goal ($) <span class="muted">(optional)</span></label><input id="marketTarget" type="number" min="0" step="1" value="0"><div class="hint">How much stock (at your selling prices) you want to bring.</div><div class="actions"><button onclick="saveMarket()">Save market</button><button type="button" class="alt" onclick="goBack()">Cancel</button></div></div>`;
+    return `${backBtn()}<div class="panel" style="margin-top:12px"><h2>New market</h2><label>Market name</label><input id="marketName" placeholder="Fall Craft Fair">${statusTools() ? `<label id="statLbl">Status</label><div class="statseg" role="radiogroup" aria-labelledby="statLbl"><button type="button" class="segopt" role="radio" aria-checked="false" data-st="applied" onclick="pickMarketStatus(this)"><b>Applied</b><span class="muted">Waiting to hear back</span></button><button type="button" class="segopt on" role="radio" aria-checked="true" data-st="" onclick="pickMarketStatus(this)"><b>Confirmed</b><span class="muted">I'm in</span></button></div><div id="hearByWrap" class="hidden"><label for="hearBy">Hear back by <span class="muted">(optional)</span></label><input id="hearBy" type="date"></div>` : ''}${addressField('marketLocation', '')}<label>Market / booth cost ($)</label><input id="marketCost" type="number" min="0" step="0.01" value="0"><h3 style="margin-top:20px">Market dates & times</h3><div id="marketDays">${marketDayRow()}</div><button class="alt small" onclick="addMarketDay()">+ Add another day</button><label>Packing goal ($) <span class="muted">(optional)</span></label><input id="marketTarget" type="number" min="0" step="1" value="0"><div class="hint">How much stock (at your selling prices) you want to bring.</div><div class="actions"><button onclick="saveMarket()">Save market</button><button type="button" class="alt" onclick="goBack()">Cancel</button></div></div>`;
 }
 function readMarketDays() {
     return [...document.querySelectorAll('.market-day')].map(e => ({ date: e.querySelector('.dayDate').value, start: e.querySelector('.dayStart').value, end: e.querySelector('.dayEnd').value })).filter(d => d.date);
@@ -268,7 +287,14 @@ function saveMarket() {
     if (!Number.isFinite(target) || target < 0)
         return appAlert('Enter a valid packing goal, or leave it empty.');
     let days = readMarketDays(), mid = id();
-    data.markets.push({ id: mid, name, location: $('marketLocation').value.trim(), cost, days, date: days[0]?.date || '', target, items: {} });
+    let m = { id: mid, name, location: $('marketLocation').value.trim(), cost, days, date: days[0]?.date || '', target, items: {} };
+    if (document.querySelector('.segopt.on')?.dataset.st === 'applied') {
+        m.status = 'applied';
+        m.appliedAt = new Date().toISOString().slice(0, 10);
+        if ($('hearBy')?.value)
+            m.hearBy = $('hearBy').value;
+    }
+    data.markets.push(m);
     save();
     openMarket(mid, true);
     toast('Market created.');
@@ -291,7 +317,7 @@ function marketDetail() {
     let allocated = Object.entries(m.items).reduce((a, [pid, q]) => a + num(q) * num(product(pid)?.price), 0), allValue = data.products.reduce((a, p) => a + num(p.stock) * num(p.price), 0), sold = data.sales.filter(s => s.marketId === m.id).reduce((a, s) => a + lineRev(s), 0);
     let days = m.days?.length ? m.days : (m.date ? [{ date: m.date, start: '', end: '' }] : []);
     let draftCount = Object.values(marketSaleDraft).reduce((a, q) => a + q, 0), draftValue = Object.entries(marketSaleDraft).reduce((a, [pid, q]) => a + q * num(product(pid)?.price), 0);
-    return `${backBtn()}<div class="panel mkthead ${mktFold ? 'mktfolded' : ''}" style="margin-top:12px"><div class="row" style="align-items:flex-start"><h2>${esc(m.name)}</h2><button class="alt" onclick="go('marketInfo')">Details</button></div>${mktFold ? `<div class="muted mktsum">${esc([days[0] ? formatMarketDay(days[0]) + (days.length > 1 ? ` +${days.length - 1} more` : '') : '', num(m.target) ? `Packed ${cash(allocated)} of ${cash(m.target)}` : `Packed ${cash(allocated)}`].filter(Boolean).join(' · '))}</div>` : ''}<button type="button" class="linkbtn foldbtn" aria-expanded="${!mktFold}" onclick="toggleMktFold()">${mktFold ? 'Show market details' : 'Hide market details'} ${ic('chevr', 15)}</button><div class="mktdetails ${mktFold ? 'hidden' : ''}">${m.completed ? '<span class="pill ok">Completed ✓</span>' : ''}<div class="muted" style="margin:8px 0">${days.length ? days.map(d => `<div style="margin:4px 0">${ic('calendar', 14)} ${esc(formatMarketDay(d))}</div>`).join('') : ic('calendar', 14) + ' Dates and times not set'}</div>${todoLine(m)}<div class="row" style="align-items:center;justify-content:flex-start;gap:8px"><span>${ic('pin', 14)} ${esc(m.location || 'Address not set')}</span>${m.location ? `<button class="alt small" onclick="marketDirectionsSaved()">Directions ↗</button>` : ''}</div>${m.completed ? '' : `<label>Packing goal ($) <span class="muted">(optional)</span></label><input id="targetEdit" type="number" min="0" step="1" value="${num(m.target)}" onchange="setMarketTarget(this.value)">${num(m.target) ? `<div class="row" style="font-size:13px;font-weight:700;margin:12px 0 6px"><span>Packed ${cash(allocated)} of ${cash(m.target)}</span><span>${Math.min(100, Math.round(allocated / num(m.target) * 100))}%</span></div><div class="bar"><div style="width:${Math.min(100, Math.round(allocated / num(m.target) * 100))}%"></div></div>` : ''}<div class="grid keep2" style="margin-top:12px"><div><div class="muted">Assigned to this market</div><div class="stat">${cash(allocated)}</div></div><div><div class="muted">Left to reach goal</div><div class="stat">${cash(Math.max(0, num(m.target) - allocated))}</div></div><div><div class="muted">All finished stock value</div><div class="stat">${cash(allValue)}</div></div><div><div class="muted">Sales at this market</div><div class="stat">${cash(sold)}</div></div></div><p class="hint">Market inventory is reserved for planning. Sales reduce stock only after you tap Complete sale.</p>`}</div></div>${mktFold ? '' : salesLinkPanel(m) + marketCostsPanel(m)}${m.completed ? completedPanel(m) : `<div class="panel"><div class="actions" style="margin-top:0"><button onclick="showMarketAdd()">${marketAddOpen ? 'Close' : '+ Add inventory'}</button><button class="alt" onclick="includeAllInventory()">Include all available</button></div><div id="marketAdd" class="${marketAddOpen ? '' : 'hidden'}"><div class="addbar"><span id="addCount" class="muted" aria-live="polite">${addCountText()}</span><button onclick="addSelectedToMarket()">Add all selected</button></div><label for="marketSearch">Find a product</label><input id="marketSearch" placeholder="Search products" value="${esc(marketAddSearch)}" oninput="marketAddSearch=this.value;$('pickList').innerHTML=marketPickRows()"><div class="picklist addlist" id="pickList">${marketPickRows()}</div></div></div>`}<div class="panel"><div class="row"><h3>Market inventory</h3>${m.completed ? '' : `<button class="${marketSaleMode ? 'danger' : 'aqua'} small" onclick="toggleMarketSale()">${marketSaleMode ? 'Cancel sale' : 'Start a sale'}</button>`}</div>${marketSaleMode ? `<p class="hint">Tap + next to each product sold (− to undo). Nothing is deducted until you complete the sale.</p>` : ''}${mktSearchBox(m)}<div id="mktItems">${marketItemRows(m)}</div>${marketSaleMode ? salePanel() : ''}</div>${m.completed ? '' : finishPanel(m)}`;
+    return `${backBtn()}${isApplied(m) ? appliedPanel(m) : ''}<div class="panel mkthead ${mktFold ? 'mktfolded' : ''}" style="margin-top:12px"><div class="row" style="align-items:flex-start"><h2>${esc(m.name)}</h2><button class="alt" onclick="go('marketInfo')">Details</button></div>${mktFold ? `<div class="muted mktsum">${esc([days[0] ? formatMarketDay(days[0]) + (days.length > 1 ? ` +${days.length - 1} more` : '') : '', num(m.target) ? `Packed ${cash(allocated)} of ${cash(m.target)}` : `Packed ${cash(allocated)}`].filter(Boolean).join(' · '))}</div>` : ''}<button type="button" class="linkbtn foldbtn" aria-expanded="${!mktFold}" onclick="toggleMktFold()">${mktFold ? 'Show market details' : 'Hide market details'} ${ic('chevr', 15)}</button><div class="mktdetails ${mktFold ? 'hidden' : ''}">${statusPill(m)}<div class="muted" style="margin:8px 0">${days.length ? days.map(d => `<div style="margin:4px 0">${ic('calendar', 14)} ${esc(formatMarketDay(d))}</div>`).join('') : ic('calendar', 14) + ' Dates and times not set'}</div>${todoLine(m)}<div class="row" style="align-items:center;justify-content:flex-start;gap:8px"><span>${ic('pin', 14)} ${esc(m.location || 'Address not set')}</span>${m.location ? `<button class="alt small" onclick="marketDirectionsSaved()">Directions ↗</button>` : ''}</div>${m.completed ? '' : `<label>Packing goal ($) <span class="muted">(optional)</span></label><input id="targetEdit" type="number" min="0" step="1" value="${num(m.target)}" onchange="setMarketTarget(this.value)">${num(m.target) ? `<div class="row" style="font-size:13px;font-weight:700;margin:12px 0 6px"><span>Packed ${cash(allocated)} of ${cash(m.target)}</span><span>${Math.min(100, Math.round(allocated / num(m.target) * 100))}%</span></div><div class="bar"><div style="width:${Math.min(100, Math.round(allocated / num(m.target) * 100))}%"></div></div>` : ''}<div class="grid keep2" style="margin-top:12px"><div><div class="muted">Assigned to this market</div><div class="stat">${cash(allocated)}</div></div><div><div class="muted">Left to reach goal</div><div class="stat">${cash(Math.max(0, num(m.target) - allocated))}</div></div><div><div class="muted">All finished stock value</div><div class="stat">${cash(allValue)}</div></div><div><div class="muted">Sales at this market</div><div class="stat">${cash(sold)}</div></div></div><p class="hint">Market inventory is reserved for planning. Sales reduce stock only after you tap Complete sale.</p>`}</div></div>${mktFold ? '' : salesLinkPanel(m) + marketCostsPanel(m)}${isGone(m) ? gonePanel(m) : m.completed ? completedPanel(m) : `<div class="panel"><div class="actions" style="margin-top:0"><button onclick="showMarketAdd()">${marketAddOpen ? 'Close' : '+ Add inventory'}</button><button class="alt" onclick="includeAllInventory()">Include all available</button></div><div id="marketAdd" class="${marketAddOpen ? '' : 'hidden'}"><div class="addbar"><span id="addCount" class="muted" aria-live="polite">${addCountText()}</span><button onclick="addSelectedToMarket()">Add all selected</button></div><label for="marketSearch">Find a product</label><input id="marketSearch" placeholder="Search products" value="${esc(marketAddSearch)}" oninput="marketAddSearch=this.value;$('pickList').innerHTML=marketPickRows()"><div class="picklist addlist" id="pickList">${marketPickRows()}</div></div></div>`}<div class="panel"><div class="row"><h3>Market inventory</h3>${m.completed || isApplied(m) ? '' : `<button class="${marketSaleMode ? 'danger' : 'aqua'} small" onclick="toggleMarketSale()">${marketSaleMode ? 'Cancel sale' : 'Start a sale'}</button>`}</div>${marketSaleMode ? `<p class="hint">Tap + next to each product sold (− to undo). Nothing is deducted until you complete the sale.</p>` : ''}${mktSearchBox(m)}<div id="mktItems">${marketItemRows(m)}</div>${marketSaleMode ? salePanel() : ''}</div>${m.completed || isApplied(m) ? '' : finishPanel(m)}`;
 }
 function marketDirectionsSaved() {
     let m = data.markets.find(x => x.id === marketSelected);
@@ -328,7 +354,12 @@ function saveMarketInfo() {
     let m = data.markets.find(x => x.id === marketSelected), name = $('infoName').value.trim(), cost = Number($('infoCost').value);
     if (!name || !Number.isFinite(cost) || cost < 0)
         return appAlert('Enter a market name and a valid cost.');
-    let days = readMarketDays();
+    let days = readMarketDays(), oldDate = m.days?.[0]?.date || m.date || '', newDate = days[0]?.date || '';
+    if (!m.completed && oldDate && newDate && oldDate !== newDate) {
+        m.movedFrom ||= oldDate;
+        if (m.movedFrom === newDate)
+            delete m.movedFrom;
+    }
     m.name = name;
     m.location = $('infoLocation').value.trim();
     m.cost = cost;
@@ -357,7 +388,8 @@ function showMarketAdd() {
     render();
 }
 function availableFor(pid) {
-    let alloc = data.markets.reduce((a, m) => a + num(m.items?.[pid]), 0);
+    // Applied markets don't hold stock, except the one you're packing for right now
+    let alloc = data.markets.filter(m => !isApplied(m) || m.id === marketSelected).reduce((a, m) => a + num(m.items?.[pid]), 0);
     return Math.max(0, num(product(pid)?.stock) - alloc);
 }
 // Add inventory: pick amounts for any number of products, then add them all at once.
@@ -438,7 +470,7 @@ function marketTime(m) {
 }
 function completedBetween(start, end) {
     return data.markets.filter(m => {
-        if (!m.completed)
+        if (!m.completed || skipInReports(m))
             return false;
         let t = marketTime(m);
         return t !== null && t >= start && t < end;
@@ -448,7 +480,7 @@ function trimAllocations(pid) {
     let p = product(pid);
     if (!p)
         return;
-    let open = data.markets.filter(m => !m.completed && num(m.items?.[pid]) > 0), over = open.reduce((a, m) => a + num(m.items[pid]), 0) - num(p.stock);
+    let open = data.markets.filter(m => !m.completed && !isApplied(m) && num(m.items?.[pid]) > 0), over = open.reduce((a, m) => a + num(m.items[pid]), 0) - num(p.stock);
     if (over <= 0)
         return;
     open.sort((a, b) => (marketTime(b) || 0) - (marketTime(a) || 0));
@@ -503,4 +535,145 @@ function toggleMktFold() {
     mktFold = !mktFold;
     lsSet('csMktFold', mktFold);
     render();
+}
+
+// ---- Market status: Applied / Cancelled / Not accepted (app only for choosing; shown wherever the data is) ----
+function statusPill(m) {
+    if (m.status === 'cancelled')
+        return '<span class="pill gone">Cancelled</span>';
+    if (m.status === 'declined')
+        return '<span class="pill gone">Not accepted</span>';
+    if (m.completed)
+        return '<span class="pill ok">Completed ✓</span>';
+    if (isApplied(m))
+        return '<span class="pill pend">Applied</span>';
+    return '';
+}
+function marketStatusLines(m) {
+    let out = '';
+    if (m.movedFrom && !m.completed)
+        out += `<div><span class="moved">${ic('calendar', 13)} Moved from ${esc(shortDate(m.movedFrom))}</span></div>`;
+    if (m.status === 'cancelled')
+        out += `<div class="gonenote">${m.feeRefunded ? 'Booth fee refunded' : num(m.cost) ? `Booth fee not refunded · ${cash(m.cost)} kept as an expense` : 'Cancelled'}</div>`;
+    if (m.status === 'declined')
+        out += `<div class="gonenote">${m.appliedAt ? `Applied ${esc(shortDate(m.appliedAt))} · ` : ''}didn't get in</div>`;
+    if (m.reason && isGone(m))
+        out += `<div class="reason">“${esc(m.reason)}”</div>`;
+    return out;
+}
+function pickMarketStatus(b) {
+    b.parentNode.querySelectorAll('.segopt').forEach(x => {
+        x.classList.toggle('on', x === b);
+        x.setAttribute('aria-checked', String(x === b));
+    });
+    $('hearByWrap')?.classList.toggle('hidden', b.dataset.st !== 'applied');
+}
+function appliedPanel(m) {
+    let bits = [m.appliedAt ? `Applied ${shortDate(m.appliedAt)}` : '', m.hearBy ? `hear back by ${shortDate(m.hearBy)}` : ''].filter(Boolean).join(' · ');
+    return `<div class="panel pendpanel" style="margin-top:12px"><h3 style="margin:0 0 4px">Waiting to hear back</h3><div class="pendtxt">${esc(bits ? bits + '. ' : '')}The booth cost isn't counted in Reports, and anything you pack stays available for other markets, until you're confirmed.</div><div class="actions"><button class="aqua" onclick="confirmMarket('${m.id}')">${ic('check', 18)} I got in</button><button class="danger" onclick="declineMarket('${m.id}')">Didn't get in</button></div></div>`;
+}
+function gonePanel(m) {
+    return `<div class="panel gonecard"><div class="row"><h3 style="margin:0">${m.status === 'cancelled' ? 'Market cancelled' : 'Not accepted'}</h3><button class="alt small" onclick="reopenMarket('${m.id}')">Reopen</button></div>${marketStatusLines(m)}<p class="muted" style="margin-bottom:0">${skipInReports(m) ? 'Left out of Reports.' : 'Only its booth cost is in Reports.'} Anything packed for it went back to your available stock.</p></div>`;
+}
+// A choice pop-up with an optional note box. Resolves to { v, note } (v null if closed).
+function appChoiceNote(message, buttons, title, noteLabel, placeholder) {
+    return new Promise(res => {
+        dlgDone?.(false);
+        let o = document.createElement('div');
+        o.id = 'appDialog';
+        o.className = 'modal dialog';
+        o.innerHTML = `<div class="panel modal-card dialog-card" role="alertdialog" aria-modal="true" aria-describedby="dlgMsg"><h3>${esc(title)}</h3><p id="dlgMsg" class="dlg-msg">${esc(message.text)}</p><label for="dlgNote">${esc(noteLabel)} <span class="muted">(optional)</span></label><textarea id="dlgNote" rows="2" maxlength="300" placeholder="${esc(placeholder)}"></textarea>${message.ask ? `<p class="dlg-msg dlg-ask">${esc(message.ask)}</p>` : ''}<div class="actions dlg-stack">${buttons.map(([v, l, c]) => `<button class="${c || ''}" data-c="${esc(v)}">${esc(l)}</button>`).join('')}<button class="linkbtn" data-c="">Go back</button></div></div>`;
+        const key = e => {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                finish(null);
+            }
+        };
+        const finish = v => {
+            if (dlgDone !== finish)
+                return;
+            let note = $('dlgNote')?.value.trim() || '';
+            dlgDone = null;
+            document.removeEventListener('keydown', key, true);
+            o.remove();
+            res({ v: v || null, note });
+        };
+        dlgDone = finish;
+        o.addEventListener('click', e => {
+            let b = e.target.closest('button[data-c]');
+            if (b)
+                finish(b.dataset.c);
+            else if (e.target === o)
+                finish(null);
+        });
+        document.addEventListener('keydown', key, true);
+        document.body.appendChild(o);
+        setTimeout(() => $('dlgNote')?.focus(), 30);
+    });
+}
+function closeMarket(m, status) {
+    m.status = status;
+    m.completed = true;
+    m.closedAt = m.completedAt = new Date().toISOString();
+    m.packedAtCompletion = { ...(m.items || {}) };
+    m.items = {};
+    delete m.movedFrom;
+    marketSaleMode = false;
+    marketSaleDraft = {};
+}
+async function cancelMarket(mid) {
+    let m = data.markets.find(x => x.id === mid);
+    if (!m)
+        return;
+    let left = Object.values(m.items || {}).reduce((a, q) => a + num(q), 0), fee = num(m.cost);
+    let text = `${m.name} will move to Cancelled & not accepted. ${left ? `The ${left} item${left > 1 ? 's' : ''} packed for it go back to your available stock.` : 'Nothing is packed for it.'}`;
+    let r = await appChoiceNote({ text, ask: fee ? `Did you get your ${cash(fee)} booth fee back?` : '' }, fee ? [['refund', 'Yes, it was refunded', 'aqua'], ['keep', 'No, keep it as an expense', 'alt']] : [['refund', 'Mark as cancelled', 'aqua']], 'Market cancelled?', 'Why was it cancelled?', 'e.g. Organizer cancelled due to weather');
+    if (!r.v)
+        return;
+    closeMarket(m, 'cancelled');
+    m.feeRefunded = r.v === 'refund';
+    if (r.note)
+        m.reason = r.note;
+    save();
+    render();
+    scrollTo(0, 0);
+    toast(`${m.name} marked as cancelled.`);
+}
+async function declineMarket(mid) {
+    let m = data.markets.find(x => x.id === mid);
+    if (!m)
+        return;
+    let r = await appChoiceNote({ text: `${m.name} will move to Cancelled & not accepted, so you still have a record of applying. Anything packed for it goes back to your available stock.` }, [['decline', 'Mark as not accepted', 'danger']], "Didn't get in?", 'Note', 'e.g. Too many crochet vendors this year');
+    if (!r.v)
+        return;
+    closeMarket(m, 'declined');
+    if (r.note)
+        m.reason = r.note;
+    save();
+    render();
+    scrollTo(0, 0);
+    toast(`${m.name} moved to Not accepted.`);
+}
+function confirmMarket(mid) {
+    let m = data.markets.find(x => x.id === mid);
+    if (!m)
+        return;
+    // Its packed items now hold stock: trim any that other markets have taken in the meantime
+    let cut = 0;
+    for (let [pid, q] of Object.entries(m.items || {})) {
+        let room = Math.max(0, num(product(pid)?.stock) - packedFor(pid));
+        if (num(q) > room) {
+            cut += num(q) - room;
+            if (room)
+                m.items[pid] = room;
+            else
+                delete m.items[pid];
+        }
+    }
+    delete m.status;
+    delete m.hearBy;
+    m.confirmedAt = new Date().toISOString().slice(0, 10);
+    save();
+    render();
+    toast(cut ? `You're in! ${cut} packed item${cut > 1 ? 's were' : ' was'} taken off because other markets are using that stock.` : `You're in! ${m.name} is now confirmed.`);
 }
