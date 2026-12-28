@@ -25,6 +25,12 @@ The app keeps your data safe in your account and lets you use it on more than on
 ### Already have an account from testing?
 Sign in with Google or Apple using the **same email address** as your account, and your account opens with all your data. With Apple, choose **Share My Email** when Apple asks, not Hide My Email.
 If your account uses a different email, email **support@themakersnook.ca** and we'll help move it. Please don't start fresh with a new account: your old data wouldn't come with it.
+### Signed in with Apple and got an empty account?
+This happens when your Apple ID uses a different email than your Makers Nook account, or you chose Hide My Email. Apple made a new, empty account, and your data is still safe in your real one. To fix it:
+1. While you're in the empty account, go to **Settings -> Account -> Delete account**. It's empty, so nothing is lost, and this frees up your Apple ID.
+2. Tap **Continue with Google** to open your real account (or email us if you don't use Google).
+3. Go to **Settings -> Account -> Connect Apple** and pick your Apple ID.
+From then on, Google and Apple both open the same account. If **Connect Google** ever says "That Google account is already used by a different Makers Nook account", you're in the empty account: follow the same steps.
 ### Using both Android and iPhone or iPad?
 Use **Google** on all of them. The Android app only offers Google. If you signed in with Apple first, go to **Settings -> Account -> Connect Google** on your iPhone or iPad to add it.
 ### Without an account
