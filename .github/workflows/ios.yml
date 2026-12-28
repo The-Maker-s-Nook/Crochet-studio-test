@@ -93,6 +93,12 @@ jobs:
           PY
           grep -n "GIDSignIn\|import" ios/App/App/AppDelegate.swift
 
+      - name: Use the newest Xcode on the machine
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+
       - name: Copy everything into the iPhone project
         run: npx cap sync ios
 
@@ -114,7 +120,7 @@ jobs:
           AUTH="-allowProvisioningUpdates -authenticationKeyPath $KEY -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID"
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/App.xcarchive \
-            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic $AUTH archive | tail -n 40
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Distribution" $AUTH archive | tail -n 40
           test "${PIPESTATUS[0]}" -eq 0
           cat > ExportOptions.plist <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
