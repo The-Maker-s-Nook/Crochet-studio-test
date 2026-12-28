@@ -2,7 +2,8 @@
 
 ## Welcome
 Thanks for testing The Makers Nook! It's an app for makers (crochet, knitting, sewing, candles, jewellery and other crafts) to track products, materials, pricing, patterns, markets and sales, all in one place.
-This is a test version of the Android and iPhone apps, before they go public in the Google Play Store and the App Store. Some things may be unfinished or a little buggy, and that's exactly what your feedback helps fix. There's a short list of questions at the end.
+This is a test version of the Android and iPhone apps, before they go public in the Google Play Store and the App Store.
+> **Please expect problems, and go looking for them.** This is a test, so some things will be unfinished, confusing or broken. That's normal, and finding them is the whole point. Use the app like you really would, try things in odd orders, tap everything, and tell us whenever something doesn't work or doesn't make sense. Every problem you find now is one that real customers won't hit later. There's a short list of questions at the end.
 
 ## Getting the app
 You'll get an invite link from us. Open it on the phone or tablet you want to use.
