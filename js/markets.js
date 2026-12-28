@@ -338,7 +338,7 @@ function marketInfo() {
     if (!m)
         return '<p>Market not found.</p>';
     let days = m.days?.length ? m.days : [{ date: m.date || '', start: '', end: '' }];
-    return `${backBtn()}<div class="panel"><h2>Market details</h2><label>Market name</label><input id="infoName" value="${esc(m.name)}">${addressField('infoLocation', m.location || '')}<div class="actions"><button class="alt small" onclick="marketDirections()">${ic('pin', 14)} Directions (choose maps app)</button></div><label>Market cost ($)</label><input id="infoCost" type="number" min="0" step="0.01" value="${num(m.cost)}"><h3 style="margin-top:20px">Market dates & times</h3><div id="marketDays">${days.map(d => marketDayRow(d)).join('')}</div><button class="alt small" onclick="addMarketDay()">+ Add another day</button><div class="actions"><button onclick="saveMarketInfo()">Save details</button></div></div><div class="panel"><h3>Cancelled or not happening?</h3><p class="muted" style="margin-top:0">If it moved, change the dates above. If it's not happening, delete it. Packed items go back to your stock, and any sales stay in Reports.</p><div class="actions"><button class="danger" onclick="deleteMarket()">Delete market</button></div></div>`;
+    return `${backBtn()}<div class="panel"><h2>Market details</h2><label>Market name</label><input id="infoName" value="${esc(m.name)}">${addressField('infoLocation', m.location || '')}<div class="actions"><button class="alt small" onclick="marketDirections()">${ic('pin', 14)} Directions (choose maps app)</button></div><label>Market cost ($)</label><input id="infoCost" type="number" min="0" step="0.01" value="${num(m.cost)}"><h3 style="margin-top:20px">Market dates & times</h3><div id="marketDays">${days.map(d => marketDayRow(d)).join('')}</div><button class="alt small" onclick="addMarketDay()">+ Add another day</button><div class="actions"><button onclick="saveMarketInfo()">Save details</button></div></div>${statusTools() && !m.completed ? `<div class="panel"><h3>${isApplied(m) ? "Didn't get in?" : 'Cancelled or not happening?'}</h3><p class="muted" style="margin-top:0">If it moved, change the dates above. ${isApplied(m) ? "If you didn't get in, mark it as not accepted to keep a record of applying." : 'If it was cancelled, mark it as cancelled to keep a record (and the booth fee, if you lost it).'} Packed items go back to your stock. Delete it only if you don't want it in your records at all.</p><div class="actions">${isApplied(m) ? `<button class="alt" onclick="declineMarket('${m.id}')">Didn't get in</button>` : `<button class="alt" onclick="cancelMarket('${m.id}')">Market cancelled</button>`}<button class="danger" onclick="deleteMarket()">Delete market</button></div></div>` : `<div class="panel"><h3>Cancelled or not happening?</h3><p class="muted" style="margin-top:0">If it moved, change the dates above. If it's not happening, delete it. Packed items go back to your stock, and any sales stay in Reports.</p><div class="actions"><button class="danger" onclick="deleteMarket()">Delete market</button></div></div>`}`;
 }
 function marketDayRow(d = {}) {
     return `<div class="entry market-day"><label>Date</label><input type="date" class="dayDate" value="${esc(d.date || '')}"><div class="two"><div><label>Start time</label><input type="time" class="dayStart" value="${esc(d.start || '')}"></div><div><label>End time</label><input type="time" class="dayEnd" value="${esc(d.end || '')}"></div></div><button class="danger small" onclick="this.closest('.market-day').remove()">Remove day</button></div>`;
@@ -626,6 +626,8 @@ async function cancelMarket(mid) {
     let r = await appChoiceNote({ text, ask: fee ? `Did you get your ${cash(fee)} booth fee back?` : '' }, fee ? [['refund', 'Yes, it was refunded', 'aqua'], ['keep', 'No, keep it as an expense', 'alt']] : [['refund', 'Mark as cancelled', 'aqua']], 'Market cancelled?', 'Why was it cancelled?', 'e.g. Organizer cancelled due to weather');
     if (!r.v)
         return;
+    if (screen === 'marketInfo')
+        goBack();
     closeMarket(m, 'cancelled');
     m.feeRefunded = r.v === 'refund';
     if (r.note)
@@ -642,6 +644,8 @@ async function declineMarket(mid) {
     let r = await appChoiceNote({ text: `${m.name} will move to Cancelled & not accepted, so you still have a record of applying. Anything packed for it goes back to your available stock.` }, [['decline', 'Mark as not accepted', 'danger']], "Didn't get in?", 'Note', 'e.g. Too many crochet vendors this year');
     if (!r.v)
         return;
+    if (screen === 'marketInfo')
+        goBack();
     closeMarket(m, 'declined');
     if (r.note)
         m.reason = r.note;
