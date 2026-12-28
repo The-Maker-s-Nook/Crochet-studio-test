@@ -122,6 +122,19 @@ jobs:
             -destination 'generic/platform=iOS' -archivePath build/App.xcarchive \
             DEVELOPMENT_TEAM="$TEAM" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive | tail -n 40
           test "${PIPESTATUS[0]}" -eq 0
+          # The archive is unsigned, so give the app its entitlements (Sign in with Apple) with a temporary
+          # signature; Apple's cloud signing at export keeps them when it re-signs for the App Store.
+          APP=$(ls -d build/App.xcarchive/Products/Applications/*.app)
+          cat > App.entitlements <<ENT
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>com.apple.developer.applesignin</key><array><string>Default</string></array>
+          </dict></plist>
+          ENT
+          sed -i '' 's/^          //' App.entitlements
+          codesign --force --sign - --entitlements App.entitlements "$APP"
+          codesign -d --entitlements - "$APP" | tail -n 12
           cat > ExportOptions.plist <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
