@@ -32,11 +32,11 @@ function logoSvg() {
 }
 // Store apps (Android and iPhone): no email sign-in at all. Android shows Google; iPhone/iPad show Google and Apple.
 // Existing email accounts: signing in with Google or Apple using the same email address opens that same account
-// (Supabase links them automatically), or connect Google on the website first. The website keeps email sign-in.
+// (Supabase links them automatically). The website keeps email sign-in.
 function onAndroidApp() {
     return !!window.Capacitor?.isNativePlatform?.();
 }
-const emailMoveNote = () => `Signed up with email before? Use ${appleAvailable() ? 'Google or Apple' : 'Google'} with the <b>same email address</b> and your account comes with you. Different email? Sign in on the website and connect ${appleAvailable() ? 'Google' : 'it'} in Settings › Account first.`;
+const emailMoveNote = () => `Signed up with email before? Use ${appleAvailable() ? 'Google or Apple' : 'Google'} with the <b>same email address</b> and your account comes with you. Different email? Email support@themakersnook.ca and we'll help move your account.`;
 function emailLink() {
     return `<button type="button" class="linkbtn" onclick="authFlow={email:lsGet('csLastEmail','')};go('authSignin')">Use email instead</button>`;
 }
