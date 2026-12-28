@@ -117,16 +117,31 @@ Use the app as you normally would for your business. If you can, try each of the
 
 ## Feedback questions
 After a week or two of use, please answer these. Short answers are perfect.
-1. What phone or tablet do you use?
-2. Was getting the app and signing in easy? Where did you get stuck, if anywhere?
-3. Which features did you use most?
-4. Was anything confusing, or did anything not work the way you expected?
-5. Did the suggested prices and profit seem right for your work?
-6. Did anything look wrong on your screen (text cut off, buttons hard to tap)?
-7. Did anything break, freeze or lose your data?
-8. What's missing that would make you use this every day?
-9. Look at the plans in **Settings -> Account -> Subscription**. Does the split between Free and Pro seem fair?
-10. On a scale of 1 to 10, how likely are you to recommend it to another maker? Why?
+### About you
+1. What phone or tablet do you use (for example Samsung Galaxy S23, iPhone 14, iPad)?
+2. What do you make (crochet, knitting, sewing, candles, jewellery, something else)?
+3. Do you sell at markets, online, in stores, or a mix? Roughly how many markets a year?
+4. What do you use now to track inventory, costs and sales (notebook, spreadsheet, another app, nothing)?
+### Using the app
+5. Was getting the app and signing in easy? Where did you get stuck, if anywhere?
+6. Were the setup questions and tutorials helpful? Was anything in them unclear, too long or missing?
+7. Which features did you use most?
+8. Was anything confusing, or did anything not work the way you expected?
+9. Did the suggested prices and profit seem right for your work? Too high or too low?
+10. If you took card payments, how did Tap to Pay or Square go?
+11. Did anything look wrong on your screen (text cut off, buttons hard to tap)?
+12. Did anything break, freeze or lose your data?
+### Looking ahead
+13. What's missing that would make you use this every day?
+14. Look at the plans in **Settings -> Account -> Subscription**. Does the split between Free and Pro seem fair? Is anything in Pro that you feel should be free, or the other way around?
+15. Which of these would you pay for Pro? Pick all that seem fair to you:
+[ ] Free only. I wouldn't pay for it
+[ ] $8 a month
+[ ] $10 a month
+[ ] $12 a month
+16. Would you rather pay monthly or once a year (at a lower overall price)?
+17. Do you pay for any other app or website to run your craft business? Which one, how much, and what does it do for you?
+18. On a scale of 1 to 10, how likely are you to recommend it to another maker? Why?
 
 ## Reporting problems
 The easiest way to send feedback is **Settings -> Send feedback**. It opens an email to us with your app version and device already filled in. Nothing is sent until you tap send.
