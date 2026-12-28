@@ -6,7 +6,9 @@
 // and checking with Stripe that a payment really went through before the sale is saved.
 // On the website (or if the Stripe plugin is missing) nothing here changes the app.
 
-const STRIPE_DEVICE = IS_APP && !!appPlugin('StripeTerminal');
+// Tap to Pay on iPhone needs Apple's Tap to Pay entitlement first ("Operation not permitted" without it). Until Apple grants it, Stripe is Android only.
+const TAP_IOS_READY = false;
+const STRIPE_DEVICE = IS_APP && !!appPlugin('StripeTerminal') && (window.Capacitor?.getPlatform?.() !== 'ios' || TAP_IOS_READY);
 let stripeInfo = lsGet('csStripeInfo', null), stripeLoading = false, stripeBusy = false, stripeErr = '';
 let stripeTerm = { ready: false, connected: false, init: null, listeners: false };
 const stripeChosen = () => data.settings?.cardProvider === 'stripe';
