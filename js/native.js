@@ -151,3 +151,8 @@ if (IS_APP && window.Capacitor?.getPlatform?.() === 'android') {
     setTimeout(checkPlayUpdate, 5000);
     appPlugin('App')?.addListener?.('resume', () => setTimeout(checkPlayUpdate, 1500));
 }
+
+// Store app build number (0.24.<build>), shown in Settings and added to feedback emails
+let nativeBuild = '';
+if (IS_APP)
+    appPlugin('App')?.getInfo?.().then(i => { nativeBuild = String(i?.build || '').trim(); }).catch(() => { });
