@@ -76,6 +76,8 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$P"
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$P"
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string com.googleusercontent.apps.169547986205-9t18beqors8mcbj1objok15l3brjh811" "$P"
+          # Square sends the payment result back to makersnook://square (scheme registered in the Square Developer Dashboard)
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:1 string makersnook" "$P"
           plutil -lint "$P"
 
       # Hand Google's sign-in return link to Google before Capacitor (the sign-in add-on's iPhone setup)

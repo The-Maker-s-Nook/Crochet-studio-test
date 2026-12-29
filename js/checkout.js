@@ -345,7 +345,9 @@ function recomputeOrder(oid) {
         o.discount.amount = disc;
 }
 // ---- Square Point of Sale ----
-const SQ_CALLBACK = () => location.origin + '/';
+// iPhone/iPad app: Square returns to the app's own link (makersnook://square), never to the website
+const sqIosApp = () => typeof IS_APP !== 'undefined' && IS_APP && window.Capacitor?.getPlatform?.() === 'ios';
+const SQ_CALLBACK = () => sqIosApp() ? 'makersnook://square' : location.origin + '/';
 function squareNote(o, adj) {
     let items = o.lines.map(l => l.name + (l.qty > 1 ? ' x' + l.qty : '')).join(', ');
     return ('The Makers Nook: ' + items + (o.disc ? ` (${adj.discount?.reason || 'Discount'} -${cash(o.disc)})` : '')).slice(0, 480);
@@ -395,7 +397,10 @@ function launchSquare(cents, note, ref) {
     if (isIOS()) {
         let d = { amount_money: { amount: cents, currency_code: sqCurrency() }, callback_url: cb, client_id: SQ_APP_ID, version: '1.3', notes: lsGet('csSquareBasic', false) ? '' : note, state: ref, options: { supported_tender_types: lsGet('csSquareBasic', false) ? ['CREDIT_CARD'] : ['CREDIT_CARD', 'CARD_ON_FILE'], auto_return: true, clear_default_fees: true } };
         window.__sqUrl = 'square-commerce-v1://payment/create?data=' + encodeURIComponent(JSON.stringify(d));
-        location.href = window.__sqUrl;
+        if (sqIosApp())
+            appOpenUrl(window.__sqUrl);
+        else
+            location.href = window.__sqUrl;
         watchSquareOpen();
         return true;
     }
@@ -765,4 +770,23 @@ function sqErrLine() {
     if (!e || !e.code)
         return '';
     return `\nLast Square error: ${String(e.code).replace(/^com\.squareup\.pos\./, '')}${e.desc ? ' (' + e.desc + ')' : ''} · ${new Date(e.at).toLocaleDateString()} · sent as ${data.settings.currency || 'CAD'}`;
+}
+
+// iPhone/iPad app: Square opens makersnook://square?data={...} when the payment is done or cancelled
+function squareAppReturn(url) {
+    if (!/^makersnook:\/\/square/i.test(url || ''))
+        return false;
+    let j = {};
+    try {
+        j = JSON.parse(new URL(url).searchParams.get('data') || '{}');
+    }
+    catch {
+    }
+    applySquareResult({ ok: j.status === 'ok', txn: j.transaction_id || '', client: j.client_transaction_id || '', err: j.error_code || '' });
+    return true;
+}
+if (sqIosApp()) {
+    let A = appPlugin('App');
+    A?.addListener?.('appUrlOpen', e => squareAppReturn(e?.url));
+    A?.getLaunchUrl?.().then(r => r?.url && setTimeout(() => squareAppReturn(r.url), 1500)).catch(() => { });
 }
