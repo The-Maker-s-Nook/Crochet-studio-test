@@ -312,8 +312,10 @@ function tutChip(text, kind) {
 function tutorials() {
     let done = tutDone(), pro = tutIsPro(), n = LESSONS.filter(l => done[l.id]).length;
     let rows = LESSONS.map(l => `<button class="menu-row" onclick="startLesson('${l.id}','hub')"><span class="tic ${l.tic}">${ic(l.icon, 18)}</span><span class="grow"><b>${esc(l.title)}${l.pro && !pro ? tutChip('Pro', 'pro') : ''}</b><span class="muted">${esc(l.sub)} · ${l.steps.length} steps</span></span>${done[l.id] ? `<span class="tut-done" aria-label="Done">${ic('check', 16)}</span>` : '<span class="chev" aria-hidden="true">›</span>'}</button>`).join('');
-    return `${navStack.length ? backBtn() : ''}<h2 style="margin-top:12px">Tutorials</h2>
-<p class="muted" style="margin:-6px 2px 14px">Pick any page to learn it. Each lesson takes about a minute, and you can replay them any time from here or the ${ic('help', 14)} button at the top.</p>
+    return `${navStack.length ? backBtn() : ''}<h2 style="margin-top:12px">Tutorials &amp; setup</h2>
+<div class="panel menu">${menuRow('gear', 'Setup guide', 'Go through your main settings step by step', 'openSetupGuide(true)')}</div>
+<h3 style="margin:18px 4px 6px">Tutorials</h3>
+<p class="muted" style="margin:0 2px 14px">Pick any page to learn it. Each lesson takes about a minute, and you can replay them any time from here or the ${ic('help', 14)} button at the top.</p>
 <div class="panel"><div class="row"><span class="eyebrow">Your progress</span><span class="muted">${n} of ${LESSONS.length} done</span></div><div class="bar" style="margin-top:10px"><div style="width:${Math.round(n / LESSONS.length * 100)}%"></div></div>
 <div class="actions"><button onclick="startTour()">${n ? 'Continue the full tour' : 'Take the full tour'}</button>${n ? '<button class="alt" onclick="resetTutorials()">Start over</button>' : ''}</div></div>
 <div class="panel menu">${rows}</div>

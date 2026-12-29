@@ -218,7 +218,7 @@ function readMarketDays() {
     return [...document.querySelectorAll('.market-day')].map(e => ({ date: e.querySelector('.dayDate').value, start: e.querySelector('.dayStart').value, end: e.querySelector('.dayEnd').value })).filter(d => d.date);
 }
 function addressField(fid, value) {
-    return `<label>Location / address</label><div class="addr"><input id="${fid}" autocomplete="off" placeholder="Start typing a venue or address" value="${esc(value)}" oninput="addressInput(this)" onblur="setTimeout(()=>hideAddr('${fid}'),250)"><div class="addr-list hidden" id="${fid}List"></div></div>`;
+    return `<label>Location / address</label><div class="addr"><input id="${fid}" autocomplete="off" placeholder="Start typing a venue or address" value="${esc(value)}" oninput="addressInput(this)" onblur="setTimeout(()=>hideAddr('${fid}'),250)"><div class="addr-list hidden" id="${fid}List"></div></div><div class="hint">If you allow location, it’s used only to show nearby places first. It isn’t stored.</div>`;
 }
 let addrTimer = null, addrSeq = 0, geoBiasPromise = null;
 function getGeoBias() {

@@ -426,7 +426,7 @@ function resolvePlan(plan) {
 // ---- Screens ----
 function settingsImport() {
     let last = data.lastImport;
-    return `${backBtn()}<h2 style="margin-top:12px">Import from spreadsheet</h2><span class="pill beta">Beta · check your items after importing</span>
+    return `${backBtn()}<h2 style="margin-top:12px">Import from spreadsheet</h2><div class="panel import-note" style="margin-top:12px"><b>A little head start for CrochetWBay supporters</b><p style="margin:6px 0 0">This import only works with the CrochetWBay pricing spreadsheet. It’s a small extra to say thank you to everyone who bought it, so you can bring in your inventory without typing it all again. It isn’t perfect, and it isn’t something we plan to keep refining, so please look over your items after importing and fix anything that came in wrong.</p></div>
   <div class="panel" style="margin-top:12px"><h3>Bring in your products and materials</h3><p class="muted" style="margin-top:0">Works with the CrochetWBay pricing spreadsheet: your yarn and eye price lists, wage and product rows. Nothing is added until you check it on the next screen.</p>
   <div class="actions"><button onclick="$('importFile').click()" ${importBusy ? 'disabled' : ''}>${importBusy ? 'Reading…' : 'Choose spreadsheet file'}</button></div>
   <input class="hidden" id="importFile" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onchange="importSheetFile(event)">
@@ -559,7 +559,7 @@ function importDone() {
     let r = lastImportResult || { products: 0, materials: 0, skipped: 0, warnings: 0 };
     return `<div class="idone"><div class="okcircle">${ic('check', 36)}</div><h2 style="text-align:center;margin:12px 0 6px">Import complete</h2><p class="muted" style="text-align:center;font-weight:700;margin:0 0 14px">Added ${r.products} product${r.products === 1 ? '' : 's'} and ${r.materials} material${r.materials === 1 ? '' : 's'}.${r.wage ? ` Hourly wage set to ${cash(r.wage)}.` : ''}</p></div>
   <div class="panel"><h3>Before you start selling</h3><ul class="tips"><li>Open a few products and check prices, stock and materials.</li><li>Add photos. Spreadsheets don’t include them.</li>${r.skipped ? `<li>Add the ${r.skipped} skipped row${r.skipped === 1 ? '' : 's'} by hand if you need them.</li>` : ''}${r.warnings ? `<li>Look over the ${r.warnings} item${r.warnings === 1 ? '' : 's'} marked “check after importing”.</li>` : ''}</ul></div>
-  ${data.lastImport ? `<div class="tip">Something look wrong? <b>Undo this import</b> removes only what was just added. Anything you already had stays. You can also undo later from Settings › Import from spreadsheet.</div>` : ''}
+  ${data.lastImport ? `<div class="tip">Something look wrong? <b>Undo this import</b> removes only what was just added. Anything you already had stays. You can also undo later from Settings › Backup & import › Import from spreadsheet.</div>` : ''}
   <div class="actions" style="margin-top:16px"><button onclick="view('products')">See my products</button>${data.lastImport ? `<button class="danger" onclick="undoImport()">Undo this import</button>` : ''}</div>`;
 }
 async function undoImport() {

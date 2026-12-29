@@ -552,3 +552,7 @@ button.helpq::after{inset:-6px}
 .dlg-stack{flex-direction:column;align-items:stretch}.dlg-stack .linkbtn{align-self:center}
 
 .in-app header{transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+
+/* Dec 29: Settings groundwork */
+button.signout-btn{background:var(--pink-soft-ink);color:#fff;margin-top:6px}.import-note{background:var(--gold-soft);color:var(--gold-ink);border:1.5px solid #E8C98A}.import-note b{font-size:16px}.faq details{border-top:1px solid var(--lav-line);padding:10px 2px}.faq details:first-of-type{border-top:0}.faq summary{cursor:pointer;font-weight:800;list-style:none;display:flex;justify-content:space-between;gap:10px}.faq summary::-webkit-details-marker{display:none}.faq summary::after{content:"+";color:var(--pink-ink);font-weight:800}.faq details[open] summary::after{content:"\2212"}.faq details p{margin:8px 0 2px}.tester-box{border:1.5px dashed var(--lav-deep)}#delWord{margin-bottom:6px}.privacy-note{background:var(--lav-soft);border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--ink2);margin:10px 0}
+.import-note p{font-size:14.5px;line-height:1.45}

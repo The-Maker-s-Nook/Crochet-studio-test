@@ -78,7 +78,7 @@ function stripePanel() {
         return `<div class="panel"><h3>Stripe</h3><p class="muted">${stripeErr ? esc(stripeErr) : 'Checking your Stripe setup…'}</p>${stripeErr ? `<button class="alt" onclick="stripeErr='';stripeRefresh(true).then(render);render()">Try again</button>` : ''}</div>`;
     let fee = i.paid ? '<b>Pro:</b> no app fee. You pay only Stripe’s normal card fee.' : !i.feePct ? '<b>No app fee while testing.</b> You pay only Stripe’s normal card fee. (At launch, Free-plan card sales have a small app fee; Pro has none.)' : `<b>Free plan:</b> a ${i.feePct}% app fee is added to each card sale, on top of Stripe’s normal card fee. Pro has no app fee.`;
     let acct = !i.connected
-        ? `<p class="hint">Stripe opens its own sign-up in your browser. You’ll add your business details and the bank account where your sales are paid out. Your money goes straight to you.</p><button onclick="stripeConnect()">${ic('card', 18)} Connect Stripe</button>`
+        ? `<p class="hint">Stripe opens its own sign-up in your browser. You’ll add your business details and the bank account where your sales are paid out. Your money goes straight to you.</p><div class="privacy-note">Stripe will ask for your ID and bank details so it can pay you. We send Stripe your account email, business name and selling address. Stripe may check with credit agencies to confirm who you are. <button class="linkbtn" style="min-height:0;padding:0;font-size:13px" onclick="appOpenUrl('https://stripe.com/privacy')">Stripe’s privacy policy</button></div><button onclick="stripeConnect()">${ic('card', 18)} Connect Stripe</button>`
         : !i.ready
             ? `<p class="hint">${i.submitted ? 'Stripe is still checking your details. This can take a few minutes.' : 'Your Stripe sign-up isn’t finished yet.'}</p><div class="actions"><button onclick="stripeConnect()">${i.submitted ? 'Open Stripe setup' : 'Continue setup'}</button><button class="alt" onclick="stripeRecheck()">${ic('sync', 16)} Check again</button></div>`
             : `<div class="row" style="margin-top:6px"><span class="muted">Selling address</span><span>${i.address ? esc([i.address.city, i.address.state].filter(Boolean).join(', ')) : 'Not set'}</span></div><div class="linkrow"><button class="linkbtn" onclick="stripeAddressForm()">${i.address ? 'Change address' : '+ Add your selling address'}</button></div><button class="alt" style="margin-top:8px" onclick="stripeTest()">${ic('card', 18)} Test Tap to Pay with $1.00</button>`;
@@ -229,6 +229,11 @@ function stripeDiscover(T, locationId) {
 }
 async function stripeReader() {
     let T = appPlugin('StripeTerminal');
+    // Before Android first asks for location: say why (Stripe needs it to protect Tap to Pay payments)
+    if (!lsGet('csTapLocNote', false)) {
+        await appAlert('Stripe needs your phone’s location while you take a Tap to Pay payment, to protect the payment. Your phone will ask for permission next. We don’t store your location.', 'Location for Tap to Pay');
+        lsSet('csTapLocNote', true);
+    }
     await stripeTerminalInit();
     if (stripeTerm.connected) {
         try {

@@ -339,7 +339,7 @@ async function keepUnsyncedCopy() {
     let at = new Date().toISOString();
     await idbSet('app', 'unsynced', { at, since: syncMeta.lastServerAt || '', data: JSON.parse(JSON.stringify(data)) });
     lsSet('csUnsynced', at);
-    setTimeout(() => appAlert('Another of your devices saved newer changes, so this device now shows those.\n\nChanges made here that hadn’t been sent yet (for example while offline) were kept as a copy. Find it in Settings › Backup & restore.'), 0);
+    setTimeout(() => appAlert('Another of your devices saved newer changes, so this device now shows those.\n\nChanges made here that hadn’t been sent yet (for example while offline) were kept as a copy. Find it in Settings › Backup & import › Backup & restore.'), 0);
 }
 // replace = true only when the person chose to put this device's data into the account (first upload / Replace account data).
 async function pushAll(onProgress, replace = false) {
@@ -1021,7 +1021,7 @@ async function saveNewPassword(fid, inModal) {
 }
 async function finishSetup(mode) {
     let nm = normName($('setName')?.value || '');
-    if (mode === 'fresh' && !await appConfirm('Start fresh? The data on this phone will be removed. Download a backup first (Settings › Backup) if you want to keep a copy.', { ok: 'Start fresh', danger: true }))
+    if (mode === 'fresh' && !await appConfirm('Start fresh? The data on this phone will be removed. Download a backup first (Settings › Backup & import) if you want to keep a copy.', { ok: 'Start fresh', danger: true }))
         return;
     if (nm)
         data.settings.userName = nm;
@@ -1086,7 +1086,9 @@ async function appleRevokeBeforeDelete() {
     }
 }
 async function deleteAccount() {
-    if (!await appDialog({ title: 'Delete your account?', message: 'This permanently deletes your account and everything saved in it: products, materials, markets, sales, photos and patterns, on every device.\n\nDownload a backup first (Settings › Backup) if you might want any of it.', ok: 'Delete account', cancel: 'Cancel', danger: true }))
+    if (!await appDialog({ title: 'Delete your account?', message: 'This permanently deletes your account and everything saved in it: products, materials, markets, sales, photos and patterns, on every device.\n\nDownload a backup first (Settings › Backup & import) if you might want any of it.', ok: 'Continue', cancel: 'Cancel', danger: true }))
+        return;
+    if (!await confirmTypedDelete())
         return;
     if (!navigator.onLine)
         return appAlert('You need an internet connection to delete your account.');
