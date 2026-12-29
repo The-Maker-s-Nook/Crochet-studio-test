@@ -26,7 +26,7 @@ We'll send new test versions often, with fixes from your feedback. Please keep u
 **Android:**
 - Turn on automatic updates in the Play Store (tap your picture -> **Settings -> Network preferences -> Auto-update apps**).
 - The app also shows a pop-up when an update is ready. Tap **Update**.
-- If neither happens, open this link on your phone and tap **Update**: play.google.com/store/apps/details?id=ca.themakersnook.app
+- If neither happens, search **The Makers Nook** or **ca.themakersnook.app** in the Play Store, open it and tap **Update**. Or open this link on your phone: play.google.com/store/apps/details?id=ca.themakersnook.app
 
 ## Signing in
 The app keeps your data safe in your account and lets you use it on more than one device.
