@@ -105,3 +105,49 @@ if (IS_APP) {
             return sh.share({ title: data?.title, text: data?.text, url: data?.url });
     } });
 }
+
+// ---- Android: "A new version is ready" (Google Play in-app updates) ----
+// When the Play Store has a newer build, offer it right in the app so testers don't have to find it in the store.
+// Asks at most every 6 hours, never in the middle of a sale or over another pop-up.
+let playUpdBusy = false;
+async function checkPlayUpdate() {
+    if (!IS_APP || playUpdBusy || window.Capacitor?.getPlatform?.() !== 'android')
+        return;
+    let U = appPlugin('AppUpdate');
+    if (!U)
+        return;
+    playUpdBusy = true;
+    try {
+        let i = await U.getAppUpdateInfo();
+        // An update that was started but not finished (app closed during it): pick it back up
+        if (i.updateAvailability === 3) {
+            await U.performImmediateUpdate();
+            return;
+        }
+        if (i.updateAvailability !== 2)
+            return;
+        let last = Number(localStorage.getItem('csPlayUpdAsked') || 0);
+        if (Date.now() - last < 6 * 3600e3)
+            return;
+        if ((typeof marketSaleMode !== 'undefined' && marketSaleMode) || document.querySelector('.modal'))
+            return;
+        localStorage.setItem('csPlayUpdAsked', String(Date.now()));
+        let ok = await appDialog({ title: 'A new version is ready', message: 'Update now to get the latest fixes and features. It takes about a minute, and your data stays safe.', ok: 'Update', cancel: 'Later' });
+        if (!ok)
+            return;
+        if (i.immediateUpdateAllowed)
+            await U.performImmediateUpdate();
+        else
+            await U.openAppStore();
+    }
+    catch (e) {
+        console.warn('Play update check', e);
+    }
+    finally {
+        playUpdBusy = false;
+    }
+}
+if (IS_APP && window.Capacitor?.getPlatform?.() === 'android') {
+    setTimeout(checkPlayUpdate, 5000);
+    appPlugin('App')?.addListener?.('resume', () => setTimeout(checkPlayUpdate, 1500));
+}
