@@ -65,7 +65,9 @@ jobs:
           pb NSBluetoothAlwaysUsageDescription string "Used only if you connect a card reader."
           pb ITSAppUsesNonExemptEncryption bool false
           pb CFBundleDisplayName string "The Makers Nook"
-          pb CFBundleShortVersionString string "0.24.${{ github.run_number }}"
+          # Keep the version the same between builds (only the build number goes up), so TestFlight treats new builds
+          # as updates of an already-reviewed version and usually skips Beta App Review. Raise it for a new test round or release.
+          pb CFBundleShortVersionString string "0.25.0"
           pb CFBundleVersion string "${{ github.run_number }}"
           /usr/libexec/PlistBuddy -c "Delete :LSApplicationQueriesSchemes" "$P" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :LSApplicationQueriesSchemes array" "$P"
