@@ -6,17 +6,27 @@ This is a test version of the Android and iPhone apps, before they go public in 
 > **Please expect problems, and go looking for them.** This is a test, so some things will be unfinished, confusing or broken. That's normal, and finding them is the whole point. Use the app like you really would, try things in odd orders, tap everything, and tell us whenever something doesn't work or doesn't make sense. Every problem you find now is one that real customers won't hit later. There's a short list of questions at the end.
 
 ## Getting the app
-You'll get an invite link from us. Open it on the phone or tablet you want to use.
 ### Android (Google Play)
-1. Open the invite link on your phone. Use the same Google account that's signed in to your Play Store.
-2. Tap **Accept invite**, then **Download it on Google Play**.
-3. Tap **Install**. The Play Store may say the app is **Unreviewed**. That's normal for test versions.
+You'll get an email from us with an invite link. Open it on the phone or tablet you want to use.
+1. Make sure the Play Store on that phone is signed in with the **same Google account (Gmail) you gave us**. Only that account can get the test version. If you have more than one Google account, switch to that one in the Play Store first (tap your picture at the top right).
+2. Open the invite link and tap **Become a tester**, then **Download it on Google Play**.
+3. Tap **Install**. The Play Store may show the app as a test or early access version. That's normal.
 ### iPhone and iPad (TestFlight)
-1. Install **TestFlight** from the App Store. It's Apple's free app for testing apps before they're released.
-2. Open the invite link, then tap **Accept** and **Install** in TestFlight.
-3. Open The Makers Nook from your home screen like any other app.
-### Updates
-New test versions come through the Play Store or TestFlight. Turn on automatic updates there, or open the Play Store or TestFlight and tap **Update** when one is waiting.
+You'll get an email from Apple (TestFlight) inviting you to test The Makers Nook.
+1. Open the email on your iPhone or iPad and tap **View in TestFlight**.
+2. If you don't have **TestFlight** yet, it takes you to the App Store to install it. TestFlight is Apple's free app for testing apps before they're released.
+3. In TestFlight, tap **Accept**, then **Install**.
+4. Open The Makers Nook from your home screen like any other app.
+### Updates: please read
+We'll send new test versions often, with fixes from your feedback. Please keep up to date so you're testing the latest version.
+**iPhone and iPad:** updates come **only through TestFlight**, not the App Store.
+- In TestFlight, open The Makers Nook and turn on **Automatic Updates**.
+- Allow **notifications** for TestFlight (iPhone **Settings -> Notifications -> TestFlight**). If they're off, you won't know when an update is ready.
+- If you're not sure, open TestFlight now and then. If you see **Update** beside The Makers Nook, tap it.
+**Android:**
+- Turn on automatic updates in the Play Store (tap your picture -> **Settings -> Network preferences -> Auto-update apps**).
+- The app also shows a pop-up when an update is ready. Tap **Update**.
+- If neither happens, open this link on your phone and tap **Update**: play.google.com/store/apps/details?id=ca.themakersnook.app
 
 ## Signing in
 The app keeps your data safe in your account and lets you use it on more than one device.
@@ -27,26 +37,26 @@ Sign in with Google or Apple using the **same email address** as your account, a
 If your account uses a different email, email **support@themakersnook.ca** and we'll help move it. Please don't start fresh with a new account: your old data wouldn't come with it.
 ### Signed in with Apple and got an empty account?
 This happens when your Apple ID uses a different email than your Makers Nook account, or you chose Hide My Email. Apple made a new, empty account, and your data is still safe in your real one. To fix it:
-1. While you're in the empty account, go to **Settings -> Account -> Delete account**. It's empty, so nothing is lost, and this frees up your Apple ID.
+1. While you're in the empty account, go to **Settings -> Account** and tap **Delete account** at the bottom (you'll type DELETE to confirm). It's empty, so nothing is lost, and this frees up your Apple ID.
 2. Tap **Continue with Google** to open your real account (or email us if you don't use Google).
 3. Go to **Settings -> Account -> Connect Apple** and pick your Apple ID.
 From then on, Google and Apple both open the same account. If **Connect Google** ever says "That Google account is already used by a different Makers Nook account", you're in the empty account: follow the same steps.
 ### Using both Android and iPhone or iPad?
 Use **Google** on all of them. The Android app only offers Google. If you signed in with Apple first, go to **Settings -> Account -> Connect Google** on your iPhone or iPad to add it.
 ### Without an account
-Tap **Continue without an account** and everything stays on that device only. You can sign in later in **Settings -> Account**. Without an account, use **Settings -> Backup & restore** now and then, since a lost phone means lost data.
+Tap **Continue without an account** and everything stays on that device only. You can sign in later in **Settings -> Account**. Without an account, use **Settings -> Backup & import -> Backup & restore** now and then, since a lost phone means lost data.
 ### How your data is kept safe
 - **Private to you:** your data is stored with Supabase, a secure cloud database service. Security rules make sure only you can read your products, sales, photos and patterns. Other testers can't see them, and the app owner doesn't browse them.
 - **Encrypted:** everything sent between your phone and the cloud is encrypted.
 - **Saved on your phone first:** the app works with no signal, for example at markets, and syncs when you're back online.
-- **Your choice:** **Settings -> Account -> Sign out** removes the data from that device (it stays in your account). **Delete account** permanently deletes your account and everything in it.
+- **Your choice:** **Sign out** (the red button in **Settings -> Account**) removes the data from that device; it stays in your account. **Delete account** permanently deletes your account and everything in it, and asks you to type DELETE first so it can't happen by accident.
 - **Patterns:** only import patterns you have permission to use. They're stored privately and are never shared. While testing, each account can keep up to 5 patterns.
 
 ## Getting started: setup and tutorials
 ### Setup guide
-Someone opening the app for the first time is asked a few quick questions. Every step can be skipped, and everything can be changed later in Settings: your name and business, country and currency, pricing, supply stock and sales tax. To go through it again, open **Settings -> Setup guide**.
+Someone opening the app for the first time is asked a few quick questions. Every step can be skipped, and everything can be changed later in Settings: your name and business, country and currency, pricing, supply stock and sales tax. To go through it again, open **Settings -> Tutorials & setup -> Setup guide**.
 ### Tutorials
-- Tap the **?** at the top of any page for that page's lesson, or open **Settings -> Tutorials** for the full list. Lessons take about a minute and you can skip any step.
+- Tap the **?** at the top of any page for that page's lesson, or open **Settings -> Tutorials & setup** for the full list. Lessons take about a minute and you can skip any step.
 - Tutorials never change your data. If you don't have products, materials, an upcoming market and some sales yet, lessons show **Example** items.
 ### Plans
 **Settings -> Account -> Subscription** shows what the Free and Pro plans will include. While testing, everyone has every Pro feature. You'll be told well before anything changes.
@@ -85,12 +95,21 @@ Tap to Pay on iPhone is coming later. It needs a special permission from Apple, 
 ### E-transfer and cash
 Choose **E-transfer** at checkout to show your e-transfer email big for the customer (set it in **Settings -> Finances -> Payments**), or **Cash**.
 
-## Bring in your spreadsheet (beta)
-If you use the CrochetWBay pricing spreadsheet, the app can bring in your yarn and eye price lists, your hourly wage and your products.
+## Bring in your spreadsheet
+If you use the CrochetWBay pricing spreadsheet (a small thank-you for everyone who bought it), the app can bring in your yarn and eye price lists, your hourly wage and your products.
 1. If your spreadsheet is in Google Sheets, save an Excel copy first: in the Google Sheets app tap **⋯ / ⋮ -> Share & export -> Save as Excel (.xlsx)**.
-2. In The Makers Nook, go to **Settings -> Import from spreadsheet** and tap **Choose spreadsheet file**. Pick the Excel copy from Google Drive, Files or Downloads.
+2. In The Makers Nook, go to **Settings -> Backup & import -> Import from spreadsheet** and tap **Choose spreadsheet file**. Pick the Excel copy from Google Drive, Files or Downloads.
 3. Untick **Bring in stock counts** if you'd rather start every product at 0 and count your stock yourself.
 4. Check the summary and tap **Add**. **Undo this import** removes only what was added.
+
+## Settings
+Settings has a **Testing** box at the top with **Send feedback** and this **Tester guide**. Below it:
+- **Account:** your name, sign-in, subscription, Sign out and Delete account.
+- **Finances:** tax, pricing defaults, country and currency, and payments.
+- **Tutorials & setup:** the setup guide and every tutorial.
+- **Colour theme**
+- **Backup & import:** backups and the spreadsheet import.
+- **Help & privacy:** common questions, contact support, and our privacy policy and terms.
 
 ## Receipts, reports, stock and reminders
 - **Receipts:** tap **Snap receipt** on Home, or **+ Add expense or receipt** on a market.
@@ -113,7 +132,8 @@ Use the app as you normally would for your business. If you can, try each of the
 [] Look at each Reports tab and download the PDF
 [] Use the app with no internet (airplane mode), then turn it back on
 [] Sign in on a second device and check everything came across
-[] Make a backup (**Settings -> Backup & restore**)
+[] Make a backup (**Settings -> Backup & import -> Backup & restore**)
+[] Look through **Settings -> Help & privacy -> Common questions**
 
 ## Feedback questions
 After a week or two of use, please answer these. Short answers are perfect.
@@ -128,23 +148,27 @@ After a week or two of use, please answer these. Short answers are perfect.
 7. Which features did you use most?
 8. Was anything confusing, or did anything not work the way you expected?
 9. Did the suggested prices and profit seem right for your work? Too high or too low?
-10. If you took card payments, how did Tap to Pay or Square go?
-11. Did anything look wrong on your screen (text cut off, buttons hard to tap)?
-12. Did anything break, freeze or lose your data?
+10. If you took card payments, how did Tap to Pay or Square go? Which would you use at a market?
+11. If you used more than one device, did your data sync the way you expected?
+12. Did anything look wrong on your screen (text cut off, buttons hard to tap)?
+13. Did anything break, freeze or lose your data?
+14. Did updates reach you easily, or did you have to go looking for them?
+15. Is there anything about how your data is stored or used that you'd want explained better?
 ### Looking ahead
-13. What's missing that would make you use this every day?
-14. Look at the plans in **Settings -> Account -> Subscription**. Does the split between Free and Pro seem fair? Is anything in Pro that you feel should be free, or the other way around?
-15. Which of these would you pay for Pro? Pick all that seem fair to you:
+16. What's missing that would make you use this every day?
+17. Look at the plans in **Settings -> Account -> Subscription**. Does the split between Free and Pro seem fair? Is anything in Pro that you feel should be free, or the other way around?
+18. Which of these would you pay for Pro? Pick all that seem fair to you:
 [ ] Free only. I wouldn't pay for it
 [ ] $8 a month
 [ ] $10 a month
 [ ] $12 a month
-16. Would you rather pay monthly or once a year (at a lower overall price)?
-17. Do you pay for any other app or website to run your craft business? Which one, how much, and what does it do for you?
-18. On a scale of 1 to 10, how likely are you to recommend it to another maker? Why?
+19. Pro will also come as a yearly plan at a lower overall price. Would you pick monthly or yearly? What yearly price would feel fair?
+20. Pro will start with a free month. Would that make you more likely to try it?
+21. Do you pay for any other app or website to run your craft business? Which one, how much, and what does it do for you?
+22. On a scale of 1 to 10, how likely are you to recommend it to another maker? Why?
 
 ## Reporting problems
-The easiest way to send feedback is **Settings -> Send feedback**. It opens an email to us with your app version and device already filled in. Nothing is sent until you tap send.
+The easiest way to send feedback is **Settings -> Send feedback** (in the Testing box at the top). It opens an email to us with your app version and device already filled in. Nothing is sent until you tap send.
 When something goes wrong, send:
 - a screenshot of the screen
 - what you tapped just before it happened
@@ -152,6 +176,6 @@ When something goes wrong, send:
 ### Known limits of the test version
 - Syncing between devices happens within a few minutes, not instantly. Tap **Sync now** in **Settings -> Account** if you're in a hurry.
 - Patterns are limited to 5 per account and receipt photos to 10 per account while testing.
-- Spreadsheet import is in beta. Always check imported products.
+- Always check products after a spreadsheet import.
 - Tap to Pay on iPhone isn't available yet.
 - The test version is free and has every Pro feature.
