@@ -604,7 +604,7 @@ async function nativeIdToken(sl, provider) {
     let res = r?.result || r || {}, tok = res.idToken || res.identityToken;
     if (!tok)
         throw new Error(`${PROVIDER_NAME[provider]} didn’t send a sign-in. Please try again.`);
-    return { tok, rawNonce, givenName: res.profile?.givenName || '', code: res.authorizationCode || '' };
+    return { tok, rawNonce, givenName: res.profile?.givenName || '', code: res.authorizationCode || res.accessToken?.token || '' };  // the plugin's default mode passes Apple's authorization code as accessToken.token
 }
 function idTokenBody(provider, t, link) {
     let b = { provider, id_token: t.tok };
@@ -1072,11 +1072,15 @@ async function appleRevokeBeforeDelete() {
             return;
         await appAlert('Your account uses Sign in with Apple. Confirm with Apple one last time so The Makers Nook is also removed from your Apple ID.', 'One more step');
         let t = await nativeIdToken(sl, 'apple');
-        if (t?.code)
-            await sbFetch('/functions/v1/apple-revoke', { method: 'POST', body: { code: t.code } });
+        if (!t)
+            return;
+        let r = t.code ? await sbFetch('/functions/v1/apple-revoke', { method: 'POST', body: { code: t.code } }) : null;
+        if (!r?.ok || r.skipped)
+            throw new Error(r?.error || 'no code');
     }
     catch (e) {
         console.warn('Apple revoke', e);
+        await appAlert("The Makers Nook couldn't be removed from your Apple ID automatically. Your account will still be deleted. To remove it yourself: iPhone Settings › your name › Sign-In & Security › Sign in with Apple › The Makers Nook › Stop Using Apple ID.", 'Apple ID');
     }
 }
 async function deleteAccount() {
