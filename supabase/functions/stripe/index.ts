@@ -28,8 +28,10 @@ const SANDBOX = STRIPE_KEY.startsWith('sk_test_');
 // App fee for free-plan users, percent of each card sale. Set by the GitHub variable APP_FEE_PCT:
 // 0 while testing (testers pay no app fee), 1 at launch.
 const FREE_FEE_PCT = Math.max(0, Math.min(5, Number(Deno.env.get('APP_FEE_PCT') ?? '1') || 0));
-const RETURN_URL = 'https://app.themakersnook.ca/?stripe=done';
-const REFRESH_URL = 'https://app.themakersnook.ca/?stripe=again';
+// After Stripe's sign-up, Stripe sends the person here (it needs an https address), and this sends them straight
+// back into the app (makersnook://stripe), never to the website. See the GET handler below.
+const RETURN_URL = SB_URL + '/functions/v1/stripe?back=done';
+const REFRESH_URL = SB_URL + '/functions/v1/stripe?back=again';
 // app_metadata key for this mode (test keeps the original names so existing sandbox setups carry on)
 const K = (name: string) => MODE === 'live' ? name + '_live' : name;
 
@@ -325,6 +327,11 @@ async function handle(action: string, b: Record<string, any>, user: User) {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  // Coming back from Stripe's sign-up: open the app again
+  if (req.method === 'GET') {
+    const back = new URL(req.url).searchParams.get('back') === 'again' ? 'again' : 'done';
+    return new Response(null, { status: 302, headers: { Location: 'makersnook://stripe?state=' + back, 'Cache-Control': 'no-store' } });
+  }
   if (req.method !== 'POST') return reply({ error: 'Use POST.' }, 405);
   try {
     if (!STRIPE_KEY) throw new Oops('Stripe isn’t set up on the server yet.', 500);

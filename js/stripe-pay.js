@@ -107,7 +107,7 @@ async function stripeConnect() {
         await stripeRefresh(true);
         render();
         await appOpenUrl(r.url);
-        setTimeout(() => appAlert('Finish the sign-up in Stripe, then come back here. Your status updates when you return.', 'Stripe sign-up'), 600);
+        setTimeout(() => appAlert('Finish the sign-up in Stripe. When you’re done, Stripe brings you back here and your status updates.', 'Stripe sign-up'), 600);
     }
     catch (e) {
         appAlert(stripeMsg(e), 'Stripe');
@@ -539,3 +539,33 @@ deleteSale = async function (key) {
 };
 
 // Card fees in Reports (taken off profit, PDF and Excel) are in markets.js (cardFeesOf), reports.js and report-files.js.
+
+// Stripe's sign-up sends the person back to makersnook://stripe?state=done (finished or saved for later)
+// or state=again (the sign-up link ran out): come back to the Payments page with the latest status.
+if (IS_APP)
+    appPlugin('App')?.addListener?.('appUrlOpen', async e => {
+        let u = e?.url || '';
+        if (!/^makersnook:\/\/stripe/i.test(u))
+            return;
+        try {
+            appPlugin('Browser')?.close?.();
+        }
+        catch {
+        }
+        let again = /state=again/.test(u);
+        try {
+            await stripeRefresh(true);
+        }
+        catch {
+        }
+        if (screen !== 'settingsPayments')
+            go('settingsPayments');
+        else
+            render();
+        if (again) {
+            if (await appDialog({ title: 'Stripe sign-up', message: 'That Stripe sign-up link ran out. Open a new one to carry on where you left off?', ok: 'Open Stripe', cancel: 'Not now' }))
+                stripeConnect();
+        }
+        else
+            flash(stripeInfo?.ready ? 'Stripe is ready. You can take card payments.' : 'Stripe still needs a few details. Tap Continue setup when you’re ready.');
+    });

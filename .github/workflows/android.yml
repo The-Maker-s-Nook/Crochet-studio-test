@@ -105,6 +105,13 @@ jobs:
           if 'com.squareup' not in m:
               m = m.replace('</manifest>', '    <queries>\n        <package android:name="com.squareup" />\n    </queries>\n</manifest>')
               open(p, 'w').write(m)
+          # makersnook:// links open the app (Stripe's sign-up sends people back with makersnook://stripe)
+          m = open(p).read()
+          if 'android:scheme="makersnook"' not in m:
+              f = '<intent-filter>\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="makersnook" />\n            </intent-filter>\n            '
+              i = m.index('<intent-filter>')
+              m = m[:i] + f + m[i:]
+              open(p, 'w').write(m)
           PY
           cat android/app/src/main/java/ca/themakersnook/app/**/MainActivity.java 2>/dev/null || find android/app/src/main/java -name MainActivity.java -exec cat {} +
 

@@ -83,6 +83,8 @@ if (IS_APP) {
     };
     // Android back button: close a pop-up first, then step back one screen; from Home it leaves the app.
     appPlugin('App')?.addListener('backButton', ({ canGoBack }) => {
+        if ($('playUpd'))
+            return; // the update question needs an answer
         if (closeTopOverlay())
             return;
         if ($('viewer') || navStack.length || canGoBack)
@@ -129,22 +131,11 @@ async function checkPlayUpdate() {
         let last = Number(localStorage.getItem('csPlayUpdAsked') || 0);
         if (Date.now() - last < 6 * 3600e3)
             return;
-        if ((typeof marketSaleMode !== 'undefined' && marketSaleMode) || document.querySelector('.modal'))
+        if (typeof marketSaleMode !== 'undefined' && marketSaleMode)
             return;
-        // Only a tap on Later counts as "ask again later". If the pop-up was closed by changing screens, ask again soon.
-        let later = false;
-        const onLater = e => {
-            if (e.target.closest?.('#appDialog button[data-v="0"]'))
-                later = true;
-        };
-        document.addEventListener('click', onLater, true);
-        let ok = await appDialog({ title: 'A new version is ready', message: 'Update now to get the latest fixes and features. It takes about a minute, and your data stays safe.', ok: 'Update', cancel: 'Later' });
-        document.removeEventListener('click', onLater, true);
-        if (!ok) {
-            if (later)
-                localStorage.setItem('csPlayUpdAsked', String(Date.now()));
-            else
-                setTimeout(checkPlayUpdate, 1500);
+        // Its own pop-up (not the shared one), so changing screens or the back button can't close it: Update or Later must be picked
+        if (!await askPlayUpdate()) {
+            localStorage.setItem('csPlayUpdAsked', String(Date.now()));
             return;
         }
         if (i.immediateUpdateAllowed)
@@ -159,9 +150,32 @@ async function checkPlayUpdate() {
         playUpdBusy = false;
     }
 }
+function askPlayUpdate() {
+    return new Promise(res => {
+        document.getElementById('playUpd')?.remove();
+        let o = document.createElement('div');
+        o.id = 'playUpd';
+        o.className = 'modal dialog';
+        o.style.zIndex = '200';
+        o.innerHTML = `<div class="panel modal-card dialog-card" role="alertdialog" aria-modal="true" aria-labelledby="playUpdT" aria-describedby="playUpdM"><h3 id="playUpdT">A new version is ready</h3><p id="playUpdM" class="dlg-msg">Update now to get the latest fixes and features. It takes about a minute, and your data stays safe.</p><div class="actions"><button class="alt" data-v="0">Later</button><button class="aqua" data-v="1">Update</button></div></div>`;
+        o.addEventListener('click', e => {
+            let b = e.target.closest('button[data-v]');
+            if (!b)
+                return;
+            o.remove();
+            res(b.dataset.v === '1');
+        });
+        document.body.appendChild(o);
+        setTimeout(() => o.querySelector('button[data-v="1"]')?.focus(), 30);
+    });
+}
+// Check as soon as the app opens or comes back (Google Play answers in about a second)
 if (IS_APP && window.Capacitor?.getPlatform?.() === 'android') {
-    setTimeout(checkPlayUpdate, 1500);
-    appPlugin('App')?.addListener?.('resume', () => setTimeout(checkPlayUpdate, 1500));
+    if (document.readyState === 'loading')
+        document.addEventListener('DOMContentLoaded', () => checkPlayUpdate());
+    else
+        setTimeout(checkPlayUpdate, 0);
+    appPlugin('App')?.addListener?.('resume', () => checkPlayUpdate());
 }
 
 // Store app build number (0.24.<build>), shown in Settings and added to feedback emails
