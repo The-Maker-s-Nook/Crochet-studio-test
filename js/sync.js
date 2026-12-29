@@ -604,7 +604,7 @@ async function nativeIdToken(sl, provider) {
     let res = r?.result || r || {}, tok = res.idToken || res.identityToken;
     if (!tok)
         throw new Error(`${PROVIDER_NAME[provider]} didn’t send a sign-in. Please try again.`);
-    return { tok, rawNonce, givenName: res.profile?.givenName || '' };
+    return { tok, rawNonce, givenName: res.profile?.givenName || '', code: res.authorizationCode || '' };
 }
 function idTokenBody(provider, t, link) {
     let b = { provider, id_token: t.tok };
@@ -1059,11 +1059,32 @@ async function signOut() {
     lsSet('csLocalOnly', null);
     location.reload();
 }
+// Apple's rule: deleting an account that uses Sign in with Apple must also disconnect it from Apple.
+// On iPhone/iPad, confirm once more with Apple to get a fresh code, and the server revokes the Apple tokens.
+// Never blocks the deletion: if it can't be done, the person can still remove the app in their Apple ID settings.
+async function appleRevokeBeforeDelete() {
+    let sl = nativeSocial();
+    if (!sl || !appleAvailable())
+        return;
+    try {
+        let u = await sbFetch('/auth/v1/user');
+        if (!(u?.identities || []).some(i => i.provider === 'apple'))
+            return;
+        await appAlert('Your account uses Sign in with Apple. Confirm with Apple one last time so The Makers Nook is also removed from your Apple ID.', 'One more step');
+        let t = await nativeIdToken(sl, 'apple');
+        if (t?.code)
+            await sbFetch('/functions/v1/apple-revoke', { method: 'POST', body: { code: t.code } });
+    }
+    catch (e) {
+        console.warn('Apple revoke', e);
+    }
+}
 async function deleteAccount() {
     if (!await appDialog({ title: 'Delete your account?', message: 'This permanently deletes your account and everything saved in it: products, materials, markets, sales, photos and patterns, on every device.\n\nDownload a backup first (Settings › Backup) if you might want any of it.', ok: 'Delete account', cancel: 'Cancel', danger: true }))
         return;
     if (!navigator.onLine)
         return appAlert('You need an internet connection to delete your account.');
+    await appleRevokeBeforeDelete();
     await busy(async () => {
         flash('Deleting your account…');
         let uid = session.user.id;

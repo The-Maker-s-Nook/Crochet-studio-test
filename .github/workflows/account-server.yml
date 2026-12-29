@@ -1,0 +1,38 @@
+# Installs the account server function (supabase/functions/apple-revoke) on the Supabase project:
+# when someone deletes their account, it tells Apple to disconnect Sign in with Apple (App Store rule).
+# Runs when that folder changes on app-wrap, or by hand (Actions › Account server › Run workflow).
+#
+# Repository secrets (Settings › Secrets and variables › Actions › Secrets), added by the owner, never put in code:
+#   SUPABASE_ACCESS_TOKEN  - already there (Stripe server uses it)
+#   APPLE_SIWA_KEY_ID      - Key ID of the "Sign in with Apple" key (developer.apple.com › Keys)
+#   APPLE_SIWA_KEY_P8      - the whole text of that key's .p8 file
+name: Account server
+
+on:
+  push:
+    branches: [app-wrap]
+    paths: ['supabase/functions/apple-revoke/**', '.github/workflows/account-server.yml']
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      APPLE_SIWA_KEY_ID: ${{ secrets.APPLE_SIWA_KEY_ID }}
+      APPLE_SIWA_KEY_P8: ${{ secrets.APPLE_SIWA_KEY_P8 }}
+      PROJECT_REF: jrxapujzegvsjgljzxrp
+    steps:
+      - uses: actions/checkout@v4
+      - name: Give the server the Apple key
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then echo "::error::SUPABASE_ACCESS_TOKEN is missing."; exit 1; fi
+          if [ -n "$APPLE_SIWA_KEY_ID" ] && [ -n "$APPLE_SIWA_KEY_P8" ]; then
+            npx -y supabase@latest secrets set APPLE_SIWA_KEY_ID="$APPLE_SIWA_KEY_ID" APPLE_SIWA_KEY_P8="$APPLE_SIWA_KEY_P8" --project-ref "$PROJECT_REF" --yes
+          else
+            echo "::warning::APPLE_SIWA_KEY_ID / APPLE_SIWA_KEY_P8 not added yet: the function is installed but skips the Apple step until they are."
+          fi
+      - name: Install the function
+        # It checks the caller's sign-in itself, so Supabase's gateway check is off (same as the Stripe functions)
+        run: npx -y supabase@latest functions deploy apple-revoke --project-ref "$PROJECT_REF" --no-verify-jwt --yes
