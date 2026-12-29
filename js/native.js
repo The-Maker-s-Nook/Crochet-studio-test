@@ -144,7 +144,7 @@ async function checkPlayUpdate() {
             if (later)
                 localStorage.setItem('csPlayUpdAsked', String(Date.now()));
             else
-                setTimeout(checkPlayUpdate, 20000);
+                setTimeout(checkPlayUpdate, 1500);
             return;
         }
         if (i.immediateUpdateAllowed)
@@ -160,7 +160,7 @@ async function checkPlayUpdate() {
     }
 }
 if (IS_APP && window.Capacitor?.getPlatform?.() === 'android') {
-    setTimeout(checkPlayUpdate, 5000);
+    setTimeout(checkPlayUpdate, 1500);
     appPlugin('App')?.addListener?.('resume', () => setTimeout(checkPlayUpdate, 1500));
 }
 
