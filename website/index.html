@@ -9,6 +9,7 @@ a{color:#8E2A4C}a:hover{color:#2E1F47}
 
 .brand{display:flex;align-items:center;gap:10px;color:#111}.brand-name{font-family:'Sour Gummy','Nunito',sans-serif;font-weight:600;font-size:24px;line-height:1;white-space:nowrap}.brand-the{display:block;font-size:12px;margin:0 0 1px 1px}
 .soon{opacity:.75;cursor:default}
+img.slide{display:block;width:100%;height:auto}img.slide[hidden]{display:none}
 .launch-form{max-width:560px;margin:8px auto 30px;text-align:left}.launch-label{display:block;font-weight:800;font-size:17px;margin:0 0 10px;text-align:center}.launch-row{display:flex;gap:10px;flex-wrap:wrap}.launch-row input{flex:1 1 240px;min-width:0;height:56px;border-radius:14px;border:2px solid #C9B5EE;padding:0 18px;font:inherit;font-size:17px;color:#2E1F47;background:#fff}.launch-row input:focus{outline:3px solid #F4B6B2;outline-offset:2px}.launch-row button{height:56px;padding:0 22px;border:none;border-radius:14px;background:#B23A62;color:#fff;font:inherit;font-weight:800;font-size:17px;cursor:pointer;flex:0 0 auto}.launch-row button:disabled{opacity:.7;cursor:default}.launch-fine{margin:10px 2px 0;font-size:13.5px;line-height:1.5;color:#D9CDEF;text-align:center}.launch-fine a{color:#fff}.launch-msg{margin:12px 0 0;font-weight:800;font-size:16px;text-align:center;min-height:1px}.launch-msg.bad{color:#FCE3EA}.launch-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}@media (max-width:520px){.launch-row button{width:100%}}
 .doc table{width:100%;border-collapse:collapse;margin:0 0 18px;font-size:15px;background:#fff;border-radius:14px;overflow:hidden}.doc th,.doc td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid #EDE6FA;color:#3F2E5E;line-height:1.5}.doc th{background:#EDE6FA;color:#2E1F47}
 .doc blockquote{margin:0 0 16px;background:#EDE6FA;border-radius:16px;padding:12px 18px}.doc blockquote p{margin:0}
@@ -46,144 +47,18 @@ a{color:#8E2A4C}a:hover{color:#2E1F47}
 <p style="margin: 14px 0 0; font-size: 15px; color: #6B5A8A">Coming soon to Google Play and the App Store. Free to start, no ads, ever. <a href="#get" style="color: #B23A62; font-weight: 800">Get an email when it launches</a></p>
 </div>
 
-<!-- Phone mock of the app -->
-<div style="flex: 0 1 340px; min-width: 0; display: flex; justify-content: center">
-<div style="display: flex; flex-direction: column; align-items: center; gap: 18px">
-<div style="width: 310px; border-radius: 40px; background: #2E1F47; padding: 12px; box-shadow: 0 24px 60px rgba(74,53,112,0.25)">
-<div role="img" id="phone" aria-label="The app home screen with the next market and stats" style="border-radius: 30px; background: #F3EEFF; height: 610px; overflow: hidden; display: flex; flex-direction: column">
-<div style="flex: 1 1 auto; overflow: hidden; display: flex; flex-direction: column">
-
-<!-- SLIDE 1: HOME -->
-<div class="slide" data-i="0">
-<div style="background: #C9B5EE; padding: 22px 16px 44px; border-radius: 0 0 28px 28px">
-<div style="font-weight: 800; font-size: 13px; color: #4A3570; margin-bottom: 4px">Saturday, Nov 7</div>
-<div style="font-family: 'Calistoga', Georgia, serif; font-size: 22px; line-height: 1.2; color: #2E1F47">Good morning!</div>
+<!-- App screens slideshow (same screens as the Google Play listing) -->
+<div style="flex: 0 1 380px; min-width: 0; display: flex; justify-content: center">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; max-width: 380px">
+<div id="phone" style="width: 100%; border-radius: 34px; background: #2E1F47; padding: 12px; box-sizing: border-box; box-shadow: 0 24px 60px rgba(74,53,112,0.25)">
+<div style="border-radius: 24px; overflow: hidden; background: #F3EEFF"><img class="slide" data-i="0" src="img/screen-1-home.webp" width="800" height="1180" alt="The Home screen with the next market, stock value and profit"><img class="slide" data-i="1" hidden src="img/screen-2-products.webp" width="800" height="1180" alt="The Products screen with photos, prices and stock" loading="lazy"><img class="slide" data-i="2" hidden src="img/screen-3-pricing.webp" width="800" height="1180" alt="The pricing section of a product with a suggested price" loading="lazy"><img class="slide" data-i="3" hidden src="img/screen-4-market.webp" width="800" height="1180" alt="A market’s packed inventory list" loading="lazy"><img class="slide" data-i="4" hidden src="img/screen-5-sale.webp" width="800" height="1180" alt="The Quick sale screen with items being sold" loading="lazy"><img class="slide" data-i="5" hidden src="img/screen-6-reports.webp" width="800" height="1180" alt="The Reports screen with profit, items sold and profit by market" loading="lazy"></div>
 </div>
-<div style="padding: 0 14px; display: flex; flex-direction: column; gap: 10px">
-<div style="margin-top: -30px; background: #FFFFFF; border-radius: 22px; padding: 14px; box-shadow: 0 4px 14px rgba(74,53,112,0.08)">
-<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 6px">
-<span style="font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #6B5596; padding-top: 3px">Next market · in 3 days</span>
-<span style="font-size: 11px; font-weight: 800; background: #FCE3EA; color: #9A2040; padding: 3px 9px; border-radius: 20px; white-space: nowrap">$40 booth</span>
-</div>
-<div style="font-family: 'Calistoga', Georgia, serif; font-size: 20px; margin: 6px 0 2px">Spring Craft Fair</div>
-<div style="font-size: 13px; font-weight: 600; color: #5B4782">Tue, Nov 10 · Barrie, ON</div>
-<div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin: 10px 0 5px"><span>Packed $640 of $800 goal</span><span>80%</span></div>
-<div style="height: 10px; background: #EDE6FA; border-radius: 10px; overflow: hidden"><div style="width: 80%; height: 100%; background: #9FD6E0; border-radius: 10px"></div></div>
-<div style="display: flex; gap: 8px; margin-top: 12px">
-<span style="flex: 1; text-align: center; padding: 9px 0; border-radius: 999px; background: #9FD6E0; color: #123F46; font-weight: 800; font-size: 12px">Open market</span>
-<span style="flex: 1; text-align: center; padding: 9px 0; border-radius: 999px; background: #DDF2F5; color: #123F46; font-weight: 800; font-size: 12px">To-do list</span>
-</div>
-</div>
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-<div style="background: #FFFFFF; border-radius: 18px; padding: 12px; box-shadow: 0 4px 14px rgba(74,53,112,0.08)"><div style="width: 28px; height: 28px; border-radius: 10px; background: #FCE3EA"></div><div style="font-size: 12px; font-weight: 700; color: #5B4782; margin-top: 6px">Finished items</div><div style="font-family: 'Calistoga', Georgia, serif; font-size: 22px">48</div></div>
-<div style="background: #FFFFFF; border-radius: 18px; padding: 12px; box-shadow: 0 4px 14px rgba(74,53,112,0.08)"><div style="width: 28px; height: 28px; border-radius: 10px; background: #DDF2F5"></div><div style="font-size: 12px; font-weight: 700; color: #5B4782; margin-top: 6px">Stock value</div><div style="font-family: 'Calistoga', Georgia, serif; font-size: 22px">$1,240</div></div>
-<div style="background: #FFFFFF; border-radius: 18px; padding: 12px; box-shadow: 0 4px 14px rgba(74,53,112,0.08)"><div style="width: 28px; height: 28px; border-radius: 10px; background: #E9E0FB"></div><div style="font-size: 12px; font-weight: 700; color: #5B4782; margin-top: 6px">Profit this month</div><div style="font-family: 'Calistoga', Georgia, serif; font-size: 22px; color: #1F7A3D">+$310</div></div>
-<div style="background: #FFFFFF; border-radius: 18px; padding: 12px; box-shadow: 0 4px 14px rgba(74,53,112,0.08)"><div style="width: 28px; height: 28px; border-radius: 10px; background: #FFF0D6"></div><div style="font-size: 12px; font-weight: 700; color: #5B4782; margin-top: 6px">Patterns</div><div style="font-family: 'Calistoga', Georgia, serif; font-size: 22px">12</div></div>
-</div>
-<div style="display: flex; gap: 8px">
-<span style="flex: 1; text-align: center; padding: 10px 0; border-radius: 999px; background: #B23A62; color: #FFFFFF; font-weight: 800; font-size: 12px">+ New product</span>
-<span style="flex: 1; text-align: center; padding: 10px 0; border-radius: 999px; box-shadow: inset 0 0 0 2px #B23A62; color: #8E2A4C; font-weight: 800; font-size: 12px">+ New material</span>
-</div>
-</div>
-</div>
-
-<!-- SLIDE 2: MARKETS -->
-<div class="slide" data-i="1" hidden>
-<div style="padding: 20px 14px; display: flex; flex-direction: column; gap: 12px">
-<div style="display: flex; justify-content: space-between; align-items: center">
-<span style="font-family: 'Calistoga', Georgia, serif; font-size: 24px; color: #2E1F47">Markets &amp; Sales</span>
-<span style="padding: 8px 14px; border-radius: 999px; background: #B23A62; color: #FFFFFF; font-weight: 800; font-size: 12px">+ Market</span>
-</div>
-<div style="background: #FFFFFF; border-radius: 22px; padding: 14px; box-shadow: 0 4px 14px rgba(74,53,112,0.08)">
-<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 6px"><span style="font-family: 'Calistoga', Georgia, serif; font-size: 18px">Spring Craft Fair</span><span style="font-size: 11px; font-weight: 800; background: #FCE3EA; color: #9A2040; padding: 3px 9px; border-radius: 20px; white-space: nowrap">To-do 5 of 8</span></div>
-<div style="font-size: 13px; color: #5B4782; margin-top: 2px">Tue, Nov 10, 2026</div>
-<div style="display: flex; gap: 8px; margin-top: 10px"><span style="padding: 8px 12px; border-radius: 999px; background: #DDF2F5; color: #123F46; font-weight: 800; font-size: 12px">Open market →</span><span style="padding: 8px 12px; border-radius: 999px; background: #DDF2F5; color: #123F46; font-weight: 800; font-size: 12px">To-do list</span></div>
-</div>
-<div style="background: #FFFFFF; border-radius: 22px; padding: 14px; box-shadow: 0 4px 14px rgba(74,53,112,0.08)">
-<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 6px"><span style="font-family: 'Calistoga', Georgia, serif; font-size: 18px">Holiday Makers Market</span><span style="font-size: 11px; font-weight: 800; background: #FCE3EA; color: #9A2040; padding: 3px 9px; border-radius: 20px; white-space: nowrap">To-do 0 of 6</span></div>
-<div style="font-size: 13px; color: #5B4782; margin-top: 2px">Sat, Dec 5, 2026</div>
-<div style="display: flex; gap: 8px; margin-top: 10px"><span style="padding: 8px 12px; border-radius: 999px; background: #DDF2F5; color: #123F46; font-weight: 800; font-size: 12px">Open market →</span><span style="padding: 8px 12px; border-radius: 999px; background: #DDF2F5; color: #123F46; font-weight: 800; font-size: 12px">To-do list</span></div>
-</div>
-<div style="font-weight: 800; font-size: 15px; margin-top: 4px">Completed markets</div>
-<div style="background: #FFFFFF; border-radius: 22px; padding: 14px; box-shadow: 0 4px 14px rgba(74,53,112,0.08)">
-<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 6px"><span style="font-family: 'Calistoga', Georgia, serif; font-size: 18px">Fall Harvest Fair</span><span style="font-size: 11px; font-weight: 800; background: #E3F5EC; color: #1E5B3A; padding: 3px 9px; border-radius: 20px; white-space: nowrap">Completed ✓</span></div>
-<div style="font-size: 13px; color: #5B4782; margin-top: 2px">Sat, Oct 17, 2026</div>
-<div style="display: flex; gap: 8px; margin-top: 10px"><span style="padding: 8px 12px; border-radius: 999px; background: #DDF2F5; color: #123F46; font-weight: 800; font-size: 12px">Open market →</span></div>
-</div>
-</div>
-</div>
-
-<!-- SLIDE 3: REVIEW SALE -->
-<div class="slide" data-i="2" hidden>
-<div style="padding: 18px 14px; display: flex; flex-direction: column; gap: 10px">
-<span style="align-self: flex-start; font-size: 13px; font-weight: 800; color: #123F46; background: #DDF2F5; padding: 8px 14px; border-radius: 999px">← Market</span>
-<div>
-<div style="font-family: 'Calistoga', Georgia, serif; font-size: 26px; color: #2E1F47; line-height: 1.1">Review sale</div>
-<div style="font-size: 14px; font-weight: 700; color: #5B4782; margin-top: 4px">Spring Craft Fair</div>
-</div>
-<div style="background: #FFFFFF; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 4px 14px rgba(74,53,112,0.08)">
-<div style="display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 700"><span>Granny square tote × 1</span><span>$35.00</span></div>
-<div style="display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 700"><span>Amigurumi bee × 2</span><span>$36.00</span></div>
-<div style="display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 700"><span>Scrunchie × 1</span><span>$6.00</span></div>
-<div style="height: 1.5px; background: #EDE6FA; margin: 4px 0"></div>
-<div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 700"><span style="color: #5B4782">Subtotal</span><span>$77.00</span></div>
-<div style="display: flex; gap: 12px; font-size: 13px; font-weight: 800; color: #8E2A4C; text-decoration: underline"><span>+ Add a discount</span><span>Change a price</span></div>
-<div style="height: 1.5px; background: #EDE6FA; margin: 4px 0"></div>
-<div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 15px">Total</b><span style="font-family: 'Calistoga', Georgia, serif; font-size: 26px">$77.00</span></div>
-</div>
-<div style="background: #FFFFFF; border-radius: 22px; padding: 16px; box-shadow: 0 4px 14px rgba(74,53,112,0.08)">
-<div style="font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #6B5596">How are they paying?</div>
-<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 10px">
-<span style="min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 16px; box-shadow: inset 0 0 0 1.5px #D9CDEF; font-size: 12px; font-weight: 700">Cash</span>
-<span style="min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 16px; background: #EDE6FA; box-shadow: inset 0 0 0 2px #8D6CCB; font-size: 12px; font-weight: 800"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2E1F47" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M2 10h20M6 15h4"></path></svg>Card<span style="font-size: 9px; font-weight: 800; background: #DDF2F5; color: #123F46; padding: 1px 6px; border-radius: 999px">Square</span></span>
-<span style="min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 16px; box-shadow: inset 0 0 0 1.5px #D9CDEF; font-size: 12px; font-weight: 700">E-transfer</span>
-<span style="min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 16px; box-shadow: inset 0 0 0 1.5px #D9CDEF; font-size: 12px; font-weight: 700">Other</span>
-</div>
-<p style="margin: 10px 0 0; font-size: 12px; line-height: 1.45; color: #6B5A8A">Square opens with $77.00 ready. After the payment, Square brings you back here and the sale is saved.</p>
-</div>
-<span style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; border-radius: 999px; background: #B23A62; color: #FFFFFF; font-weight: 800; font-size: 15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M2 10h20M6 15h4"></path></svg>Charge $77.00 with Square</span>
-</div>
-</div>
-
-<!-- SLIDE 4: REPORTS -->
-<div class="slide" data-i="3" hidden>
-<div style="padding: 20px 14px; display: flex; flex-direction: column; gap: 12px">
-<div style="display: flex; justify-content: space-between; align-items: center">
-<span style="font-family: 'Calistoga', Georgia, serif; font-size: 24px; color: #2E1F47">Reports</span>
-<span style="padding: 8px 14px; border-radius: 999px; background: #B23A62; color: #FFFFFF; font-weight: 800; font-size: 12px">Download</span>
-</div>
-<div style="background: #FFFFFF; border-radius: 22px; padding: 14px; box-shadow: 0 4px 14px rgba(74,53,112,0.08); display: flex; flex-direction: column; gap: 6px">
-<span style="font-size: 13px; font-weight: 800">Time frame</span>
-<span style="display: flex; justify-content: space-between; padding: 10px 12px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px #D9CDEF; font-size: 13px; font-weight: 600">This year<span aria-hidden="true">▾</span></span>
-<span style="font-size: 13px; font-weight: 800; margin-top: 4px">Market</span>
-<span style="display: flex; justify-content: space-between; padding: 10px 12px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px #D9CDEF; font-size: 13px; font-weight: 600">All markets in this time frame (3)<span aria-hidden="true">▾</span></span>
-</div>
-<div style="background: #FFFFFF; border-radius: 22px; padding: 14px; box-shadow: 0 4px 14px rgba(74,53,112,0.08)">
-<div style="font-weight: 800; font-size: 15px; margin-bottom: 4px">By market</div>
-<div style="background: #FCFAFF; border: 1.5px solid #EDE6FA; border-radius: 16px; padding: 10px; margin-top: 8px"><div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 800"><span>Fall Harvest Fair</span><span style="color: #1F7A3D">+$412.00</span></div><div style="font-size: 11px; color: #5B4782; margin-top: 2px">Oct 17, 2026 · Sales $452.00 · Booth $40.00</div></div>
-<div style="background: #FCFAFF; border: 1.5px solid #EDE6FA; border-radius: 16px; padding: 10px; margin-top: 8px"><div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 800"><span>Summer Night Market</span><span style="color: #1F7A3D">+$318.00</span></div><div style="font-size: 11px; color: #5B4782; margin-top: 2px">Jul 18, 2026 · Sales $378.00 · Booth $60.00</div></div>
-<div style="background: #FCFAFF; border: 1.5px solid #EDE6FA; border-radius: 16px; padding: 10px; margin-top: 8px"><div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 800"><span>Canada Day Pop-up</span><span style="color: #B42828">−$12.00</span></div><div style="font-size: 11px; color: #5B4782; margin-top: 2px">Jul 1, 2026 · Sales $63.00 · Booth $75.00</div></div>
-</div>
-</div>
-</div>
-
-</div>
-<!-- bottom tabs -->
-<div aria-hidden="true" style="display: flex; justify-content: space-around; background: #FFFFFF; border-top: 1px solid #EDE6FA; padding: 8px 4px 12px; font-size: 10px; font-weight: 700; color: #5B4782">
-<span data-tab="Home" style="color: #8E2A4C; font-weight: 800">Home</span><span data-tab="Products">Products</span><span data-tab="Materials">Materials</span><span data-tab="Patterns">Patterns</span><span data-tab="Markets">Markets</span><span data-tab="Reports">Reports</span>
-</div>
-</div>
-</div>
-
-<!-- slideshow controls -->
+<div style="text-align: center; min-height: 48px"><div id="slideName" style="font-family: 'Calistoga', Georgia, serif; font-size: 21px; color: #4A3570">Made by a maker, for makers</div><div id="slideSub" style="font-size: 15px; font-weight: 600; color: #6B5A8A; margin-top: 2px">Your whole craft business in one cozy app</div></div>
 <div style="display: flex; align-items: center; gap: 14px">
-<button type="button" id="prev" aria-label="Previous screen" style="width: 44px; height: 44px; border-radius: 999px; border: none; background: #FFFFFF; color: #4A3570; font-size: 20px; font-weight: 800; cursor: pointer; box-shadow: 0 2px 8px rgba(74,53,112,0.12)">‹</button>
-<div style="display: flex; gap: 6px">
-<button type="button" class="dot" data-i="0" aria-label="Show Home screen" aria-pressed="true" style="width: 28px; height: 12px; padding: 0; border: none; border-radius: 999px; cursor: pointer; background: #B23A62"></button><button type="button" class="dot" data-i="1" aria-label="Show Markets screen" aria-pressed="false" style="width: 12px; height: 12px; padding: 0; border: none; border-radius: 999px; cursor: pointer; background: #D9CDEF"></button><button type="button" class="dot" data-i="2" aria-label="Show Checkout screen" aria-pressed="false" style="width: 12px; height: 12px; padding: 0; border: none; border-radius: 999px; cursor: pointer; background: #D9CDEF"></button><button type="button" class="dot" data-i="3" aria-label="Show Reports screen" aria-pressed="false" style="width: 12px; height: 12px; padding: 0; border: none; border-radius: 999px; cursor: pointer; background: #D9CDEF"></button>
+<button type="button" id="prev" aria-label="Previous screen" style="width: 44px; height: 44px; border-radius: 999px; border: none; background: #FFFFFF; color: #4A3570; font-size: 20px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 14px rgba(74,53,112,0.12)">‹</button>
+<div style="display: flex; gap: 6px"><button type="button" class="dot" data-i="0" aria-label="Show screen 1: Made by a maker, for makers" aria-pressed="true" style="width: 28px; height: 12px; padding: 0; border: none; border-radius: 999px; cursor: pointer; background: #B23A62"></button><button type="button" class="dot" data-i="1" aria-label="Show screen 2: Every make, every colour" aria-pressed="false" style="width: 12px; height: 12px; padding: 0; border: none; border-radius: 999px; cursor: pointer; background: #D9CDEF"></button><button type="button" class="dot" data-i="2" aria-label="Show screen 3: Price your work fairly" aria-pressed="false" style="width: 12px; height: 12px; padding: 0; border: none; border-radius: 999px; cursor: pointer; background: #D9CDEF"></button><button type="button" class="dot" data-i="3" aria-label="Show screen 4: Pack for markets with ease" aria-pressed="false" style="width: 12px; height: 12px; padding: 0; border: none; border-radius: 999px; cursor: pointer; background: #D9CDEF"></button><button type="button" class="dot" data-i="4" aria-label="Show screen 5: Ring up sales in seconds" aria-pressed="false" style="width: 12px; height: 12px; padding: 0; border: none; border-radius: 999px; cursor: pointer; background: #D9CDEF"></button><button type="button" class="dot" data-i="5" aria-label="Show screen 6: See what’s selling" aria-pressed="false" style="width: 12px; height: 12px; padding: 0; border: none; border-radius: 999px; cursor: pointer; background: #D9CDEF"></button></div>
+<button type="button" id="next" aria-label="Next screen" style="width: 44px; height: 44px; border-radius: 999px; border: none; background: #FFFFFF; color: #4A3570; font-size: 20px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 14px rgba(74,53,112,0.12)">›</button>
 </div>
-<button type="button" id="next" aria-label="Next screen" style="width: 44px; height: 44px; border-radius: 999px; border: none; background: #FFFFFF; color: #4A3570; font-size: 20px; font-weight: 800; cursor: pointer; box-shadow: 0 2px 8px rgba(74,53,112,0.12)">›</button>
-</div>
-<div style="font-weight: 800; font-size: 15px; color: #4A3570"><span id="slideName">Home</span></div>
 </div>
 </div>
 </section>
@@ -403,11 +278,10 @@ a{color:#8E2A4C}a:hover{color:#2E1F47}
 })();
 </script>
 <script>
-(function(){var names=['Home','Markets','Checkout','Reports'],alts=['The app home screen with the next market and stats','The Markets and Sales screen','The Review sale checkout screen','The Reports screen with profit by market'],active=['Home','Markets','Markets','Reports'],cur=0,timer=null;
-function show(i){cur=(i+4)%4;document.querySelectorAll('.slide').forEach(function(s){s.hidden=+s.dataset.i!==cur});
+(function(){var names=["Made by a maker, for makers", "Every make, every colour", "Price your work fairly", "Pack for markets with ease", "Ring up sales in seconds", "See what’s selling"],subs=["Your whole craft business in one cozy app", "Stock, photos and prices at a glance", "Materials + your time = a suggested price", "See exactly what’s coming with you", "Cash, card or e-transfer at your booth", "Profit, best sellers and market totals"],n=names.length,cur=0,timer=null;
+function show(i){cur=(i+n)%n;document.querySelectorAll('.slide').forEach(function(s){s.hidden=+s.dataset.i!==cur});
 document.querySelectorAll('.dot').forEach(function(d){var on=+d.dataset.i===cur;d.setAttribute('aria-pressed',on);d.style.width=(on?28:12)+'px';d.style.background=on?'#B23A62':'#D9CDEF'});
-document.querySelectorAll('[data-tab]').forEach(function(t){var on=t.dataset.tab===active[cur];t.style.color=on?'#8E2A4C':'';t.style.fontWeight=on?'800':''});
-document.getElementById('slideName').textContent=names[cur];document.getElementById('phone').setAttribute('aria-label',alts[cur]);}
+document.getElementById('slideName').textContent=names[cur];document.getElementById('slideSub').textContent=subs[cur];}
 function restart(){clearInterval(timer);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(function(){show(cur+1)},5000);}
 document.getElementById('prev').onclick=function(){show(cur-1);restart()};document.getElementById('next').onclick=function(){show(cur+1);restart()};
 document.querySelectorAll('.dot').forEach(function(d){d.onclick=function(){show(+d.dataset.i);restart()}});restart();})();
