@@ -601,6 +601,8 @@ async function nativeIdToken(sl, provider) {
             return null;
         throw new Error(`${PROVIDER_NAME[provider]} sign-in didn’t work: ` + (e?.message || e));
     }
+    if (typeof repaintHeader === 'function')
+        setTimeout(repaintHeader, 50);
     let res = r?.result || r || {}, tok = res.idToken || res.identityToken;
     if (!tok)
         throw new Error(`${PROVIDER_NAME[provider]} didn’t send a sign-in. Please try again.`);

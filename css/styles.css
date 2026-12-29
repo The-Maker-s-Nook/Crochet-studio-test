@@ -550,3 +550,5 @@ button.helpq::after{inset:-6px}
 .segopt.on{border-color:var(--lav-deep);background:var(--lav-soft)}
 .dlg-ask{font-weight:800;margin-top:12px}
 .dlg-stack{flex-direction:column;align-items:stretch}.dlg-stack .linkbtn{align-self:center}
+
+.in-app header{transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}

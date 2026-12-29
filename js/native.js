@@ -131,10 +131,22 @@ async function checkPlayUpdate() {
             return;
         if ((typeof marketSaleMode !== 'undefined' && marketSaleMode) || document.querySelector('.modal'))
             return;
-        localStorage.setItem('csPlayUpdAsked', String(Date.now()));
+        // Only a tap on Later counts as "ask again later". If the pop-up was closed by changing screens, ask again soon.
+        let later = false;
+        const onLater = e => {
+            if (e.target.closest?.('#appDialog button[data-v="0"]'))
+                later = true;
+        };
+        document.addEventListener('click', onLater, true);
         let ok = await appDialog({ title: 'A new version is ready', message: 'Update now to get the latest fixes and features. It takes about a minute, and your data stays safe.', ok: 'Update', cancel: 'Later' });
-        if (!ok)
+        document.removeEventListener('click', onLater, true);
+        if (!ok) {
+            if (later)
+                localStorage.setItem('csPlayUpdAsked', String(Date.now()));
+            else
+                setTimeout(checkPlayUpdate, 20000);
             return;
+        }
         if (i.immediateUpdateAllowed)
             await U.performImmediateUpdate();
         else
@@ -156,3 +168,25 @@ if (IS_APP && window.Capacitor?.getPlatform?.() === 'android') {
 let nativeBuild = '';
 if (IS_APP)
     appPlugin('App')?.getInfo?.().then(i => { nativeBuild = String(i?.build || '').trim(); }).catch(() => { });
+
+// iPhone/iPad: after coming back from another app or Apple's sign-in sheet, iOS sometimes leaves the pinned top bar
+// blank (white) until the page scrolls. Nudge it to redraw whenever the app comes back.
+function repaintHeader() {
+    let h = document.querySelector('header');
+    if (!h)
+        return;
+    h.style.transform = 'translateZ(0)';
+    requestAnimationFrame(() => {
+        h.style.display = 'none';
+        void h.offsetHeight;
+        h.style.display = '';
+    });
+}
+if (IS_APP) {
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible')
+            setTimeout(repaintHeader, 50);
+    });
+    appPlugin('App')?.addListener?.('resume', () => setTimeout(repaintHeader, 50));
+    addEventListener('focus', () => setTimeout(repaintHeader, 50));
+}
