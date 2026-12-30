@@ -39,7 +39,11 @@ jobs:
           node-version: 22
 
       - name: Install the app wrapper (Capacitor)
-        run: npm install --no-audit --no-fund
+        run: |
+          npm install --no-audit --no-fund
+          # Google Play in-app updates are Android only. Leave the update plugin out of the iPhone app:
+          # App Review rejected builds 25 and 26 (guideline 2.5.2, "code that can change the app after review") once it was added.
+          npm uninstall --no-audit --no-fund @capawesome/capacitor-app-update
 
       - name: Copy the web app files
         run: npm run build:www
