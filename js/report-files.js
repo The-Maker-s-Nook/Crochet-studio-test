@@ -119,7 +119,7 @@ async function reportXlsx(r) {
         sheets.push({ name: 'Materials on hand', cols: [30, 16], rows: [[{ v: 'Materials on hand (today)', s: 't' }], [], ['Category', `Value (${cur})`].map(xh), ...P.md.rows.map(([n, v]) => [n, xm(v)]), [xb('Total'), xbm(P.md.total)], [], [`Based on ${P.md.tracked} material${P.md.tracked === 1 ? '' : 's'} you’re counting. Not affected by the time frame.`]] });
     return makeXlsx(sheets);
 }
-async function saveReportFile(blob, name) {
+async function saveReportFile(blob, name, done = 'Report downloaded.') {
     let file = null;
     try {
         file = new File([blob], name, { type: blob.type });
@@ -144,7 +144,7 @@ async function saveReportFile(blob, name) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    toast('Report downloaded.');
+    toast(done);
 }
 function reportLines(r) {
     return r.f.sales.slice().sort((x, y) => String(y.date).localeCompare(String(x.date))).map(s => {

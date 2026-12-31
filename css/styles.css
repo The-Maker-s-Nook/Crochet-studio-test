@@ -630,3 +630,4 @@ nav button.wide{flex:1.4}
 .inkbox textarea{width:100%;min-height:70px;margin:6px 0 8px;box-sizing:border-box}
 .inkbox .row{display:flex;justify-content:space-between;gap:8px}
 @media (max-width:370px){.inkbar .inktool{font-size:13px;padding-left:8px;padding-right:8px}}
+.linkbtn.addpat{display:inline-block;margin:6px 0 2px}

@@ -43,6 +43,7 @@ function patternMenu(pid) {
     openModal(`<div class="row"><h2 style="margin:0">${esc(p.name)}</h2>${closeX()}</div>${d ? `<p class="muted" style="margin:2px 0 10px;font-weight:700">by ${esc(d)}</p>` : '<div style="height:10px"></div>'}${row(`openPattern('${pid}')`, 'book', 'Open pattern')}${row(`renamePattern('${pid}')`, 'pencil', 'Name and designer')}${row(`patternTagsModal('${pid}')`, 'tag', 'Tags', tags)}${row(`pickPatternPhoto('${pid}')`, 'camera', 'Change cover photo')}${row(`downloadPatternWithNotes('${pid}')`, 'download', 'Download with my notes')}${row(`removePdf('${pid}')`, 'trash', 'Delete pattern', '', 'danger-row')}`);
 }
 function patterns() {
+    patternForProduct = false;
     let f = patternTagFilter && patternTag(patternTagFilter) ? patternTagFilter : '', designers = patternDesigners(), df = designers.some(x => x.name === patternDesignerFilter) ? patternDesignerFilter : '';
     let has = x => !f || patternTagIds(x.id).includes(f), files = sortPatterns(pdfCache).filter(x => has(x) && (!df || patternDesigner(x.id) === df)), links = df ? [] : (data.patternLinks || []).filter(has).sort(byName);
     let add = `<div class="panel"><h3>Add pattern</h3>${patternUsage()}<div class="actions"><button onclick="patternPick('patternFile')">Choose file (PDF / JPG / PNG)</button><button class="alt" onclick="patternPick('patternCamera')">${ic('camera', 16)} Camera</button><button class="alt" onclick="editPatternLink()">+ Link</button></div><input class="hidden" id="patternFile" type="file" accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png" onchange="importPdf(event)"><input class="hidden" id="patternCamera" type="file" accept="image/*" capture="environment" onchange="importPdf(event)"><p class="hint">${signedIn() ? 'Patterns are saved privately to your account.' : 'Patterns stay private on this device.'} A preview photo is made automatically; change it from a pattern’s ⋯ menu. Use <b>Link</b> to save a pattern that’s online, like an Instagram post (links don’t count toward the limit). Only import patterns you have permission to use.</p></div>`;
@@ -168,6 +169,8 @@ async function importPdf(e) {
         let pid = id();
         await pdfPut({ id: pid, name: f.name.replace(/\.(pdf|jpe?g|png)$/i, ''), date: new Date().toISOString(), mime, blob });
         await refreshPdfs();
+        if (patternForProduct)
+            pickPatternForProduct(pid);
         renamePattern(pid, true);
     }
     catch (err) {
@@ -374,11 +377,28 @@ function fillPatternOptions() {
     let e = $('ppattern');
     if (!e)
         return;
-    let p = product(editing) || (!editing && product(productCopyOf));
+    let p = product(editing) || (!editing && product(productCopyOf)), keep = e.dataset.filled ? e.value : null;
     let links = (data.patternLinks || []).slice().sort(byName);
     let files = pdfCache.map(x => `<option value="${x.id}" data-thumb="${esc(x.thumb || '')}">${esc(x.name)}</option>`).join(''), linkOpts = links.map(x => `<option value="${x.id}" data-thumb="${esc(photoUrl(x.photo || ''))}">${esc(x.name)}</option>`).join('');
     e.innerHTML = '<option value="">No pattern</option>' + (files && linkOpts ? `<optgroup label="Files">${files}</optgroup><optgroup label="Links">${linkOpts}</optgroup>` : files + linkOpts);
-    e.value = p?.patternId || '';
+    e.value = keep ?? (p?.patternId || '');
+    if (e.value !== (keep ?? (p?.patternId || '')))
+        e.value = '';
+    e.dataset.filled = '1';
+    syncFancy(e);
+}
+// Product form › + Add a new pattern: import a file, take a photo or save a link, then it's picked for the product
+let patternForProduct = false;
+function addPatternFromProduct() {
+    openModal(`<div class="row"><h2 style="margin:0">Add a new pattern</h2>${closeX()}</div><p class="muted" style="margin:4px 0 12px">It's saved to your Pattern Library and linked to this product.</p><div class="actions" style="flex-direction:column;align-items:stretch"><button onclick="patternForProduct=true;patternPick('ppatFile')">Choose file (PDF / JPG / PNG)</button><button class="alt" onclick="patternForProduct=true;patternPick('ppatCamera')">${ic('camera', 16)} Camera</button><button class="alt" onclick="patternForProduct=true;closeModal();editPatternLink()">+ Link</button></div><input class="hidden" id="ppatFile" type="file" accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png" onchange="importPdf(event)"><input class="hidden" id="ppatCamera" type="file" accept="image/*" capture="environment" onchange="importPdf(event)"><p class="hint">Only import patterns you have permission to use.</p>`);
+}
+function pickPatternForProduct(pid) {
+    patternForProduct = false;
+    let e = $('ppattern');
+    if (!e || screen !== 'productForm')
+        return;
+    fillPatternOptions();
+    e.value = pid;
     syncFancy(e);
 }
 // ---- Pattern limit (test version) ----
@@ -655,8 +675,14 @@ async function savePatternName(pid) {
             delete data.patternDesignerOf[pid];
         save();
         closeModal();
-        render();
-        toast('Pattern saved.');
+        if (screen === 'productForm') {
+            fillPatternOptions();
+            flash('Pattern saved and linked to this product.'); // flash, not toast: a toast redraws the form and loses what's typed
+        }
+        else {
+            render();
+            toast('Pattern saved.');
+        }
     }
     catch {
         appAlert('Could not save the pattern on this device.');
@@ -822,6 +848,12 @@ function savePatternLink(lid) {
     setPatternTagIds(l.id, linkTagDraft);
     save();
     closeModal();
+    if (screen === 'productForm') {
+        if (patternForProduct)
+            pickPatternForProduct(l.id);
+        flash(lid ? 'Link saved.' : 'Link added and linked to this product.');
+        return;
+    }
     render();
     toast(lid ? 'Link saved.' : 'Link added to your patterns.');
 }

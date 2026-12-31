@@ -377,15 +377,23 @@ async function patternPdfWithNotes(p) {
         let annot = ctx.obj({ Type: 'Annot', Subtype: 'Ink', Rect: rect, InkList: [pts.flat().map(v => +v.toFixed(2))], C: [r, g, b], BS: { W: +w.toFixed(2) }, F: 4, T: PDFString.of('The Makers Nook'), AP: { N: ap } });
         pg.node.addAnnot(ctx.register(annot));
     }
-    let n = 0;
+    let n = 0, font = await doc.embedFont(L.StandardFonts.HelveticaBold), now = PDFString.fromDate(new Date());
     for (let note of d.n) {
         n++;
         let pg = pages[note.p];
         if (!pg || !String(note.t || '').trim())
             continue;
-        let [x, y] = box(pg)(note.x, note.y);
-        let annot = ctx.obj({ Type: 'Annot', Subtype: 'Text', Rect: [x - 10, y - 10, x + 10, y + 10], Contents: PDFHexString.fromText(String(note.t)), T: PDFHexString.fromText(`Note ${n}`), Name: 'Comment', C: inkRgb(note.c === '#ffffff' ? '#cccccc' : note.c), Open: false, F: 28 });
-        pg.node.addAnnot(ctx.register(annot));
+        let [x, y] = box(pg)(note.x, note.y), cb = pg.getCropBox(), light = note.c === '#ffffff', [r, g, b] = inkRgb(light ? '#ffffff' : note.c);
+        // The note's icon is drawn as the app's numbered circle (apps that use their own icon still keep the colour)
+        let k = 0.5523 * 9, circ = `10 19 m ${10 + k} 19 19 ${10 + k} 19 10 c 19 ${10 - k} ${10 + k} 1 10 1 c ${10 - k} 1 1 ${10 - k} 1 10 c 1 ${10 + k} ${10 - k} 19 10 19 c`;
+        let label = String(n), tw = font.widthOfTextAtSize(label, 10);
+        let ap = ctx.register(ctx.stream(`q ${r} ${g} ${b} rg ${light ? '0.45 0.4 0.55' : '1 1 1'} RG 2 w ${circ} B ${light ? '0.17 0.14 0.25' : '1 1 1'} rg BT /F1 10 Tf ${(10 - tw / 2).toFixed(2)} 6.5 Td <${Array.from(label).map(ch => ch.charCodeAt(0).toString(16).padStart(2, '0')).join('')}> Tj ET Q`, { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 20, 20], Resources: { Font: { F1: font.ref } } }));
+        let textRef = ctx.nextRef(), popRef = ctx.nextRef();
+        let pw = Math.min(220, cb.width * 0.45), px = Math.min(Math.max(cb.x, x + 12), cb.x + cb.width - pw), py = Math.max(cb.y, y - 100);
+        ctx.assign(textRef, ctx.obj({ Type: 'Annot', Subtype: 'Text', Rect: [x - 10, y - 10, x + 10, y + 10], Contents: PDFHexString.fromText(String(note.t)), T: PDFHexString.fromText(`Note ${n}`), NM: PDFString.of(`mn-${note.id}`), M: now, Name: 'Comment', C: [r, g, b], Open: false, F: 28, AP: { N: ap }, Popup: popRef }));
+        ctx.assign(popRef, ctx.obj({ Type: 'Annot', Subtype: 'Popup', Rect: [px, py, px + pw, py + 100], Parent: textRef, Open: false, F: 28 }));
+        pg.node.addAnnot(textRef);
+        pg.node.addAnnot(popRef);
     }
     return new Blob([await doc.save()], { type: 'application/pdf' });
 }
@@ -407,7 +415,7 @@ async function runPatternDownload(pid) {
     try {
         let blob = await patternPdfWithNotes(p), name = `${String(p.name).replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Pattern'} (with notes).pdf`;
         closeModal();
-        await saveReportFile(blob, name);
+        await saveReportFile(blob, name, 'Pattern downloaded.');
     }
     catch (e) {
         console.warn('Pattern download', e);
