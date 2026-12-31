@@ -178,7 +178,8 @@ const LESSONS = [
         { el: () => tbtn('+ Tag')?.parentElement, title: 'Sort with tags', body: 'Tag patterns however you like and tap a tag to see just those.', pro: true },
         { el: () => tq('#app .pattools'), title: 'Designer and sort', body: 'Add who designed each pattern, then show just one designer’s patterns or change the order.', pro: true },
         { el: () => tq('#app .patmore'), title: 'More options', body: 'Tap ⋯ to change a pattern’s name and designer, its tags or its cover photo, or to delete it.', pro: true },
-        { el: () => tq('#app .panel.muted') || tq('#app .patrow'), title: 'Open a pattern', body: 'Tap a pattern to read it. It opens to the page you left off on. Use Pencil to draw on it, Eraser to rub marks out, and Add note to pin a note to any spot. Tap the colour dot to change colours. Everything stays there next time.', pro: true }
+        { el: () => tq('#app .panel.muted') || tq('#app .patrow'), title: 'Open a pattern', body: 'Tap a pattern to read it. It opens to the page you left off on. Use Pencil to draw on it, Eraser to rub marks out, and Add note to pin a note to any spot. Tap the colour dot to change colours. Everything stays there next time.', pro: true },
+        { el: () => tbtn('+ Tag')?.parentElement, title: 'Tip: pattern tests', body: 'Testing a pattern for a designer? Add it as a product tagged Pattern test, plus Applied or Confirmed. Add its materials and link the pattern. Once you’re confirmed, tap its bell so it stays on your to-make list.', pro: true }
     ] },
     { id: 'markets', page: 'markets', icon: 'markets', tic: 'gold', title: 'Markets', sub: 'Plan, pack and sell at a market', done: tutClearSale, steps: [
         { run: tutMarkets('confirmed'), el: () => tq('.mpseg'), title: 'Your Marketplace', body: 'Markets are on the left. Consignment, for shops that sell your work, is on the right.' },
