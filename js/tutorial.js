@@ -50,6 +50,10 @@ function tlabeled(text) {
     }
     return out;
 }
+function tsection(text) {
+    let l = [...document.querySelectorAll('#app .section-label')].find(x => shown(x) && x.textContent.trim().toLowerCase().startsWith(text.toLowerCase()));
+    return l ? [l, l.nextElementSibling].filter(Boolean) : null;
+}
 function theading(text) {
     return [...document.querySelectorAll('#app h3')].find(h => shown(h) && h.innerText.trim() === text);
 }
@@ -201,6 +205,7 @@ const LESSONS = [
         { el: () => tfield('phours'), title: 'Time to make', body: 'How long one takes you. It’s used to pay you for your time in the suggested price.' },
         { el: () => tlabeled('Linked pattern'), title: 'Link a pattern', body: 'Pick the pattern you follow for this product, so it’s one tap away when you make more. Not in the app yet? Tap + Add a new pattern to add it right here.', pro: true },
         { el: () => tlabeled('Tags'), title: 'Tip: pattern tests', body: 'Testing a pattern for a designer? Add it as a product with tags like Pattern test, plus Applied or Confirmed. Add its materials and link the pattern. Once you’re confirmed, tap its bell so it stays on your to-make list.' },
+        { el: () => tfield('pnotes'), title: 'Notes', body: 'Jot down pattern changes, yarn swaps or sizing tips. Only you see them, and they show on the product page.' },
         { el: () => tfield('pmethod'), title: 'How it’s priced', body: 'Choose a pricing method. The default is your materials plus an hourly rate you set in Settings.' },
         { el: () => tfield('pprice'), title: 'Your selling price', body: 'The app suggests a price. Tap Use suggested, or type your own.' },
         { el: () => tfield('pinitialStock'), title: 'Finished inventory', body: 'Already have some made? Add them here so you can pack them for markets.' },
@@ -242,9 +247,11 @@ const LESSONS = [
         { run: tutStores, el: () => tq('.mpseg'), title: 'Consignment stores', body: 'Tap Consignment to see the shops that sell your work for you.' },
         { el: () => tbtn('+ Store'), title: 'Add a store', body: 'Add the store’s name and location, and how it’s paid: a commission, a monthly shelf fee, or both. You can change these any time.' },
         { el: () => tbtn('Open store')?.closest('.panel') || tq('#app .panel.muted'), title: 'Each store at a glance', body: 'See how many items are at the store, what they’re worth and how much has sold.' },
-        { run: tutStore, el: () => tbtn('+ Add inventory'), title: 'Drop off stock', body: 'Tap + Add inventory, set the date you dropped it off, and pick how many of each. Items at a store can’t be packed for a market until you take them back.' },
+        { run: tutStore, el: () => tbtn('Directions ↗')?.parentElement || tbtn('Edit')?.closest('.panel'), title: 'The store page', body: 'Each store has its own page. Tap Directions to open the store in your maps app.' },
+        { el: () => tbtn('+ Add inventory'), title: 'Drop off stock', body: 'Tap + Add inventory, set the date you dropped it off, and pick how many of each. Items at a store can’t be packed for a market until you take them back.' },
         { el: () => theading('At the store')?.closest('.panel'), title: 'What’s at the store', body: 'Everything you dropped off, with the date it went in and how many days it’s been there, so you can spot what isn’t selling. Tap a date to fix it if you added items late.' },
-        { el: () => tbtn('Record what sold') || theading('At the store'), title: 'When things sell', body: 'Tap Record what sold, tap + for each item the store sold, then Confirm sold. Take back brings items home and makes them free for markets again.' }
+        { el: () => tbtn('Record what sold') || theading('At the store'), title: 'When things sell', body: 'Tap Record what sold, tap + for each item the store sold, then Confirm sold. Take back brings items home and makes them free for markets again.' },
+        { el: () => theading('Costs')?.closest('.panel'), title: 'Shipping and other costs', body: 'Costs shows the store’s shelf fee and commission. Tap + Add shipping or other cost for things like postage to send stock. These come off what you kept from the store and count as expenses.' }
     ] },
     { id: 'todo', page: 'marketTodo', icon: 'todo', tic: 'lav', title: 'To-do list', sub: 'Get ready for each market', steps: [
         { run: () => { let mid = tutMarketId(); if (mid && screen !== 'marketTodo') openTodo(mid); }, el: () => tq('#app .bar') || tq('#app h2'), title: 'A list for each market', body: 'Every market has its own to-do list. The bar shows how ready you are.' },
@@ -264,18 +271,21 @@ const LESSONS = [
         { el: () => tlabeled('Time frame'), title: 'Pick a time frame', body: 'Look at all time, the last few months, or one year at a time to compare year to year.', limit: 'Free plan: one year at a time and all time.' },
         { el: () => tq('.herocard'), title: 'Profit', body: 'What you actually kept: sales, minus material costs, booth fees, other expenses and card fees.' },
         { el: () => tiles(0, 2), title: 'Sales revenue and items sold', body: 'Revenue is everything customers paid you, before any costs come off.' },
-        { el: () => tiles(2, 4), title: 'Your costs', body: 'Material costs are what the supplies in the items you sold cost you. Booth costs are your market fees.' },
+        { el: () => tiles(2, 4), title: 'Your costs', body: 'Material costs are what the supplies in the items you sold cost you. Booth costs are your market fees. If you use consignment stores, their commission and shelf fees show here too.' },
         { el: () => tpanel('Total card fees'), title: 'Card fees', body: 'Take Tap to Pay payments? Stripe’s processing fee and the app fee are listed here and taken off your profit, so you can claim them at tax time.' },
         { el: () => tpanel('Profit by market'), title: 'Profit by market', body: 'Compare markets side by side. Tap a bar to see that market’s details.', pro: true },
         { el: () => tbtn('Best market')?.parentElement, title: 'Best market and top seller', body: 'See which market paid off most and which product sells best, so you know what to make more of.', pro: true },
         { run: tutReports('markets'), el: () => tq('#app .filters'), title: 'Markets report', body: 'Pick a time frame and one market, or all of them.', pro: true },
         { el: () => tq('.herocard'), title: 'That market’s profit', body: 'Profit for the markets you picked, with the money in and money out shown in the bar.', pro: true },
         { el: () => [...document.querySelectorAll('#app .panel')].filter(p => shown(p) && !p.classList.contains('herocard') && /\d+ sold/.test(p.innerText)).sort((x, y) => x.innerText.length - y.innerText.length)[0], title: 'What sold', body: 'Every product sold at that market, ranked by how many went home with customers.', pro: true },
+        { run: tutReports('stores'), el: () => tq('.herocard'), title: 'Stores report', body: 'What you kept from your consignment stores in the time frame you pick, after commission, shelf fees and shipping.', pro: true },
+        { el: () => tq('#app .herocard')?.nextElementSibling, title: 'Where the money went', body: 'What sold at stores, and what came off it. At stores right now is what’s sitting at your stores today.', pro: true },
+        { el: () => tsection('Store by store'), title: 'Store by store', body: 'Each store’s sales and what you kept. Tap one to open it. Below, Sitting a while lists items that have been at a store for 90 days or more.', pro: true },
         { run: tutReports('stock'), el: () => tq('.herocard'), title: 'Stock report', body: 'What your supplies on hand are worth, split by category.', pro: true },
         { el: () => tiles(0, 2), title: 'Finished stock', body: 'How many finished items you have and what they’d sell for.', pro: true },
         { run: tutReports('expenses'), el: () => tq('.herocard'), title: 'Expenses and tax', body: 'Everything you spent: your receipts, plus card fees from Tap to Pay. Snap a receipt right from here.', pro: true },
         { el: () => tpanel('Tax for the year'), title: 'Tax for the year', body: 'Tax you collected on sales and paid on purchases, by year. Handy for your accountant.', pro: true },
-        { run: tutReports('overview'), el: () => tbtn('Download'), title: 'Download your reports', body: 'Save a PDF or Excel copy of your reports, handy at tax time.' }
+        { run: tutReports('overview'), el: () => tbtn('Download'), title: 'Download your reports', body: 'Save a PDF or Excel copy of your reports, including your consignment stores. Handy at tax time.' }
     ] },
     { id: 'receipts', page: 'receipts', icon: 'receipt', tic: 'pink', pro: true, title: 'Receipts', sub: 'Snap and track what you spend', steps: [
         { run: tutView('home'), el: () => tbtn('Snap receipt'), title: 'Snap a receipt', body: 'Bought supplies or paid for gas? Tap Snap receipt on Home to save it right away.', pro: true },
@@ -283,7 +293,7 @@ const LESSONS = [
         { el: () => tfield('rStore'), title: 'Where it’s from', body: 'Type the store, or what it was for if there’s no store.', pro: true },
         { el: () => tbtn('Supplies')?.parentElement, title: 'Pick a category', body: 'Categories group your spending in the Expenses report. Add your own with + New category.', pro: true },
         { el: () => [tfield('rPre'), tfield('rTax')].flat(), title: 'Amount and tax', body: 'Enter the amount before tax and the tax. One tap adds your usual tax rate.', pro: true },
-        { el: () => tlabeled('For a market'), title: 'Link it to a market', body: 'Pick a market and it comes off that market’s profit, like a booth fee or gas to get there.', pro: true },
+        { el: () => tlabeled('For a market'), title: 'Link it to a market or store', body: 'Pick a market and it comes off that market’s profit, like a booth fee or gas to get there. Pick a consignment store for things like shipping stock to it.', pro: true },
         { el: () => tbtn('Save receipt'), title: 'Save it', body: 'Tap Save receipt. It shows up in your Expenses report right away.', pro: true },
         { run: tutGo('receipts'), el: () => tiles(0, 4), title: 'All your receipts', body: 'See what you spent and the tax you paid. Need a photo lists any receipt still missing its picture.', pro: true }
     ] }
