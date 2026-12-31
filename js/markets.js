@@ -55,7 +55,7 @@ function setMkStep(k) {
     render();
 }
 function mktStepRow(lists, card) {
-    const steps = [['confirmed', 'Confirmed'], ['applied', 'Applied'], ['planning', 'Planning'], ['past', 'Past']];
+    const steps = [['planning', 'Planning'], ['applied', 'Applied'], ['confirmed', 'Confirmed'], ['past', 'Past']];
     const empty = { confirmed: 'No confirmed markets coming up. Tap + Market to plan one.', applied: 'No markets waiting to hear back.', planning: "Nothing planned yet. Add markets you want to apply to, even before you know the date.", past: 'No past markets yet.' };
     if (!lists[mkStep])
         mkStep = 'confirmed';
