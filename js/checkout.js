@@ -690,7 +690,7 @@ function mktSearchBox(m) {
 }
 function quickBetween(a, b) {
     return data.sales.filter(x => {
-        if (x.marketId)
+        if (x.marketId || x.storeId)
             return false;
         let t = Date.parse(x.date);
         return t >= a && t < b;

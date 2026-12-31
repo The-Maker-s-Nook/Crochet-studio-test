@@ -594,3 +594,6 @@ nav button.wide{flex:1.4}
 /* Store page: what's at the store */
 .lotrow{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--lav-line)}.lotrow:first-of-type{border-top:0}
 .lotbtns{display:flex;flex-direction:column;gap:6px}.lotage{font-size:12.5px;color:var(--ink2);margin-top:3px;display:flex;align-items:center;gap:4px}.lotage.old{color:var(--gold-ink);font-weight:800}
+
+.lotage.linkish{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:inherit;font-size:12.5px;cursor:pointer;text-align:left}.lotage .editlink{text-decoration:underline;margin-left:4px}
+.lotdate{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}.lotdate input{max-width:170px;padding:8px}.lotrow.on{background:var(--lav-soft);border-radius:12px;padding-left:8px;padding-right:8px}

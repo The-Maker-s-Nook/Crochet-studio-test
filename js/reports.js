@@ -44,7 +44,7 @@ function materialValueData() {
     return { rows: Object.entries(rows).map(([n, v]) => [n, round2(v)]).sort((a, b) => b[1] - a[1]), total: round2(total), tracked, all };
 }
 // ---- Reports: four tabs (Overview · Markets · Stock · Expenses & tax). Downloads are in report-files.js ----
-const REPORT_TABS = [['overview', 'Overview'], ['markets', 'Markets'], ['stock', 'Stock'], ['expenses', 'Expenses & tax']];
+const REPORT_TABS = [['overview', 'Overview'], ['markets', 'Markets'], ['stores', 'Consignment'], ['stock', 'Stock'], ['expenses', 'Expenses & tax']];
 let reportTab = lsGet('csRepTab', 'overview') || 'overview', reportShowAllSold = false;
 function setReportTab(t, mid) {
     reportTab = t;
@@ -172,7 +172,7 @@ function reports() {
     if (!REPORT_TABS.some(t => t[0] === reportTab))
         reportTab = 'overview';
     let top = `<div class="row"><h2>Reports</h2><button class="small" onclick="go('reportDownload')">${ic('download', 16)} Download</button></div><div class="sectabs" role="tablist">${REPORT_TABS.map(([k, l]) => `<button role="tab" aria-selected="${reportTab === k}" class="${reportTab === k ? 'on' : ''}" onclick="setReportTab('${k}')">${l}</button>`).join('')}</div>`;
-    return top + ({ overview: reportOverview, markets: reportMarkets, stock: reportStock, expenses: reportExpenses }[reportTab])(r);
+    return top + ({ overview: reportOverview, markets: reportMarkets, stores: reportStores, stock: reportStock, expenses: reportExpenses }[reportTab])(r);
 }
 function reportOverview(r) {
     let f = overviewFigures(r), nq = new Set(r.qs.map(x => x.orderId || x.id)).size, chrono = [...r.inRange].sort((a, b) => (marketTime(a) || 0) - (marketTime(b) || 0)).map(m => ({ m, p: marketFigures([m]).profit })), pmax = Math.max(1, ...chrono.map(x => Math.abs(x.p))), best = [...chrono].sort((a, b) => b.p - a.p)[0], top = soldProducts(f.sales)[0], md = materialValueData(), ex = reportExpenseData(r), tx = taxFigures(taxYear);
@@ -181,6 +181,31 @@ function reportOverview(r) {
 function reportMarkets(r) {
     let f = r.f, per = f.qty ? f.revenue / f.qty : 0, label = reportMarket === 'all' ? `${r.inRange.length} market${r.inRange.length === 1 ? '' : 's'}${r.qs.length ? ' + quick sales' : ''}` : r.marketLabel;
     return `<div class="filters"><div><label for="repRange">Time frame</label>${repRangeSelect(r)}</div><div><label for="repMarket">Market</label>${repMarketSelect(r)}</div></div>${pendingNote()}${noMarketsNote()}<div class="panel herocard"><div class="eyebrow">Profit · ${esc(label)} · ${esc(rangeText(r))}</div><div class="big ${f.profit < 0 ? 'neg' : ''}">${signedCash(f.profit)}</div><div class="muted" style="font-weight:700">from ${cash(f.revenue)} in sales${f.discounts > 0.004 ? ` (${cash(f.full)} at full price)` : ''} · ${f.qty} item${f.qty === 1 ? '' : 's'} sold${f.qty ? ` · ${cash(per)} per item` : ''}</div>${f.revenue || f.booth ? flowBar(f) : ''}<details class="info"><summary>How profit is worked out</summary><p class="hint">${profitNote(f)}</p></details></div>${soldPanel(f)}${paymentsPanel(f)}${discountsPanel(f)}${reportMarket === 'all' ? marketRowsPanel(r) : `<button class="alt btn-wide" onclick="reportMarket='all';render()">Show all markets</button>`}`;
+}
+// ---- Consignment report (mock-up, Dec 30). Commission and shelf fees come from each store's settings; how tax and payouts work waits on testers' answers. ----
+function storeMonths(st, a, b) {
+    // Whole months the store's shelf fee applies in the time frame: from when you started there to now
+    let start = Math.max(a, Date.parse((st.created || (st.lots || []).map(l => l.added).sort()[0] || localToday()) + 'T00:00:00')), end = Math.min(b, Date.now());
+    if (!(end > start))
+        return 0;
+    let s = new Date(start), e = new Date(end);
+    return Math.max(1, (e.getFullYear() - s.getFullYear()) * 12 + e.getMonth() - s.getMonth() + 1);
+}
+function storeFigures(st, a, b) {
+    let sales = data.sales.filter(x => x.storeId === st.id && Date.parse(x.date) >= a && Date.parse(x.date) < b);
+    let sold = round2(sales.reduce((t, x) => t + lineRev(x), 0)), qty = sales.reduce((t, x) => t + num(x.qty), 0);
+    let commission = round2(sold * num(st.commission) / 100), shelf = round2(num(st.shelfFee) * storeMonths(st, a, b));
+    return { st, sold, qty, commission, shelf, kept: round2(sold - commission - shelf) };
+}
+function reportStores(r) {
+    let stores = data.stores || [], rows = stores.map(st => storeFigures(st, r.a, r.b));
+    if (!stores.length)
+        return `<div class="filters one"><div><label for="repRange">Time frame</label>${repRangeSelect(r)}</div></div><div class="panel muted">No consignment stores yet. Add one in Marketplace › Consignment.</div>`;
+    let t = rows.reduce((a, x) => ({ sold: a.sold + x.sold, qty: a.qty + x.qty, commission: a.commission + x.commission, shelf: a.shelf + x.shelf, kept: a.kept + x.kept }), { sold: 0, qty: 0, commission: 0, shelf: 0, kept: 0 });
+    let atNow = stores.reduce((a, st) => a + (st.lots || []).reduce((b, l) => b + num(l.qty), 0), 0);
+    let slow = stores.flatMap(st => (st.lots || []).filter(l => num(l.qty) > 0 && product(l.productId) && daysSince(l.added) >= 90).map(l => ({ st, l, d: daysSince(l.added) }))).sort((x, y) => y.d - x.d);
+    let max = Math.max(1, ...rows.map(x => Math.abs(x.kept)));
+    return `<div class="filters one"><div><label for="repRange">Time frame</label>${repRangeSelect(r)}</div></div><div class="panel herocard"><div class="eyebrow">You kept · Consignment · ${esc(rangeText(r))}</div><div class="big ${t.kept < 0 ? 'neg' : ''}">${signedCash(t.kept)}</div><div class="muted" style="font-weight:700">from ${cash(t.sold)} sold at ${stores.length} store${stores.length === 1 ? '' : 's'} · ${t.qty} item${t.qty === 1 ? '' : 's'}</div></div><div class="grid keep2 tiles"><div class="panel tile"><span class="tic aqua">${ic('tag', 18)}</span><div class="muted">Sold at stores</div><div class="stat">${cash(t.sold)}</div></div><div class="panel tile"><span class="tic pink">${ic('percent', 18)}</span><div class="muted">Commission</div><div class="stat">${cash(t.commission)}</div></div><div class="panel tile"><span class="tic gold">${ic('markets', 18)}</span><div class="muted">Shelf fees</div><div class="stat">${cash(t.shelf)}</div></div><div class="panel tile"><span class="tic lav">${ic('products', 18)}</span><div class="muted">At stores now</div><div class="stat">${atNow}</div></div></div><div class="section-label">Store by store</div><div class="panel" style="padding-top:8px">${rows.map(x => `<button class="rowbtn" onclick="openStore('${x.st.id}')"><div class="row"><b>${esc(x.st.name)}</b><b class="${x.kept < 0 ? 'neg' : ''}">${signedCash(x.kept)}</b></div><div class="muted">${cash(x.sold)} sold · ${x.qty} item${x.qty === 1 ? '' : 's'}${x.commission ? ` · − ${cash(x.commission)} commission` : ''}${x.shelf ? ` · − ${cash(x.shelf)} shelf` : ''}</div><div class="bar"><div style="width:${Math.max(3, Math.round(Math.abs(x.kept) / max * 100))}%"></div></div></button>`).join('')}</div>${slow.length ? `<div class="section-label">Sitting a while (90+ days)</div><div class="panel">${slow.slice(0, 8).map(({ st, l, d }) => `<div class="kv"><span>${esc(product(l.productId).name)} × ${l.qty} <small>at ${esc(st.name)}</small></span><b>${d} days</b></div>`).join('')}<p class="hint">Think about bringing these home or changing the price.</p></div>` : ''}<p class="hint" style="margin:12px 4px 0">Commission and shelf fees are worked out from each store’s settings. How tax and payouts are handled will be added once we hear how your stores work.</p>`;
 }
 function reportStock() {
     let md = materialValueData(), stock = data.products.reduce((a, p) => a + num(p.stock), 0), value = data.products.reduce((a, p) => a + num(p.stock) * num(p.price), 0), max = md.rows[0]?.[1] || 1;

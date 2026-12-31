@@ -205,8 +205,8 @@ const LESSONS = [
         { el: () => tbtn('+ Store'), title: 'Add a store', body: 'Add the store’s name and location, and how it’s paid: a commission, a monthly shelf fee, or both. You can change these any time.' },
         { el: () => tbtn('Open store')?.closest('.panel') || tq('#app .panel.muted'), title: 'Each store at a glance', body: 'See how many items are at the store, what they’re worth and how much has sold.' },
         { run: tutStore, el: () => tbtn('+ Add inventory'), title: 'Drop off stock', body: 'Tap + Add inventory, set the date you dropped it off, and pick how many of each. Items at a store can’t be packed for a market until you take them back.' },
-        { el: () => theading('At the store')?.closest('.panel'), title: 'What’s at the store', body: 'Everything you dropped off, with the date it went in and how many days it’s been there, so you can spot what isn’t selling.' },
-        { el: () => tbtn('Sold 1') || theading('At the store'), title: 'When something sells', body: 'Tap Sold 1 when the store tells you something sold. Take back brings items home and makes them free for markets again.' }
+        { el: () => theading('At the store')?.closest('.panel'), title: 'What’s at the store', body: 'Everything you dropped off, with the date it went in and how many days it’s been there, so you can spot what isn’t selling. Tap a date to fix it if you added items late.' },
+        { el: () => tbtn('Record what sold') || theading('At the store'), title: 'When things sell', body: 'Tap Record what sold, tap + for each item the store sold, then Confirm sold. Take back brings items home and makes them free for markets again.' }
     ] },
     { id: 'todo', page: 'marketTodo', icon: 'todo', tic: 'lav', title: 'To-do list', sub: 'Get ready for each market', steps: [
         { run: () => { let mid = tutMarketId(); if (mid && screen !== 'marketTodo') openTodo(mid); }, el: () => tq('#app .bar') || tq('#app h2'), title: 'A list for each market', body: 'Every market has its own to-do list. The bar shows how ready you are.' },
@@ -376,6 +376,9 @@ function startLesson(lid, from, queue) {
     let lesson = LESSONS.find(l => l.id === lid);
     if (!lesson)
         return;
+    // Markets leads straight into Consignment (it's on the same page, behind the switch)
+    if (lid === 'markets' && !(queue || []).includes('consignment'))
+        queue = ['consignment', ...(queue || [])];
     closeOverlays();
     let back = tut?.back ?? screen;
     tut = { lesson, i: 0, from, back, queue: queue || [], runKey: '' };

@@ -161,9 +161,13 @@ const curStore = () => (data.stores || []).find(x => x.id === storeSelected);
 function openStore(sid) {
     storeAddOpen = false;
     storeAddQty = {};
+    storeSellMode = false;
+    storeSellQty = {};
+    lotDateEdit = null;
     go('storeDetail', () => { storeSelected = sid; });
 }
 const daysSince = d => Math.max(0, Math.round((new Date(localToday() + 'T12:00:00') - new Date(d + 'T12:00:00')) / 864e5));
+let storeSellMode = false, storeSellQty = {}, lotDateEdit = null;
 function storeDetail() {
     let st = curStore();
     if (!st)
@@ -171,15 +175,70 @@ function storeDetail() {
     st.lots ||= [];
     let lots = st.lots.filter(l => num(l.qty) > 0 && product(l.productId)).sort((a, b) => String(a.added).localeCompare(String(b.added)));
     let items = lots.reduce((a, l) => a + num(l.qty), 0), value = lots.reduce((a, l) => a + num(l.qty) * num(product(l.productId).price), 0), sold = data.sales.filter(s => s.storeId === st.id).reduce((a, s) => a + lineRev(s), 0);
+    let picked = Object.values(storeSellQty).reduce((a, q) => a + q, 0);
     const lotRow = l => {
-        let p = product(l.productId), d = daysSince(l.added);
-        return `<div class="lotrow"><div class="grow"><b>${esc(p.name)}</b>${p.variation ? ` <span class="muted">${esc(p.variation)}</span>` : ''}<div class="muted">${l.qty} at the store · ${cash(p.price)} each</div><div class="lotage ${d >= 90 ? 'old' : ''}">${ic('clock', 13)} In since ${esc(shortDate(l.added))} · ${d === 0 ? 'today' : d + ' day' + (d === 1 ? '' : 's')}${d >= 90 ? ' · sitting a while' : ''}</div></div><div class="lotbtns"><button class="aqua small" onclick="storeSold('${l.id}')">Sold 1</button><button class="alt small" onclick="storeTakeBack('${l.id}')">Take back</button></div></div>`;
+        let p = product(l.productId), d = daysSince(l.added), n = storeSellQty[l.id] || 0;
+        let date = lotDateEdit === l.id ? `<div class="lotdate"><input type="date" id="lotDate" value="${esc(l.added)}" max="${localToday()}" aria-label="Date dropped off"><button class="small" onclick="saveLotDate('${l.id}')">Save</button><button class="alt small" onclick="lotDateEdit=null;render()">Cancel</button></div>` : `<button class="lotage linkish ${d >= 90 ? 'old' : ''}" onclick="lotDateEdit='${l.id}';render()" aria-label="Change the drop-off date">${ic('clock', 13)} In since ${esc(shortDate(l.added))} · ${d === 0 ? 'today' : d + ' day' + (d === 1 ? '' : 's')}${d >= 90 ? ' · sitting a while' : ''} <span class="editlink">Edit</span></button>`;
+        return `<div class="lotrow ${n ? 'on' : ''}"><div class="grow"><b>${esc(p.name)}</b>${p.variation ? ` <span class="muted">${esc(p.variation)}</span>` : ''}<div class="muted">${l.qty} at the store · ${cash(p.price)} each</div>${date}</div>${storeSellMode ? `<div class="qty"><button type="button" class="alt small" onclick="setSellQty('${l.id}',${n - 1})">−</button><b style="min-width:22px;text-align:center">${n}</b><button type="button" class="alt small" onclick="setSellQty('${l.id}',${n + 1})">+</button></div>` : `<div class="lotbtns"><button class="alt small" onclick="storeTakeBack('${l.id}')">Take back</button></div>`}</div>`;
     };
-    return `${backBtn()}<div class="panel" style="margin-top:12px"><div class="row" style="align-items:flex-start"><h2 style="margin-bottom:2px">${esc(st.name)}</h2><button class="alt" onclick="editStore('${st.id}')">Edit</button></div><div class="muted">${ic('pin', 13)} ${esc(st.location || 'Address not set')}</div><div style="margin-top:8px"><span class="pill">${esc(storeTerms(st))}</span></div>${st.notes ? `<p class="muted" style="white-space:pre-wrap">${esc(st.notes)}</p>` : ''}<div class="grid keep2" style="margin-top:12px"><div><div class="muted">Items at store</div><div class="stat">${items}</div></div><div><div class="muted">Worth</div><div class="stat">${cash(value).replace('.00', '')}</div></div><div><div class="muted">Sold so far</div><div class="stat">${cash(sold).replace('.00', '')}</div></div></div></div><div class="panel"><div class="actions" style="margin-top:0"><button onclick="storeAddOpen=!storeAddOpen;render()">${storeAddOpen ? 'Close' : '+ Add inventory'}</button></div>${storeAddOpen ? storeAddPanel() : ''}</div><div class="panel"><h3>At the store</h3>${lots.map(lotRow).join('') || '<p class="muted">Nothing at this store yet. Tap + Add inventory when you drop items off.</p>'}<p class="hint">Items at a store can't be packed for a market until you take them back.</p></div>`;
+    return `${backBtn()}<div class="panel" style="margin-top:12px"><div class="row" style="align-items:flex-start"><h2 style="margin-bottom:2px">${esc(st.name)}</h2><button class="alt" onclick="editStore('${st.id}')">Edit</button></div><div class="row" style="align-items:center;justify-content:flex-start;gap:8px;margin-top:2px"><span class="muted">${ic('pin', 13)} ${esc(st.location || 'Address not set')}</span>${st.location ? `<button class="alt small" onclick="storeDirections()">Directions ↗</button>` : ''}</div><div style="margin-top:8px"><span class="pill">${esc(storeTerms(st))}</span></div>${st.notes ? `<p class="muted" style="white-space:pre-wrap">${esc(st.notes)}</p>` : ''}<div class="grid keep2" style="margin-top:12px"><div><div class="muted">Items at store</div><div class="stat">${items}</div></div><div><div class="muted">Worth</div><div class="stat">${cash(value).replace('.00', '')}</div></div><div><div class="muted">Sold so far</div><div class="stat">${cash(sold).replace('.00', '')}</div></div></div></div>${storeSellMode ? '' : `<div class="panel"><div class="actions" style="margin-top:0"><button onclick="storeAddOpen=!storeAddOpen;render()">${storeAddOpen ? 'Close' : '+ Add inventory'}</button></div>${storeAddOpen ? storeAddPanel() : ''}</div>`}<div class="panel"><div class="row"><h3>At the store</h3>${lots.length ? `<button class="${storeSellMode ? 'danger' : 'aqua'} small" onclick="toggleStoreSell()">${storeSellMode ? 'Cancel' : 'Record what sold'}</button>` : ''}</div>${storeSellMode ? '<p class="hint">Tap + for each item the store sold. Nothing changes until you tap Confirm sold.</p>' : ''}${lots.map(lotRow).join('') || '<p class="muted">Nothing at this store yet. Tap + Add inventory when you drop items off.</p>'}${storeSellMode ? `<div class="actions"><button onclick="confirmStoreSold()" ${picked ? '' : 'disabled'}>Confirm sold${picked ? ` (${picked})` : ''}</button></div>` : '<p class="hint">Items at a store can’t be packed for a market until you take them back. Tap a date to change it.</p>'}</div>`;
+}
+function storeDirections() {
+    let st = curStore();
+    if (st?.location)
+        window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(st.location), '_blank', 'noopener');
+}
+function toggleStoreSell() {
+    storeSellMode = !storeSellMode;
+    storeSellQty = {};
+    storeAddOpen = false;
+    render();
+}
+function setSellQty(lid, q) {
+    let l = curStore()?.lots.find(x => x.id === lid);
+    if (!l)
+        return;
+    storeSellQty[lid] = Math.max(0, Math.min(Math.floor(q), num(l.qty)));
+    render();
+}
+// Mock-up: records the sales at each product's price. Commission, shelf fee and tax handling come after testers' answers.
+function confirmStoreSold() {
+    let st = curStore(), picks = Object.entries(storeSellQty).filter(([, q]) => q > 0);
+    if (!st || !picks.length)
+        return;
+    let snap = undoSnapshot(), n = 0, now = new Date().toISOString();
+    for (let [lid, q] of picks) {
+        let l = st.lots.find(x => x.id === lid), p = l && product(l.productId);
+        if (!p)
+            continue;
+        q = Math.min(q, num(l.qty));
+        l.qty -= q;
+        p.stock = Math.max(0, num(p.stock) - q);
+        data.sales.push({ id: id(), storeId: st.id, productId: p.id, qty: q, listPrice: num(p.price), price: num(p.price), disc: 0, tax: 0, date: now, payment: { method: 'store' } });
+        n += q;
+    }
+    st.lots = st.lots.filter(x => num(x.qty) > 0);
+    storeSellMode = false;
+    storeSellQty = {};
+    save();
+    render();
+    offerUndo(snap, `${n} item${n > 1 ? 's' : ''} sold at ${st.name}.`);
+}
+function saveLotDate(lid) {
+    let l = curStore()?.lots.find(x => x.id === lid), v = $('lotDate')?.value;
+    if (!l || !v)
+        return;
+    if (v > localToday())
+        return appAlert('The drop-off date can’t be in the future.');
+    l.added = v;
+    lotDateEdit = null;
+    save();
+    render();
+    toast('Date changed.');
 }
 function storeAddPanel() {
     let list = data.products.filter(p => availableFor(p.id) > 0 || storeAddQty[p.id]);
-    return `<label for="storeAddDate">Date dropped off</label><input id="storeAddDate" type="date" value="${localToday()}"><div class="picklist addlist">${list.map(p => {
+    return `<label for="storeAddDate">Date dropped off</label><input id="storeAddDate" type="date" value="${localToday()}" max="${localToday()}"><div class="hint">Defaults to today. Change it if you’re adding items you dropped off earlier.</div><div class="picklist addlist">${list.map(p => {
         let av = availableFor(p.id), n = Math.min(storeAddQty[p.id] || 0, av);
         return `<div class="addrow ${n ? 'on' : ''}"><div class="grow"><b>${esc(p.name)}</b><div class="muted">${p.variation ? esc(p.variation) + ' · ' : ''}${av} available</div></div><div class="qty"><button type="button" class="alt small" onclick="setStoreQty('${p.id}',${n - 1})">−</button><b style="min-width:22px;text-align:center">${n}</b><button type="button" class="alt small" onclick="setStoreQty('${p.id}',${n + 1})">+</button></div></div>`;
     }).join('') || '<p class="muted">No finished stock available. Items packed for markets or already at a store don\'t show here.</p>'}</div><div class="actions"><button onclick="addToStore()">Add to store</button></div>`;
@@ -204,20 +263,6 @@ function addToStore() {
     save();
     render();
     toast(`${n} item${n > 1 ? 's' : ''} added to ${st.name}.`);
-}
-// Mock-up: records one sale at the product's price. Commission, shelf fee and tax handling come after testers' answers.
-function storeSold(lid) {
-    let st = curStore(), l = st?.lots.find(x => x.id === lid), p = l && product(l.productId);
-    if (!p)
-        return;
-    let snap = undoSnapshot();
-    l.qty -= 1;
-    st.lots = st.lots.filter(x => num(x.qty) > 0);
-    p.stock = Math.max(0, num(p.stock) - 1);
-    data.sales.push({ id: id(), storeId: st.id, productId: p.id, qty: 1, listPrice: num(p.price), price: num(p.price), disc: 0, tax: 0, date: new Date().toISOString(), payment: { method: 'store' } });
-    save();
-    render();
-    offerUndo(snap, `1 ${p.name} sold at ${st.name}.`);
 }
 function storeTakeBack(lid) {
     let st = curStore(), l = st?.lots.find(x => x.id === lid), p = l && product(l.productId);
@@ -402,7 +447,7 @@ async function reopenMarket(mid) {
     toast(back ? `Market reopened. ${back} item${back > 1 ? 's' : ''} packed again.` : 'Market reopened.');
 }
 function marketForm() {
-    return `${backBtn()}<div class="panel" style="margin-top:12px"><h2>New market</h2><label>Market name</label><input id="marketName" placeholder="Fall Craft Fair">${statusTools() ? `<label id="statLbl">Status</label><div class="statseg" role="radiogroup" aria-labelledby="statLbl"><button type="button" class="segopt" role="radio" aria-checked="false" data-st="planning" onclick="pickMarketStatus(this)"><b>Planning</b><span class="muted">Not applied yet</span></button><button type="button" class="segopt" role="radio" aria-checked="false" data-st="applied" onclick="pickMarketStatus(this)"><b>Applied</b><span class="muted">Waiting to hear</span></button><button type="button" class="segopt on" role="radio" aria-checked="true" data-st="" onclick="pickMarketStatus(this)"><b>Confirmed</b><span class="muted">I'm in</span></button></div><div id="hearByWrap" class="hidden"><label for="hearBy">Hear back by <span class="muted">(optional)</span></label><input id="hearBy" type="date"></div><div id="whenWrap" class="hidden"><label for="whenNote">Date not set yet? <span class="muted">(optional)</span></label><input id="whenNote" maxlength="60" placeholder="e.g. 2nd or 3rd Saturday in June"><div class="hint">Add exact dates below when you know them.</div></div>` : ''}${addressField('marketLocation', '')}<label>Market / booth cost ($)</label><input id="marketCost" type="number" min="0" step="0.01" value="0"><h3 style="margin-top:20px">Market dates & times</h3><div id="marketDays">${marketDayRow()}</div><button class="alt small" onclick="addMarketDay()">+ Add another day</button><label>Packing goal ($) <span class="muted">(optional)</span></label><input id="marketTarget" type="number" min="0" step="1" value="0"><div class="hint">How much stock (at your selling prices) you want to bring.</div><div class="actions"><button onclick="saveMarket()">Save market</button><button type="button" class="alt" onclick="goBack()">Cancel</button></div></div>`;
+    return `${backBtn()}<div class="panel" style="margin-top:12px"><h2>New market</h2><label>Market name</label><input id="marketName" placeholder="Fall Craft Fair">${statusTools() ? `<label id="statLbl">Status</label><div class="statseg" role="radiogroup" aria-labelledby="statLbl"><button type="button" class="segopt" role="radio" aria-checked="false" data-st="planning" onclick="pickMarketStatus(this)"><b>Planning</b><span class="muted">Not applied yet</span></button><button type="button" class="segopt" role="radio" aria-checked="false" data-st="applied" onclick="pickMarketStatus(this)"><b>Applied</b><span class="muted">Waiting to hear</span></button><button type="button" class="segopt on" role="radio" aria-checked="true" data-st="" onclick="pickMarketStatus(this)"><b>Confirmed</b><span class="muted">I'm in</span></button></div><div id="hearByWrap" class="hidden"><label for="hearBy">Hear back by <span class="muted">(optional)</span></label><input id="hearBy" type="date"></div><div id="whenWrap" class="hidden"><label for="whenNote">Date not set yet? <span class="muted">(optional)</span></label><input id="whenNote" maxlength="60" placeholder="e.g. Second week of July"><div class="hint">Add exact dates below when you know them.</div></div>` : ''}${addressField('marketLocation', '')}<label>Market / booth cost ($)</label><input id="marketCost" type="number" min="0" step="0.01" value="0"><h3 style="margin-top:20px">Market dates & times</h3><div id="marketDays">${marketDayRow()}</div><button class="alt small" onclick="addMarketDay()">+ Add another day</button><label>Packing goal ($) <span class="muted">(optional)</span></label><input id="marketTarget" type="number" min="0" step="1" value="0"><div class="hint">How much stock (at your selling prices) you want to bring.</div><div class="actions"><button onclick="saveMarket()">Save market</button><button type="button" class="alt" onclick="goBack()">Cancel</button></div></div>`;
 }
 function readMarketDays() {
     return [...document.querySelectorAll('.market-day')].map(e => ({ date: e.querySelector('.dayDate').value, start: e.querySelector('.dayStart').value, end: e.querySelector('.dayEnd').value })).filter(d => d.date);

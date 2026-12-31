@@ -71,7 +71,7 @@ Someone opening the app for the first time is asked a few quick questions. Every
 ## Marketplace: markets
 - **Marketplace tab:** the bottom tab is now **Marketplace**, with **Markets** and **Consignment** at the top.
 - **Steps:** markets are sorted into **Planning**, **Applied**, **Confirmed** and **Past**. Tap a step to see just those markets.
-- **Planning:** for markets you want to apply to, even before applications open. The date is optional; add a rough one like "2nd or 3rd Saturday in June". Tap **I applied** when you do.
+- **Planning:** for markets you want to apply to, even before applications open. The date is optional; add a rough one like "Second week of July". Tap **I applied** when you do.
 - **Applied:** waiting to hear back, with an optional "hear back by" date. Its booth cost isn't counted in Reports, and anything you pack stays available for other markets until you tap **I got in**.
 - **Tapped by mistake?** Tap **Undo** on the bar at the bottom, tap **Move back to Planning**, or change the **Status** on the market's **Details** page.
 - **Didn't get in?** Tap **Didn't get in** and add a note if you like. It moves to **Past**, so you keep a record of where you applied.
@@ -86,7 +86,10 @@ Someone opening the app for the first time is asked a few quick questions. Every
 - **Add a store:** tap **Consignment**, then **+ Store**. Add its name, location and how it's paid: a **commission**, a **monthly shelf fee**, or **both**.
 - **Drop off stock:** open the store, tap **+ Add inventory**, set the date you dropped it off and pick how many of each. Items at a store can't be packed for a market until you take them back.
 - **At the store:** each item shows when it went in and how many days it's been there.
-- **Sold or taken back:** tap **Sold 1** when the store tells you something sold, or **Take back** when you bring items home.
+- **Sold:** tap **Record what sold**, tap + for each item the store sold, then **Confirm sold** (one Undo covers them all).
+- **Taken back:** tap **Take back** when you bring items home.
+- **Wrong date?** Tap an item's date to change it.
+- **Directions:** tap **Directions** beside the store's address.
 
 ## Taking card payments
 You can take cards with **Stripe Tap to Pay** (Android) or **Square** (Android and iPhone). The money goes to your own account.
