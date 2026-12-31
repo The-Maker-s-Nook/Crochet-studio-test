@@ -539,8 +539,20 @@ function marketInfo() {
 function marketDayRow(d = {}) {
     return `<div class="entry market-day"><label>Date</label><input type="date" class="dayDate" value="${esc(d.date || '')}"><div class="two"><div><label>Start time</label><input type="time" class="dayStart" value="${esc(d.start || '')}"></div><div><label>End time</label><input type="time" class="dayEnd" value="${esc(d.end || '')}"></div></div><button class="danger small" onclick="this.closest('.market-day').remove()">Remove day</button></div>`;
 }
+// A new day starts on the day after the last one entered, with the same times (so a 3-day market doesn't jump back to this month)
 function addMarketDay() {
-    $('marketDays').insertAdjacentHTML('beforeend', marketDayRow());
+    let rows = [...document.querySelectorAll('#marketDays .market-day')], last = rows[rows.length - 1], d = {};
+    if (last) {
+        let date = last.querySelector('.dayDate').value;
+        if (date) {
+            let n = new Date(date + 'T12:00:00');
+            n.setDate(n.getDate() + 1);
+            d.date = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+        }
+        d.start = last.querySelector('.dayStart').value;
+        d.end = last.querySelector('.dayEnd').value;
+    }
+    $('marketDays').insertAdjacentHTML('beforeend', marketDayRow(d));
 }
 function saveMarketInfo() {
     if (!$('infoName'))
