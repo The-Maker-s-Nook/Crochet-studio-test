@@ -4,7 +4,7 @@
 function upcomingMarket() {
     let today = new Date().toISOString().slice(0, 10), best = null;
     for (let m of data.markets) {
-        if (m.completed || isApplied(m))
+        if (m.completed || isPending(m))
             continue;
         let days = (m.days?.length ? m.days : (m.date ? [{ date: m.date }] : [])).filter(d => d.date >= today).sort((a, b) => a.date.localeCompare(b.date));
         if (days[0] && (!best || days[0].date < best.day.date))

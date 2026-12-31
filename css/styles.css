@@ -568,3 +568,12 @@ nav button.wide{flex:1.4}
 
 /* Marketplace: Markets | Consignment switch */
 .mpseg{margin:0 0 14px}.mpseg button{display:flex;align-items:center;justify-content:center;gap:6px}
+
+/* Market status: Planning, and the folding groups on the Markets list */
+.pill.plan{background:var(--lav-soft);color:var(--ink2)}
+.planpanel{background:var(--lav-soft);border-color:var(--lav-line)}.plantxt{font-size:13px;color:var(--ink2)}
+.statseg .segopt{padding:10px 4px}
+.mktgrp{margin:18px 0 0}.mktgrp>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;font-family:var(--display);font-size:18px;color:var(--ink);padding:6px 2px 10px}
+.mktgrp>summary::-webkit-details-marker{display:none}
+.mktgrp>summary .count{font-family:inherit;font-size:13px;font-weight:800;background:var(--lav-soft);color:var(--ink2);border-radius:999px;padding:2px 9px}
+.mktgrp>summary svg{margin-left:auto;transition:transform .2s;color:var(--ink2)}.mktgrp[open]>summary svg{transform:rotate(90deg)}
