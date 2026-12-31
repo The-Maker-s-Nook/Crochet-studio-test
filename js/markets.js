@@ -37,8 +37,37 @@ function marketDateLine(m) {
 function markets() {
     let gone = data.markets.filter(isGone).sort((a, b) => marketSortDate(b).localeCompare(marketSortDate(a))), open = data.markets.filter(m => !m.completed).sort((a, b) => (marketSortDate(a) || '9999').localeCompare(marketSortDate(b) || '9999')), done = data.markets.filter(m => m.completed && !isGone(m)).sort((a, b) => marketSortDate(b).localeCompare(marketSortDate(a)));
     const card = m => `<div class="panel ${isApplied(m) ? 'pendcard' : isGone(m) ? 'gonecard' : ''}"><div class="row" style="align-items:flex-start"><b style="font-family:var(--display);font-weight:400;font-size:19px">${esc(m.name)}</b><div class="pillcol">${statusPill(m) || todoPill(m)}</div></div><div class="muted">${marketDateLine(m)}${isApplied(m) && m.hearBy ? ` · Hear back by ${shortDate(m.hearBy)}` : ''}</div>${marketStatusLines(m)}<div class="actions"><button class="alt small" onclick="openMarket('${m.id}')">Open market →</button>${m.completed ? '' : `<button class="alt small" onclick="openTodo('${m.id}')">To-do list</button>`}</div></div>`;
-    return `<div class="row"><h2>Markets & Sales</h2><button onclick="newMarket()">+ Market</button></div>${open.map(card).join('') || '<div class="panel muted">No upcoming markets. Tap + Market to plan one.</div>'}${done.length ? `<h3 style="margin-top:22px">Completed markets</h3>${done.map(card).join('')}` : ''}${gone.length ? `<h3 style="margin-top:22px">Cancelled &amp; not accepted</h3>${gone.map(card).join('')}` : ''}<div class="panel"><h3>Recent sales</h3>${data.sales.slice().reverse().slice(0, 15).map(s => `<div class="entry">${esc(product(s.productId)?.name || 'Deleted product')} × ${s.qty} · ${cash(lineRev(s))}<div class="muted">${new Date(s.date).toLocaleDateString()} · ${esc(data.markets.find(m => m.id === s.marketId)?.name || (s.fromMarket ? s.fromMarket + ' (deleted)' : 'Quick sale'))}</div></div>`).join('') || '<div class="muted">No sales recorded.</div>'}</div>`;
+    if (mpTab === 'stores')
+        return marketplaceHead() + storesTab();
+    return `${marketplaceHead()}${open.map(card).join('') || '<div class="panel muted">No upcoming markets. Tap + Market to plan one.</div>'}${done.length ? `<h3 style="margin-top:22px">Completed markets</h3>${done.map(card).join('')}` : ''}${gone.length ? `<h3 style="margin-top:22px">Cancelled &amp; not accepted</h3>${gone.map(card).join('')}` : ''}<div class="panel"><h3>Recent sales</h3>${data.sales.filter(s => !s.storeId).slice().reverse().slice(0, 15).map(s => `<div class="entry">${esc(product(s.productId)?.name || 'Deleted product')} × ${s.qty} · ${cash(lineRev(s))}<div class="muted">${new Date(s.date).toLocaleDateString()} · ${esc(data.markets.find(m => m.id === s.marketId)?.name || (s.fromMarket ? s.fromMarket + ' (deleted)' : 'Quick sale'))}</div></div>`).join('') || '<div class="muted">No sales recorded.</div>'}</div>`;
 }
+// Marketplace: Markets | Consignment switch at the top (mock-up, Dec 30; stores not built yet)
+let mpTab = (() => { try { return localStorage.getItem('csMpTab') || 'markets'; } catch { return 'markets'; } })();
+function setMpTab(t) {
+    mpTab = t;
+    try { localStorage.setItem('csMpTab', t); } catch { }
+    render();
+}
+function marketplaceHead() {
+    let st = mpTab === 'stores';
+    return `<div class="row"><h2>Marketplace</h2><button onclick="${st ? 'newStore()' : 'newMarket()'}">${st ? '+ Store' : '+ Market'}</button></div><div class="seg mpseg" role="tablist" aria-label="Markets or consignment stores"><button role="tab" aria-selected="${!st}" class="${st ? '' : 'on'}" onclick="setMpTab('markets')">${ic('calendar', 16)} Markets</button><button role="tab" aria-selected="${st}" class="${st ? 'on' : ''}" onclick="setMpTab('stores')">${ic('markets', 16)} Consignment</button></div>`;
+}
+function storeTerms(st) {
+    let t = [];
+    if (num(st.commission)) t.push(`${num(st.commission)}% commission`);
+    if (num(st.shelfFee)) t.push(`${cash(st.shelfFee).replace('.00', '')}/month shelf`);
+    return t.length ? t.join(' · ') : 'No fees set';
+}
+function storesTab() {
+    let stores = data.stores || [], sales = data.sales.filter(s => s.storeId).slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 15);
+    const card = st => {
+        let items = Object.values(st.items || {}).reduce((a, q) => a + num(q), 0), sold = data.sales.filter(s => s.storeId === st.id).reduce((a, s) => a + lineRev(s), 0);
+        return `<div class="panel"><b style="font-family:var(--display);font-weight:400;font-size:19px">${esc(st.name)}</b><div class="muted" style="margin-top:2px">${ic('pin', 13)} ${esc(st.location || 'Address not set')}</div><div style="margin-top:8px"><span class="pill">${esc(storeTerms(st))}</span></div><div class="grid keep2" style="margin-top:10px"><div><div class="muted">Items at store</div><div class="stat">${items}</div></div><div><div class="muted">Sold so far</div><div class="stat">${cash(sold).replace('.00', '')}</div></div></div><div class="actions"><button class="alt small" onclick="openStore('${st.id}')">Open store →</button></div></div>`;
+    };
+    return `${stores.map(card).join('') || '<div class="panel muted">No consignment stores yet. Tap + Store to add a shop that sells your work.</div>'}<div class="panel"><h3>Recent sales</h3>${sales.map(s => `<div class="entry">${esc(product(s.productId)?.name || 'Deleted product')} × ${s.qty} · ${cash(lineRev(s))}<div class="muted">${new Date(s.date).toLocaleDateString()} · ${esc(stores.find(x => x.id === s.storeId)?.name || 'Store (deleted)')}</div></div>`).join('') || '<div class="muted">No consignment sales yet.</div>'}</div>`;
+}
+function newStore() { appAlert('Adding a store is part of the consignment update (mock-up).'); }
+function openStore(id) { appAlert('The store page is part of the consignment update (mock-up).'); }
 const TODO_SUGGESTIONS = ['Pack float / change', 'Charge card reader', 'Price tags & signs', 'Table & tablecloth', 'Display stands', 'Shopping bags', 'Business cards', 'Snacks & water'];
 function curMarket() {
     return data.markets.find(x => x.id === marketSelected);

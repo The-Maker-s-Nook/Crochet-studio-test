@@ -565,3 +565,6 @@ nav button.wide{flex:1.4}
 .linktile{cursor:pointer;position:relative}
 .linktile .tilego{position:absolute;top:12px;right:12px;color:var(--ink2)}
 .linktile:active{transform:scale(.98)}
+
+/* Marketplace: Markets | Consignment switch */
+.mpseg{margin:0 0 14px}.mpseg button{display:flex;align-items:center;justify-content:center;gap:6px}
