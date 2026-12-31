@@ -587,3 +587,6 @@ nav button.wide{flex:1.4}
 @media(max-width:400px){.stepchips{gap:4px}.stepchips button{padding:6px 5px;gap:3px;font-size:11.5px}.stepchips button .count{padding:1px 5px;font-size:10px}}
 @media(max-width:360px){.stepchips{gap:3px}.stepchips button{padding:5px 4px;font-size:10.5px}.stepchips button .count{padding:0 4px;font-size:9.5px}}
 @media(max-width:340px){.stepchips button{padding:5px 3px;font-size:10px}.stepchips button .count{padding:0 3px;font-size:9px}}
+
+/* Product notes (pattern changes and tips) */
+.notespanel{background:var(--gold-soft);border-color:var(--tg-bg)}.notespanel h3{display:flex;align-items:center;gap:6px;color:var(--gold-ink)}.pnotes{white-space:pre-wrap;margin-top:10px;line-height:1.5}
