@@ -1,7 +1,7 @@
 // Moving between screens: bottom menu, back button, drawing the current screen
 // Part of The Makers Nook app. Files load in the order listed in index.html.
 
-const navItems = [['home', 'home', 'Home'], ['products', 'products', 'Products'], ['materials', 'materials', 'Materials'], ['patterns', 'patterns', 'Patterns'], ['markets', 'markets', 'Markets'], ['reports', 'reports', 'Reports']];
+const navItems = [['home', 'home', 'Home'], ['products', 'products', 'Products'], ['materials', 'materials', 'Materials'], ['patterns', 'patterns', 'Patterns'], ['markets', 'markets', 'Marketplace'], ['reports', 'reports', 'Reports']];
 function render() {
     syncTheme();
     if (loadFailed) {
@@ -114,7 +114,7 @@ function backLabel() {
         return product(st.selected)?.name || 'Product';
     if (st.screen === 'marketDetail')
         return data.markets.find(m => m.id === st.marketSelected)?.name || 'Market';
-    return ({ home: 'Home', products: 'Products', materials: 'Materials', patterns: 'Patterns', markets: 'Markets', reports: 'Reports', settings: 'Settings', marketInfo: 'Market details', marketTodo: 'To-do list', productForm: 'Product', materialForm: 'Material', marketForm: 'New market', reminders: 'Reminders', settingsFinances: 'Finances', expenseForm: 'Receipt', receipts: 'Receipts', receiptDetail: 'Receipt', yearEnd: 'Year-end receipts', settingsPricing: 'Pricing defaults', settingsBackup: 'Backup', settingsTheme: 'Colour theme', settingsAccount: 'Account', settingsTax: 'Tax', settingsPayments: 'Payments', settingsImport: 'Import', settingsRegion: 'Country & currency', settingsGuides: 'What’s new', tutorials: 'Tutorials & setup', plans: 'Plans', setupGuide: 'Setup guide', reportDownload: 'Download', tagAdd: 'Add products', importReview: 'Check import', importDone: 'Import', settingsFeedback: 'Contact support', settingsBackupImport: 'Backup & import', settingsHelp: 'Help & privacy', settingsFaq: 'Common questions', quickSale: 'Quick sale', saleReview: 'Review sale', marketSales: 'Sales', saleEdit: 'Sale' })[st.screen] || 'Back';
+    return ({ home: 'Home', products: 'Products', materials: 'Materials', patterns: 'Patterns', markets: 'Marketplace', reports: 'Reports', settings: 'Settings', marketInfo: 'Market details', marketTodo: 'To-do list', productForm: 'Product', materialForm: 'Material', marketForm: 'New market', reminders: 'Reminders', settingsFinances: 'Finances', expenseForm: 'Receipt', receipts: 'Receipts', receiptDetail: 'Receipt', yearEnd: 'Year-end receipts', settingsPricing: 'Pricing defaults', settingsBackup: 'Backup', settingsTheme: 'Colour theme', settingsAccount: 'Account', settingsTax: 'Tax', settingsPayments: 'Payments', settingsImport: 'Import', settingsRegion: 'Country & currency', settingsGuides: 'What’s new', tutorials: 'Tutorials & setup', plans: 'Plans', setupGuide: 'Setup guide', reportDownload: 'Download', tagAdd: 'Add products', importReview: 'Check import', importDone: 'Import', settingsFeedback: 'Contact support', settingsBackupImport: 'Backup & import', settingsHelp: 'Help & privacy', settingsFaq: 'Common questions', quickSale: 'Quick sale', saleReview: 'Review sale', marketSales: 'Sales', saleEdit: 'Sale' })[st.screen] || 'Back';
 }
 function backBtn() {
     return `<button class="alt small" onclick="goBack()">← ${esc(backLabel())}</button>`;
