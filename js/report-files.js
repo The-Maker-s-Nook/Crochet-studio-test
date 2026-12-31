@@ -4,14 +4,26 @@
 const PDFW = { F1: [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, 761, 556, 556, 222, 556, 333, 1000, 556, 556, 333, 1000, 667, 333, 1000, 556, 611, 556, 556, 222, 222, 333, 333, 350, 556, 1000, 333, 1000, 500, 333, 944, 556, 500, 667, 278, 333, 556, 556, 556, 556, 260, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 584, 333, 333, 333, 556, 537, 278, 333, 333, 365, 556, 834, 834, 834, 611, 667, 667, 667, 667, 667, 667, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 500, 556, 556, 556, 556, 278, 278, 278, 278, 556, 556, 556, 556, 556, 556, 556, 584, 611, 556, 556, 556, 556, 500, 556, 500], F2: [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584, 761, 556, 611, 278, 556, 500, 1000, 556, 556, 333, 1000, 667, 333, 1000, 611, 611, 611, 611, 278, 278, 500, 500, 350, 556, 1000, 333, 1000, 556, 333, 944, 611, 500, 667, 278, 333, 556, 556, 556, 556, 280, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 584, 333, 333, 333, 611, 556, 278, 333, 333, 365, 556, 834, 834, 834, 611, 722, 722, 722, 722, 722, 722, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 556, 556, 556, 556, 556, 278, 278, 278, 278, 611, 611, 611, 611, 611, 611, 611, 584, 611, 611, 611, 611, 611, 556, 611, 556] };
 let dlFmt = 'pdf';
 function reportDownload() {
-    let r = reportSelection();
+    let r = dlSelection();
     if (dlFmt === 'csv')
         dlFmt = 'xlsx';
-    return `${backBtn()}<h2 style="margin-top:12px">Download a report</h2><div class="panel"><label for="dlRange" style="margin-top:0">Time frame</label><select id="dlRange" class="fancy" onchange="reportRange=this.value;reportMarket='all';render()">${r.opts.map(([v, l]) => `<option value="${v}" ${reportRange === v ? 'selected' : ''}>${v === 'all' ? 'All time' : l}</option>`).join('')}</select><label for="dlMarket">Market</label><select id="dlMarket" class="fancy" onchange="reportMarket=this.value;render()"><option value="all">All markets in this time frame (${r.inRange.length})</option>${r.inRange.map(m => `<option value="${m.id}" ${reportMarket === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}${r.qs.length ? `<option value="quick" ${reportMarket === 'quick' ? 'selected' : ''}>Quick sales, no market</option>` : ''}</select><p class="hint">Everything in Reports for this time frame: sales, markets, what sold, stock, expenses and receipts, and sales tax. Photos aren’t included (use Year-end receipts for those).</p></div><div class="panel"><h3>File type</h3><div class="fmtgrid"><button class="fmt ${dlFmt === 'pdf' ? 'on' : ''}" aria-pressed="${dlFmt === 'pdf'}" onclick="dlFmt='pdf';render()"><b>PDF</b><span>A tidy summary for printing or your records</span></button><button class="fmt ${dlFmt === 'xlsx' ? 'on' : ''}" aria-pressed="${dlFmt === 'xlsx'}" onclick="dlFmt='xlsx';render()"><b>Excel workbook</b><span>Tabs for the summary, every item sold, products, markets, receipts and tax. Opens in Excel or Google Sheets</span></button></div></div><div class="actions"><button onclick="downloadReport()">${ic('download', 18)} Download ${dlFmt === 'pdf' ? 'PDF' : 'Excel'}</button></div><p class="hint" style="margin:0 6px">Saves the file, or opens the share menu so you can save, email or print it.</p>`;
+    return `${backBtn()}<h2 style="margin-top:12px">Download a report</h2><div class="panel"><label for="dlRange" style="margin-top:0">Time frame</label><select id="dlRange" class="fancy" onchange="reportRange=this.value;reportMarket='all';render()">${r.opts.map(([v, l]) => `<option value="${v}" ${reportRange === v ? 'selected' : ''}>${v === 'all' ? 'All time' : l}</option>`).join('')}</select><label for="dlMarket">Market</label><select id="dlMarket" class="fancy" onchange="reportMarket=this.value;render()"><option value="all">Everything in this time frame (${r.inRange.length} market${r.inRange.length === 1 ? '' : 's'}${r.stores.length ? ', stores' : ''}${r.qs.length ? ', quick sales' : ''})</option>${r.inRange.map(m => `<option value="${m.id}" ${reportMarket === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}${r.qs.length ? `<option value="quick" ${reportMarket === 'quick' ? 'selected' : ''}>Quick sales, no market</option>` : ''}</select><p class="hint">Everything in Reports for this time frame: sales, markets, consignment stores, what sold, stock, expenses and receipts, and sales tax. Photos aren’t included (use Year-end receipts for those).</p></div><div class="panel"><h3>File type</h3><div class="fmtgrid"><button class="fmt ${dlFmt === 'pdf' ? 'on' : ''}" aria-pressed="${dlFmt === 'pdf'}" onclick="dlFmt='pdf';render()"><b>PDF</b><span>A tidy summary for printing or your records</span></button><button class="fmt ${dlFmt === 'xlsx' ? 'on' : ''}" aria-pressed="${dlFmt === 'xlsx'}" onclick="dlFmt='xlsx';render()"><b>Excel workbook</b><span>Tabs for the summary, every item sold, products, markets, receipts and tax. Opens in Excel or Google Sheets</span></button></div></div><div class="actions"><button onclick="downloadReport()">${ic('download', 18)} Download ${dlFmt === 'pdf' ? 'PDF' : 'Excel'}</button></div><p class="hint" style="margin:0 6px">Saves the file, or opens the share menu so you can save, email or print it.</p>`;
+}
+// What the download covers. "Everything" adds consignment stores to the markets and quick sales.
+function dlSelection() {
+    let r = reportSelection();
+    if (reportMarket === 'all') {
+        r.f = overviewFigures(r);
+        r.stores = (data.stores || []).map(st => ({ st, f: storeFigures(st, r.a, r.b) })).filter(x => x.f.qty || x.f.shelf || (x.st.lots || []).length);
+        r.marketLabel = r.stores.length ? 'Markets, stores and quick sales' : 'All markets';
+    }
+    else
+        r.stores = [];
+    return r;
 }
 function reportFileName(r, ext) {
     let slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    return `makers-nook-report_${slug(r.rangeLabel)}${r.marketLabel !== 'All markets' ? '_' + slug(r.marketLabel) : ''}.${ext}`;
+    return `makers-nook-report_${slug(r.rangeLabel)}${reportMarket !== 'all' ? '_' + slug(r.marketLabel) : ''}.${ext}`;
 }
 // Everything both downloads need, worked out once.
 function reportPack(r) {
@@ -22,7 +34,13 @@ function reportPack(r) {
     let ex = (reportMarket === 'all' ? reportExpenseData(r).list : f.expenses).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
     let mk = r.sel.map(m => ({ name: m.name, date: marketTime(m) ? new Date(marketTime(m)).toISOString().slice(0, 10) : '', f: marketFigures([m]) }));
     if (r.useQ && r.qs.length)
-        mk.push({ name: 'Quick sales (no market)', date: '', f: marketFigures([], r.qs), quick: true });
+        mk.push({ name: 'Quick sales', date: '', f: marketFigures([], r.qs), quick: true });
+    let stores = (r.stores || []).map(({ st, f: sf }) => ({ name: st.name, terms: storeTerms(st).replace('% commission', '%').replace('/month shelf', '/mo shelf').replace(' · ', ' + '), qty: sf.qty, sold: sf.sold, commission: sf.commission, shelf: sf.shelf, kept: sf.kept }));
+    if (stores.length) {
+        let ss = f.sales.filter(x => x.storeId), sf = marketFigures([], ss), fees = round2(stores.reduce((a, x) => a + x.commission + x.shelf, 0));
+        mk.push({ name: 'Consignment stores', date: '', f: Object.assign({}, sf, { other: fees, profit: round2(sf.profit - fees) }), stores: true });
+    }
+    let atStoresNow = (r.stores || []).flatMap(({ st }) => (st.lots || []).map(l => ({ store: st.name, product: (p => p ? p.name + (p.variation ? ' · ' + p.variation : '') : 'Deleted product')(product(l.productId)), qty: num(l.qty), added: l.added || '', days: daysSince(l.added) }))).sort((a, b) => b.days - a.days);
     let coll = f.sales.reduce((a, s) => a + num(s.tax), 0), paidM = (data.purchases || []).filter(x => inR(x.date)).reduce((a, x) => a + num(x.tax), 0), paidE = ex.reduce((a, e) => a + expenseTaxPaid(e), 0);
     let byCat = {};
     for (let e of ex) {
@@ -33,7 +51,7 @@ function reportPack(r) {
     }
     let feeIds = new Set(f.sales.map(s => s.orderId)), feeOrders = (data.orders || []).filter(o => feeIds.has(o.id) && (num(o.payment?.stripeFee) || num(o.payment?.appFee))).sort((a, b) => String(a.date).localeCompare(String(b.date))).map(o => ({ date: String(o.date || '').slice(0, 10), market: data.markets.find(m => m.id === o.marketId)?.name || (o.marketId ? 'Deleted market' : 'Quick sale'), order: String(o.id).slice(-6).toUpperCase(), total: num(o.total), card: o.payment.cardBrand ? `${String(o.payment.cardBrand).toUpperCase()} ${o.payment.cardLast4 || ''}`.trim() : 'Card', proc: num(o.payment.stripeFee), app: num(o.payment.appFee) }));
     let orders = new Map();
-    for (let s of f.sales) {
+    for (let s of f.sales.filter(x => !x.storeId)) {
         let k = s.orderId || s.id;
         if (!orders.has(k)) {
             let o = s.orderId ? orderById(s.orderId) : null;
@@ -55,10 +73,10 @@ function reportPack(r) {
         if (pd > 0.004)
             reasons[s.priceReason || 'Price change'] = (reasons[s.priceReason || 'Price change'] || 0) + pd;
     }
-    return { f, ex, mk, feeOrders, sold: soldProducts(f.sales), pays, reasons, byCat, md: materialValueData(), tax: { coll: round2(coll), paidM: round2(paidM), paidE: round2(paidE), diff: round2(coll - paidM - paidE) }, who: normName(data.settings.businessName), cur: data.settings.currency || 'CAD' };
+    return { f, ex, mk, stores, atStoresNow, feeOrders, sold: soldProducts(f.sales), pays, reasons, byCat, md: materialValueData(), tax: { coll: round2(coll), paidM: round2(paidM), paidE: round2(paidE), diff: round2(coll - paidM - paidE) }, who: normName(data.settings.businessName), cur: data.settings.currency || 'CAD' };
 }
 async function downloadReport() {
-    let r = reportSelection();
+    let r = dlSelection();
     if (!r.f.sales.length && !(data.expenses || []).length && !await appConfirm('There are no sales in this time frame. Download an empty report anyway?'))
         return;
     try {
@@ -76,7 +94,7 @@ async function downloadReport() {
 async function reportXlsx(r) {
     let P = reportPack(r), f = P.f, cur = P.cur, title = `${P.who ? P.who + ' · ' : ''}Sales report · ${r.rangeLabel} · ${r.marketLabel}`;
     let sheets = [];
-    sheets.push({ name: 'Summary', cols: [34, 16, 60], rows: [[{ v: title, s: 't' }], [`Made ${new Date().toLocaleDateString('en-CA')} · amounts in ${cur}`], [], ['', xh('Amount')], ['Sales (after discounts)', xm(f.revenue)], ['At full price', xm(f.full)], ['Discounts given', xm(f.discounts)], ['Items sold', f.qty], ['Material costs', xm(f.materials)], ['Booth costs', xm(f.booth)], ['Other expenses', xm(f.other)], ...(f.cardFees ? [['Card processing fees', xm(f.procFees)], ['App fees', xm(f.appFees)]] : []), [xb('Profit'), xbm(f.profit)], [], ['Tax collected', xm(P.tax.coll)], ['Tax paid on materials', xm(P.tax.paidM)], ['Tax paid on expenses', xm(P.tax.paidE)], [xb('Tax difference (collected − paid)'), xbm(P.tax.diff)], [], [profitNote(f)], ['A guide only, not tax advice.']] });
+    sheets.push({ name: 'Summary', cols: [34, 16, 60], rows: [[{ v: title, s: 't' }], [`Made ${new Date().toLocaleDateString('en-CA')} · amounts in ${cur}`], [], ['', xh('Amount')], ['Sales (after discounts)', xm(f.revenue)], ['At full price', xm(f.full)], ['Discounts given', xm(f.discounts)], ['Items sold', f.qty], ['Material costs', xm(f.materials)], ['Booth costs', xm(f.booth)], ['Other expenses', xm(f.other)], ...(f.storeFees ? [['Store commission and shelf fees', xm(f.storeFees)]] : []), ...(f.cardFees ? [['Card processing fees', xm(f.procFees)], ['App fees', xm(f.appFees)]] : []), [xb('Profit'), xbm(f.profit)], [], ['Tax collected', xm(P.tax.coll)], ['Tax paid on materials', xm(P.tax.paidM)], ['Tax paid on expenses', xm(P.tax.paidE)], [xb('Tax difference (collected − paid)'), xbm(P.tax.diff)], [], [profitNote(f)], ['A guide only, not tax advice.']] });
     sheets.push({ name: 'Sales', cols: [11, 22, 9, 26, 16, 18, 6, 12, 12, 12, 20, 10, 14, 12, 16], freeze: 1, rows: [['Date', 'Market', 'Order', 'Product', 'Variation', 'Tags', 'Qty', `List price (${cur})`, `Sold at (${cur})`, `Discount (${cur})`, 'Discount reason', `Tax (${cur})`, `Line total before tax (${cur})`, 'Payment', 'Square receipt'].map(xh), ...reportLines(r).map(l => [l.date, l.market, l.order, l.product, l.variation, l.tags, l.qty, xm(l.list), xm(l.sold), xm(l.disc), l.reason, xm(l.tax), xm(l.total), l.pay, l.sq])] });
     let pr = [];
     for (let x of P.sold) {
@@ -87,7 +105,9 @@ async function reportXlsx(r) {
     }
     sheets.push({ name: 'Products sold', cols: [36, 26, 8, 14, 14], freeze: 1, rows: [['Product', 'Price', 'Sold', `Sales (${cur})`, 'In stock now'].map(xh), ...pr, [], [xb('Total'), '', xb(f.qty), xbm(f.revenue)]] });
     let fe = f.cardFees > 0, fc = (v, b) => fe ? [b ? xbm(v) : xm(v)] : [];
-    sheets.push({ name: 'Markets', cols: [30, 12, 8, 13, 13, 12, 13, ...(fe ? [13] : []), 13], freeze: 1, rows: [['Market', 'Date', 'Items', `Sales (${cur})`, `Materials (${cur})`, `Booth (${cur})`, `Expenses (${cur})`, ...(fe ? [`Card fees (${cur})`] : []), `Profit (${cur})`].map(xh), ...P.mk.map(m => [m.name, m.date, m.f.qty, xm(m.f.revenue), xm(m.f.materials), xm(m.f.booth), xm(m.f.other), ...fc(m.f.cardFees), xm(m.f.profit)]), [], [xb('Total'), '', xb(f.qty), xbm(f.revenue), xbm(f.materials), xbm(f.booth), xbm(f.other), ...fc(f.cardFees, 1), xbm(f.profit)]] });
+    sheets.push({ name: 'Markets', cols: [30, 12, 8, 13, 13, 12, 13, ...(fe ? [13] : []), 13], freeze: 1, rows: [['Market', 'Date', 'Items', `Sales (${cur})`, `Materials (${cur})`, `Booth (${cur})`, `Expenses (${cur})`, ...(fe ? [`Card fees (${cur})`] : []), `Profit (${cur})`].map(xh), ...P.mk.map(m => [m.name, m.date, m.f.qty, xm(m.f.revenue), xm(m.f.materials), xm(m.f.booth), xm(m.f.other), ...fc(m.f.cardFees), xm(m.f.profit)]), [], [xb('Total'), '', xb(f.qty), xbm(f.revenue), xbm(f.materials), xbm(f.booth), xbm(round2(f.other + (f.storeFees || 0))), ...fc(f.cardFees, 1), xbm(f.profit)], ...(P.stores.length ? [[], ['For Consignment stores, Expenses is the store commission and shelf fees.']] : [])] });
+    if (P.stores.length)
+        sheets.push({ name: 'Stores', cols: [30, 22, 8, 14, 15, 15, 14], freeze: 1, rows: [['Store', 'Terms', 'Items', `Sold (${cur})`, `Commission (${cur})`, `Shelf fees (${cur})`, `You kept (${cur})`].map(xh), ...P.stores.map(x => [x.name, x.terms, x.qty, xm(x.sold), xm(x.commission), xm(x.shelf), xm(x.kept)]), [], [xb('Total'), '', xb(P.stores.reduce((a, x) => a + x.qty, 0)), xbm(round2(P.stores.reduce((a, x) => a + x.sold, 0))), xbm(round2(P.stores.reduce((a, x) => a + x.commission, 0))), xbm(round2(P.stores.reduce((a, x) => a + x.shelf, 0))), xbm(round2(P.stores.reduce((a, x) => a + x.kept, 0)))], [], [{ v: 'At stores right now', s: 't' }], ['Store', 'Product', 'Qty', 'Added', 'Days there'].map(xh), ...P.atStoresNow.map(x => [x.store, x.product, x.qty, x.added, x.days]), [], ['Commission and shelf fees are worked out from each store’s settings. “At stores right now” is today, not the time frame.']] });
     if (fe)
         sheets.push({ name: 'Card fees', cols: [11, 24, 9, 14, 18, 14, 12, 14], freeze: 1, rows: [['Date', 'Market', 'Order', `Sale total (${cur})`, 'Card', `Processing fee (${cur})`, `App fee (${cur})`, `Total fees (${cur})`].map(xh), ...P.feeOrders.map(o => [o.date, o.market, o.order, xm(o.total), o.card, xm(o.proc), xm(o.app), xm(round2(o.proc + o.app))]), [], [xb('Total'), '', '', xbm(round2(P.feeOrders.reduce((a, o) => a + o.total, 0))), '', xbm(f.procFees), xbm(f.appFees), xbm(f.cardFees)], [], ['Card fees come out of your Tap to Pay payouts (processing fee + app fee). Business expenses; already taken off profit.']] });
     let es = receiptListSheet(P.ex, `${P.who ? P.who + ' · ' : ''}Expenses & receipts · ${r.rangeLabel}`);
@@ -134,7 +154,7 @@ function reportLines(r) {
             reasons.push(o?.discount?.reason || 'Discount');
         if (pc > 0.004)
             reasons.push(s.priceReason || 'Price change');
-        return { date: String(s.date || '').slice(0, 10), market: data.markets.find(m => m.id === s.marketId)?.name || (s.fromMarket ? s.fromMarket + ' (deleted)' : 'Quick sale'), order: String(s.orderId || s.id || '').slice(-6).toUpperCase(), product: p?.name || 'Deleted product', variation: p?.variation || '', tags: p ? ptags(p).map(c => c.name).join('; ') : '', qty: num(s.qty), list: num(s.listPrice ?? s.price), sold: num(s.price), disc, reason: reasons.join('; '), tax: round2(num(s.tax)), total: round2(lineRev(s)), pay: o?.payment?.method ? payLabel(o.payment.method) : '', sq: o?.payment?.squareTxn || '' };
+        return { date: String(s.date || '').slice(0, 10), market: s.storeId ? (data.stores || []).find(x => x.id === s.storeId)?.name || 'Store (deleted)' : data.markets.find(m => m.id === s.marketId)?.name || (s.fromMarket ? s.fromMarket + ' (deleted)' : 'Quick sale'), order: String(s.orderId || s.id || '').slice(-6).toUpperCase(), product: p?.name || 'Deleted product', variation: p?.variation || '', tags: p ? ptags(p).map(c => c.name).join('; ') : '', qty: num(s.qty), list: num(s.listPrice ?? s.price), sold: num(s.price), disc, reason: reasons.join('; '), tax: round2(num(s.tax)), total: round2(lineRev(s)), pay: s.storeId ? 'Paid by the store' : o?.payment?.method ? payLabel(o.payment.method) : '', sq: o?.payment?.squareTxn || '' };
     });
 }
 // A small PDF writer (Helvetica, no extra files needed)
@@ -285,19 +305,32 @@ function reportPdf(r) {
         txt(x + 8, y - 39, v, 15, true, c || INK);
     });
     y -= 64;
-    note(`Profit = sales after discounts (${cash(f.revenue)}) - material costs (${cash(f.materials)}) - booth costs (${cash(f.booth)})${f.other ? ` - other expenses (${cash(f.other)})` : ''}${f.cardFees ? ` - card fees (${cash(f.cardFees)})` : ''}, before tax. ${f.cardFees ? 'Your time is not included.' : 'Your time and payment fees are not included.'}`);
+    note(`Profit = sales after discounts (${cash(f.revenue)}) - material costs (${cash(f.materials)}) - booth costs (${cash(f.booth)})${f.other ? ` - other expenses (${cash(f.other)})` : ''}${f.storeFees ? ` - store commission and shelf fees (${cash(f.storeFees)})` : ''}${f.cardFees ? ` - card fees (${cash(f.cardFees)})` : ''}, before tax. ${f.cardFees ? 'Your time is not included.' : 'Your time and payment fees are not included.'}`);
     // 1. Overview
     section('Overview');
     let fe = f.cardFees > 0, fcol = (v, b) => fe ? [b ? { t: cash(v), b: 1 } : cash(v)] : [];
     let mrows = P.mk.map(m => [m.name, m.date ? new Date(m.date + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) : '', String(m.f.qty), cash(m.f.revenue), cash(m.f.materials), cash(m.f.booth), cash(m.f.other), ...fcol(m.f.cardFees), money(m.f.profit)]);
     if (mrows.length > 1)
-        mrows.push([{ t: 'Total', b: 1 }, '', { t: String(f.qty), b: 1 }, { t: cash(f.revenue), b: 1 }, { t: cash(f.materials), b: 1 }, { t: cash(f.booth), b: 1 }, { t: cash(f.other), b: 1 }, ...fcol(f.cardFees, 1), { ...money(f.profit), b: 1 }]);
-    table('By market', fe ? [{ t: 'Market', w: .22 }, { t: 'Date', w: .12 }, { t: 'Items', w: .06, r: 1 }, { t: 'Sales', w: .1, r: 1 }, { t: 'Materials', w: .1, r: 1 }, { t: 'Booth', w: .09, r: 1 }, { t: 'Expenses', w: .1, r: 1 }, { t: 'Card fees', w: .1, r: 1 }, { t: 'Profit', w: .11, r: 1 }] : [{ t: 'Market', w: .27 }, { t: 'Date', w: .14 }, { t: 'Items', w: .07, r: 1 }, { t: 'Sales', w: .11, r: 1 }, { t: 'Materials', w: .11, r: 1 }, { t: 'Booth', w: .09, r: 1 }, { t: 'Expenses', w: .1, r: 1 }, { t: 'Profit', w: .11, r: 1 }], mrows, { empty: 'No completed markets or quick sales in this time frame.' });
+        mrows.push([{ t: 'Total', b: 1 }, '', { t: String(f.qty), b: 1 }, { t: cash(f.revenue), b: 1 }, { t: cash(f.materials), b: 1 }, { t: cash(f.booth), b: 1 }, { t: cash(round2(f.other + (f.storeFees || 0))), b: 1 }, ...fcol(f.cardFees, 1), { ...money(f.profit), b: 1 }]);
+    table('By market', fe ? [{ t: 'Market', w: .2 }, { t: 'Date', w: .14 }, { t: 'Items', w: .06, r: 1 }, { t: 'Sales', w: .1, r: 1 }, { t: 'Materials', w: .1, r: 1 }, { t: 'Booth', w: .09, r: 1 }, { t: 'Expenses', w: .1, r: 1 }, { t: 'Card fees', w: .1, r: 1 }, { t: 'Profit', w: .11, r: 1 }] : [{ t: 'Market', w: .27 }, { t: 'Date', w: .14 }, { t: 'Items', w: .07, r: 1 }, { t: 'Sales', w: .11, r: 1 }, { t: 'Materials', w: .11, r: 1 }, { t: 'Booth', w: .09, r: 1 }, { t: 'Expenses', w: .1, r: 1 }, { t: 'Profit', w: .11, r: 1 }], mrows, { empty: 'No completed markets or quick sales in this time frame.' });
+    if (P.stores.length)
+        note('For Consignment stores, Expenses is the store commission and shelf fees. More on each store in Consignment stores.');
     let prow = Object.entries(P.pays).sort((a, b) => b[1].t - a[1].t).map(([k, v]) => [payLabel(k), String(v.n), cash(v.t)]);
     if (prow.length)
         table('How customers paid (including tax)', [{ t: 'Method', w: .6 }, { t: 'Sales', w: .15, r: 1 }, { t: 'Amount', w: .25, r: 1 }], prow);
     if (num(f.discounts) > 0.004)
         table('Discounts', [{ t: '', w: .7 }, { t: 'Amount', w: .3, r: 1 }], [['At full price', cash(f.full)], ...Object.entries(P.reasons).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, '-' + cash(v)]), ['After discounts', cash(f.revenue)]], { boldLast: true });
+    // Consignment stores
+    if (P.stores.length) {
+        section('Consignment stores');
+        let t = k => round2(P.stores.reduce((a, x) => a + x[k], 0));
+        table('By store', [{ t: 'Store', w: .27 }, { t: 'Terms', w: .2 }, { t: 'Items', w: .07, r: 1 }, { t: 'Sold', w: .11, r: 1 }, { t: 'Commission', w: .12, r: 1 }, { t: 'Shelf fees', w: .11, r: 1 }, { t: 'You kept', w: .12, r: 1 }], [...P.stores.map(x => [x.name, x.terms, String(x.qty), cash(x.sold), cash(x.commission), cash(x.shelf), money(x.kept)]), ...(P.stores.length > 1 ? [[{ t: 'Total', b: 1 }, '', { t: String(P.stores.reduce((a, x) => a + x.qty, 0)), b: 1 }, { t: cash(t('sold')), b: 1 }, { t: cash(t('commission')), b: 1 }, { t: cash(t('shelf')), b: 1 }, { ...money(t('kept')), b: 1 }]] : [])]);
+        note('You kept = sold - commission - shelf fees, worked out from each store’s settings. Material costs are in the totals above.');
+        if (P.atStoresNow.length)
+            table('At stores right now', [{ t: 'Store', w: .32 }, { t: 'Product', w: .34 }, { t: 'Qty', w: .08, r: 1 }, { t: 'Added', w: .14, r: 1 }, { t: 'Days', w: .12, r: 1 }], P.atStoresNow.map(x => [x.store, x.product, String(x.qty), x.added, x.days >= 90 ? { t: x.days + ' (90+)', b: 1, c: BAD } : String(x.days)]));
+        if (P.atStoresNow.some(x => x.days >= 90))
+            note('Items at a store 90 days or more are in red. Think about bringing these home or changing the price. This list is today, not the time frame.');
+    }
     // 2. What sold and stock
     section('What sold and stock');
     let srows = [];
@@ -321,7 +354,7 @@ function reportPdf(r) {
     let erows = P.ex.map(e => [e.date || '', e.name, e.category || '', expenseMarketName(e) || '', e.photo ? 'Yes' : e.photoOff ? 'Saved off app' : 'No', cash(e.tax), cash(e.amount)]);
     if (erows.length)
         erows.push([{ t: 'Total', b: 1 }, '', '', '', '', { t: cash(P.ex.reduce((a, e) => a + num(e.tax), 0)), b: 1 }, { t: cash(P.ex.reduce((a, e) => a + num(e.amount), 0)), b: 1 }]);
-    table('Expenses and receipts', [{ t: 'Date', w: .13 }, { t: 'Store', w: .24 }, { t: 'Category', w: .17 }, { t: 'Market', w: .17 }, { t: 'Photo', w: .1 }, { t: 'Tax', w: .09, r: 1 }, { t: 'Total', w: .1, r: 1 }], erows, { empty: 'No receipts or expenses in this time frame.' });
+    table('Expenses and receipts', [{ t: 'Date', w: .13 }, { t: 'Store', w: .22 }, { t: 'Category', w: .2 }, { t: 'Market', w: .16 }, { t: 'Photo', w: .1 }, { t: 'Tax', w: .09, r: 1 }, { t: 'Total', w: .1, r: 1 }], erows, { empty: 'No receipts or expenses in this time frame.' });
     let crows = Object.entries(P.byCat).sort((a, b) => b[1].total - a[1].total).map(([k, o]) => [k, String(o.n), o.kind === 'other' ? 'Taken off profit' : o.kind === 'material' ? 'Proof only (in material costs)' : 'Proof only (booth from market)', cash(o.total)]);
     if (crows.length)
         table('By category', [{ t: 'Category', w: .32 }, { t: 'Receipts', w: .12, r: 1 }, { t: 'How it counts', w: .36 }, { t: 'Total', w: .2, r: 1 }], crows);
@@ -329,7 +362,7 @@ function reportPdf(r) {
         table('Card payment fees (Tap to Pay)', [{ t: 'Date', w: .13 }, { t: 'Market', w: .27 }, { t: 'Card', w: .16 }, { t: 'Sale', w: .11, r: 1 }, { t: 'Processing', w: .12, r: 1 }, { t: 'App fee', w: .1, r: 1 }, { t: 'Fees', w: .11, r: 1 }], [...P.feeOrders.map(o => [o.date, o.market, o.card, cash(o.total), cash(o.proc), cash(o.app), cash(round2(o.proc + o.app))]), [{ t: 'Total', b: 1 }, '', '', { t: cash(round2(P.feeOrders.reduce((a, o) => a + o.total, 0))), b: 1 }, { t: cash(f.procFees), b: 1 }, { t: cash(f.appFees), b: 1 }, { t: cash(f.cardFees), b: 1 }]]);
         note('Card fees come out of your Tap to Pay payouts, so there is no receipt for them. They are business expenses (card processing fees) and are taken off profit.');
     }
-    table('Profit after expenses', [{ t: '', w: .7 }, { t: '', w: .3, r: 1 }], [['Profit from markets and quick sales', money(round2(f.revenue - f.materials - f.booth))], ['Other expenses (all but supplies and booth fees)', '-' + cash(f.other)], ...(fe ? [['Card fees (processing + app fees)', '-' + cash(f.cardFees)]] : []), [{ t: 'Profit after expenses', b: 1 }, { ...money(f.profit), b: 1 }]]);
+    table('Profit after expenses', [{ t: '', w: .7 }, { t: '', w: .3, r: 1 }], [[f.storeFees ? 'Profit from markets, stores and quick sales' : 'Profit from markets and quick sales', money(round2(f.revenue - f.materials - f.booth - (f.storeFees || 0)))], ['Other expenses (all but supplies and booth fees)', '-' + cash(f.other)], ...(fe ? [['Card fees (processing + app fees)', '-' + cash(f.cardFees)]] : []), [{ t: 'Profit after expenses', b: 1 }, { ...money(f.profit), b: 1 }]]);
     table('Sales tax', [{ t: '', w: .7 }, { t: '', w: .3, r: 1 }], [['Tax collected on sales', cash(P.tax.coll)], ['Tax paid on materials', '-' + cash(P.tax.paidM)], ['Tax paid on expenses (not supplies)', '-' + cash(P.tax.paidE)], [{ t: 'Difference (collected - paid)', b: 1 }, { t: signedCash(P.tax.diff), b: 1 }]]);
     note('Sales tax counts sales, material purchases and receipts dated in this time frame. A guide only, not tax advice; check with an accountant.');
     pages.push(ops);
