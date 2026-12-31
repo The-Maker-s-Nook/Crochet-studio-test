@@ -144,7 +144,7 @@ Use the app as you normally would for your business. If you can, try each of the
 [] Add a consignment store, drop off a few items, then mark one sold
 [] Take a card payment with Stripe Tap to Pay (Android) or Square, then refund it
 [] Snap a receipt from Home and find it in Receipts
-[] Look at each Reports tab and download the PDF
+[] Look at each Reports tab, then download a report as a PDF and as an Excel workbook and look through both
 [] Use the app with no internet (airplane mode), then turn it back on
 [] Sign in on a second device and check everything came across
 [] Make a backup (**Settings -> Backup & import -> Backup & restore**)
@@ -166,21 +166,22 @@ After a week or two of use, please answer these. Short answers are perfect.
 10. If you took card payments, how did Tap to Pay or Square go? Which would you use at a market?
 11. If you used more than one device, did your data sync the way you expected?
 12. Did anything look wrong on your screen (text cut off, buttons hard to tap)?
-13. Did anything break, freeze or lose your data?
-14. Did updates reach you easily, or did you have to go looking for them?
-15. Is there anything about how your data is stored or used that you'd want explained better?
+13. Download a report (PDF or Excel). Is everything you'd want there, for your records or your taxes? Is it easy to understand? What would you add, take out or explain better?
+14. Did anything break, freeze or lose your data?
+15. Did updates reach you easily, or did you have to go looking for them?
+16. Is there anything about how your data is stored or used that you'd want explained better?
 ### Looking ahead
-16. What's missing that would make you use this every day?
-17. Look at the plans in **Settings -> Account -> Subscription**. Does the split between Free and Pro seem fair? Is anything in Pro that you feel should be free, or the other way around?
-18. Which of these would you pay for Pro? Pick all that seem fair to you:
+17. What's missing that would make you use this every day?
+18. Look at the plans in **Settings -> Account -> Subscription**. Does the split between Free and Pro seem fair? Is anything in Pro that you feel should be free, or the other way around?
+19. Which of these would you pay for Pro? Pick all that seem fair to you:
 [ ] Free only. I wouldn't pay for it
 [ ] $8 a month
 [ ] $10 a month
 [ ] $12 a month
-19. Pro will also come as a yearly plan at a lower overall price. Would you pick monthly or yearly? What yearly price would feel fair?
-20. Pro will start with a free month. Would that make you more likely to try it?
-21. Do you pay for any other app or website to run your craft business? Which one, how much, and what does it do for you?
-22. On a scale of 1 to 10, how likely are you to recommend it to another maker? Why?
+20. Pro will also come as a yearly plan at a lower overall price. Would you pick monthly or yearly? What yearly price would feel fair?
+21. Pro will start with a free month. Would that make you more likely to try it?
+22. Do you pay for any other app or website to run your craft business? Which one, how much, and what does it do for you?
+23. On a scale of 1 to 10, how likely are you to recommend it to another maker? Why?
 
 ## Reporting problems
 The easiest way to send feedback is **Settings -> Send feedback** (in the Testing box at the top). It opens an email to us with your app version and device already filled in. Nothing is sent until you tap send.
