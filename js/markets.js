@@ -45,14 +45,21 @@ function markets() {
     if (mpTab === 'stores')
         return marketplaceHead() + storesTab();
     let bySoon = (a, b) => (marketSortDate(a) || '9999').localeCompare(marketSortDate(b) || '9999'), applied = data.markets.filter(isApplied).sort(bySoon), planning = data.markets.filter(isPlanning).sort(bySoon), past = [...done, ...gone].sort((a, b) => marketSortDate(b).localeCompare(marketSortDate(a)));
-    return `${marketplaceHead()}${open.map(card).join('') || '<div class="panel muted">No confirmed markets coming up. Tap + Market to plan one.</div>'}${mktGroup('applied', 'Applied', applied, card, true)}${mktGroup('planning', 'Planning to apply', planning, card, false)}${mktGroup('past', 'Past markets', past, card, false)}<div class="panel"><h3>Recent sales</h3>${data.sales.filter(s => !s.storeId).slice().reverse().slice(0, 15).map(s => `<div class="entry">${esc(product(s.productId)?.name || 'Deleted product')} × ${s.qty} · ${cash(lineRev(s))}<div class="muted">${new Date(s.date).toLocaleDateString()} · ${esc(data.markets.find(m => m.id === s.marketId)?.name || (s.fromMarket ? s.fromMarket + ' (deleted)' : 'Quick sale'))}</div></div>`).join('') || '<div class="muted">No sales recorded.</div>'}</div>`;
+    return `${marketplaceHead()}${mktStepRow({ confirmed: open, applied, planning, past }, card)}<div class="panel"><h3>Recent sales</h3>${data.sales.filter(s => !s.storeId).slice().reverse().slice(0, 15).map(s => `<div class="entry">${esc(product(s.productId)?.name || 'Deleted product')} × ${s.qty} · ${cash(lineRev(s))}<div class="muted">${new Date(s.date).toLocaleDateString()} · ${esc(data.markets.find(m => m.id === s.marketId)?.name || (s.fromMarket ? s.fromMarket + ' (deleted)' : 'Quick sale'))}</div></div>`).join('') || '<div class="muted">No sales recorded.</div>'}</div>`;
 }
-// A folding group on the Markets list (Applied / Planning / Past). Remembers open or closed.
-function mktGroup(key, title, list, card, openByDefault) {
-    if (!list.length)
-        return '';
-    let open = lsGet('csMktGrp_' + key, openByDefault);
-    return `<details class="mktgrp" ${open ? 'open' : ''} ontoggle="lsSet('csMktGrp_${key}', this.open)"><summary><span>${esc(title)}</span><span class="count">${list.length}</span>${ic('chevr', 16)}</summary>${list.map(card).join('')}</details>`;
+// Second row on the Markets tab: pick which step to show (Confirmed / Applied / Planning / Past). Remembers the choice.
+let mkStep = lsGet('csMkStep', 'confirmed');
+function setMkStep(k) {
+    mkStep = k;
+    lsSet('csMkStep', k);
+    render();
+}
+function mktStepRow(lists, card) {
+    const steps = [['confirmed', 'Confirmed'], ['applied', 'Applied'], ['planning', 'Planning'], ['past', 'Past']];
+    const empty = { confirmed: 'No confirmed markets coming up. Tap + Market to plan one.', applied: 'No markets waiting to hear back.', planning: "Nothing planned yet. Add markets you want to apply to, even before you know the date.", past: 'No past markets yet.' };
+    if (!lists[mkStep])
+        mkStep = 'confirmed';
+    return `<div class="stepchips" role="tablist" aria-label="Market step">${steps.map(([k, t]) => `<button role="tab" aria-selected="${mkStep === k}" class="${mkStep === k ? 'on' : ''}" onclick="setMkStep('${k}')">${t}<span class="count">${lists[k].length}</span></button>`).join('')}</div>${lists[mkStep].map(card).join('') || `<div class="panel muted">${empty[mkStep]}</div>`}`;
 }
 // Marketplace: Markets | Consignment switch at the top (mock-up, Dec 30; stores not built yet)
 let mpTab = (() => { try { return localStorage.getItem('csMpTab') || 'markets'; } catch { return 'markets'; } })();

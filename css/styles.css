@@ -577,3 +577,11 @@ nav button.wide{flex:1.4}
 .mktgrp>summary::-webkit-details-marker{display:none}
 .mktgrp>summary .count{font-family:inherit;font-size:13px;font-weight:800;background:var(--lav-soft);color:var(--ink2);border-radius:999px;padding:2px 9px}
 .mktgrp>summary svg{margin-left:auto;transition:transform .2s;color:var(--ink2)}.mktgrp[open]>summary svg{transform:rotate(90deg)}
+
+/* Markets tab: step chips under the Markets | Consignment switch */
+.stepchips{display:flex;gap:6px;overflow-x:auto;margin:-4px 0 14px;padding:2px 1px 4px;scrollbar-width:none}.stepchips::-webkit-scrollbar{display:none}
+.stepchips button{flex:0 0 auto;display:flex;align-items:center;gap:6px;background:var(--card);color:var(--ink2);border:1.5px solid var(--lav-line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:800;min-height:0;box-shadow:none}
+.stepchips button .count{font-size:11px;background:var(--lav-soft);color:var(--ink2);border-radius:999px;padding:1px 7px}
+.stepchips button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}.stepchips button.on .count{background:rgba(255,255,255,.2);color:var(--card)}
+.stepchips{overflow:visible}.stepchips button{flex:1 1 0;justify-content:center;padding:6px 4px;gap:5px;font-size:12.5px;min-width:0}
+@media(max-width:380px){.stepchips{gap:4px}.stepchips button{font-size:11.5px;gap:3px;padding:6px 2px}.stepchips button .count{padding:1px 5px;font-size:10px}}
