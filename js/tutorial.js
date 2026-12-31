@@ -222,7 +222,7 @@ const LESSONS = [
         { el: () => tpanel('My list'), title: 'Your own notes', body: 'Type anything else you want to remember and tap Add. Tick items off when they’re done.', pro: true }
     ] },
     { id: 'reports', page: 'reports', icon: 'reports', tic: 'aqua', title: 'Reports', sub: 'What each report shows', steps: [
-        { run: tutReports('overview'), el: () => tbtn('Overview')?.parentElement, title: 'Four reports', body: 'Overview is your totals. Markets, Stock, and Expenses and tax go into the details.', limit: 'Free plan: Overview. Pro: all four reports.' },
+        { run: tutReports('overview'), el: () => tbtn('Overview')?.parentElement, title: 'Five reports', body: 'Overview is your totals. Markets, Stores, Stock and Expenses go into the details.', limit: 'Free plan: Overview. Pro: all four reports.' },
         { el: () => tlabeled('Time frame'), title: 'Pick a time frame', body: 'Look at all time, the last few months, or one year at a time to compare year to year.', limit: 'Free plan: one year at a time and all time.' },
         { el: () => tq('.herocard'), title: 'Profit', body: 'What you actually kept: sales, minus material costs, booth fees, other expenses and card fees.' },
         { el: () => tiles(0, 2), title: 'Sales revenue and items sold', body: 'Revenue is everything customers paid you, before any costs come off.' },

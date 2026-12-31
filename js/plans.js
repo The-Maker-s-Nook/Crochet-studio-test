@@ -20,7 +20,7 @@ const PLAN_PRO = [
     'Reminders: things to make, buy and remember',
     'Pattern library: PDFs, photos and links',
     'Receipts and expenses, including market costs',
-    'All reports: Markets, Stock, and Expenses and tax, with more time frames',
+    'All reports: Markets, Stores, Stock and Expenses, with more time frames',
     'No app fee on Tap to Pay'
 ];
 function planList(items, pro) {

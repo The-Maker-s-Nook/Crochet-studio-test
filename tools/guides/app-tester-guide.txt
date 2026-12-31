@@ -127,7 +127,7 @@ Settings has a **Testing** box at the top with **Send feedback** and this **Test
 
 ## Receipts, reports, stock and reminders
 - **Receipts:** tap **Snap receipt** on Home, or **+ Add expense or receipt** on a market.
-- **Reports** has four tabs: Overview, Markets, Stock, and Expenses & tax. **Download** gives a PDF or an Excel workbook.
+- **Reports** has five tabs: Overview, Markets, Stores, Stock and Expenses. **Download** gives a PDF or an Excel workbook.
 - **Material stock:** **Settings -> Finances -> Pricing defaults** has Pricing only, Pricing and manual stock, or Pricing and automatic stock.
 - **Tax:** **Settings -> Finances -> Tax**. Tap the **?** beside each option for a plain explanation.
 - **Reminders:** tap the bell on a product (make more) or a material (buy more), or add your own under **My list**.
