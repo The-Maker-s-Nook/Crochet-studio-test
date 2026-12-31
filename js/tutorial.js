@@ -72,6 +72,15 @@ function tutReports(tab) {
     };
 }
 // The market page, with the Add inventory picker open or closed
+// Marketplace on the Markets side, showing one step
+const tutMarkets = step => () => { mpTab = 'markets'; mkStep = step; if (screen !== 'markets') view('markets'); else render(); };
+// Marketplace on the Consignment side, and the first store's page
+const tutStores = () => { mpTab = 'stores'; if (screen !== 'markets') view('markets'); else render(); };
+function tutStore() {
+    let sid = (data.stores || [])[0]?.id;
+    if (sid && (screen !== 'storeDetail' || storeSelected !== sid))
+        openStore(sid);
+}
 function tutMarket(addOpen) {
     return () => {
         let mid = tutMarketId();
@@ -170,8 +179,12 @@ const LESSONS = [
         { el: () => tq('#app .panel.muted') || tq('#app .patcard'), title: 'Open a pattern', body: 'Tap a pattern to read it. Zoom in as much as you need, and it opens to the page you left off on. Link a pattern to a product when you make the product.', pro: true }
     ] },
     { id: 'markets', page: 'markets', icon: 'markets', tic: 'gold', title: 'Markets', sub: 'Plan, pack and sell at a market', done: tutClearSale, steps: [
-        { run: tutView('markets'), el: () => tbtn('+ Market'), title: 'Add a market', body: 'Create each craft fair or event with its date, place and booth fee.', limit: 'Free plan: 1 market at a time. Pro: unlimited markets.' },
-        { el: () => tbtn('Open market')?.closest('.panel'), title: 'Your upcoming markets', body: 'Each market shows its date and to-dos. Open market takes you to packing and selling.' },
+        { run: tutMarkets('confirmed'), el: () => tq('.mpseg'), title: 'Your Marketplace', body: 'Markets are on the left. Consignment, for shops that sell your work, is on the right.' },
+        { el: () => tbtn('+ Market'), title: 'Add a market', body: 'Create each craft fair or event with its date, place and booth fee.', limit: 'Free plan: 1 market at a time. Pro: unlimited markets.' },
+        { run: tutForm('marketForm', newMarket), el: () => tlabeled('Status'), title: 'Where it’s at', body: 'Planning is for markets you want to apply to, even before you know the date. Applied means you’re waiting to hear back. Confirmed means you’re in.' },
+        { run: tutMarkets('confirmed'), el: () => tq('.stepchips'), title: 'Every step', body: 'Tap Planning, Applied, Confirmed or Past to see the markets at that step. Past holds completed, cancelled and not-accepted markets.' },
+        { el: () => tbtn('Open market')?.closest('.panel') || tq('#app .panel.muted'), title: 'Your confirmed markets', body: 'Each market shows its date and to-dos. Open market takes you to packing and selling.' },
+        { el: () => tbtn('I applied') || tbtn('I got in') || tq('.stepchips'), title: 'Moving it along', body: 'On a Planning market tap I applied, and on an Applied one tap I got in. Tapped by mistake? Tap Undo, or change the Status on the market’s Details page.' },
         { run: tutMarket(false), el: () => tbtn('Details'), title: 'Market details', body: 'Tap Details to change the dates, times, location or booth fee.' },
         { el: () => tfield('targetEdit'), title: 'Set a packing goal', body: 'Enter how much stock value you want to bring. A bar shows how close you are.' },
         { el: () => tbtn('+ Add inventory'), title: 'Pack inventory', body: 'Tap + Add inventory to choose what’s going to this market.' },
@@ -185,6 +198,15 @@ const LESSONS = [
         { run: () => { if (screen !== 'settingsPayments') { tutClearSale(); go('settingsPayments'); } }, el: () => tpanel('Take card payments with') || tpanel('Square') || tq('#app h2'), title: 'Choose your card reader', body: 'Pick Stripe or Square once in Settings › Finances › Payments. You can change it any time.' },
         { run: tutMarket(false), el: () => tq('.panel.costs'), title: 'Costs and receipts', body: 'Add extra costs for this market, like gas or a receipt photo, so its profit is accurate.', pro: true },
         { el: () => tbtn('Mark market as completed')?.closest('.panel'), title: 'When it’s over', body: 'Mark the market completed. Unsold items go back to your stock and the sales show up in Reports.' }
+    ] },
+    // Draft (Dec 30): update as testers tell us how their stores work
+    { id: 'consignment', page: 'consignment', icon: 'markets', tic: 'aqua', title: 'Consignment', sub: 'Track what’s at each store and what sells', steps: [
+        { run: tutStores, el: () => tq('.mpseg'), title: 'Consignment stores', body: 'Tap Consignment to see the shops that sell your work for you.' },
+        { el: () => tbtn('+ Store'), title: 'Add a store', body: 'Add the store’s name and location, and how it’s paid: a commission, a monthly shelf fee, or both. You can change these any time.' },
+        { el: () => tbtn('Open store')?.closest('.panel') || tq('#app .panel.muted'), title: 'Each store at a glance', body: 'See how many items are at the store, what they’re worth and how much has sold.' },
+        { run: tutStore, el: () => tbtn('+ Add inventory'), title: 'Drop off stock', body: 'Tap + Add inventory, set the date you dropped it off, and pick how many of each. Items at a store can’t be packed for a market until you take them back.' },
+        { el: () => theading('At the store')?.closest('.panel'), title: 'What’s at the store', body: 'Everything you dropped off, with the date it went in and how many days it’s been there, so you can spot what isn’t selling.' },
+        { el: () => tbtn('Sold 1') || theading('At the store'), title: 'When something sells', body: 'Tap Sold 1 when the store tells you something sold. Take back brings items home and makes them free for markets again.' }
     ] },
     { id: 'todo', page: 'marketTodo', icon: 'todo', tic: 'lav', title: 'To-do list', sub: 'Get ready for each market', steps: [
         { run: () => { let mid = tutMarketId(); if (mid && screen !== 'marketTodo') openTodo(mid); }, el: () => tq('#app .bar') || tq('#app h2'), title: 'A list for each market', body: 'Every market has its own to-do list. The bar shows how ready you are.' },
@@ -329,7 +351,9 @@ let tut = null; // { lesson, i, from, back, queue }
 let tutDrawn = null, tutAnim = null;
 const TUT_GLIDE = 480, TUT_CLOSE = 220, TUT_OPEN = 320;
 function lessonFor(scr) {
-    const alias = { marketDetail: 'markets', marketInfo: 'markets', marketForm: 'markets', saleReview: 'markets', productForm: 'products', productDetail: 'products', materialForm: 'materials', expenseForm: 'receipts', receiptDetail: 'receipts' };
+    if (scr === 'markets' && mpTab === 'stores')
+        return LESSONS.find(l => l.id === 'consignment');
+    const alias = { storeDetail: 'consignment', storeForm: 'consignment', marketDetail: 'markets', marketInfo: 'markets', marketForm: 'markets', saleReview: 'markets', productForm: 'products', productDetail: 'products', materialForm: 'materials', expenseForm: 'receipts', receiptDetail: 'receipts' };
     return LESSONS.find(l => l.page === scr) || LESSONS.find(l => l.id === alias[scr]) || null;
 }
 // ? button in the header: replay this page's lesson, or open the list if this page has none

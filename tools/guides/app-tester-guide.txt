@@ -68,14 +68,25 @@ Someone opening the app for the first time is asked a few quick questions. Every
 - **Select:** tick several products (or Select all) to change their **Tag**, **Stock** or **Price** together, or **Delete** them. Every change can be undone.
 - **Profit:** the product form shows your profit per item and what you earn per hour. Sort by **Profit** to see your best sellers for your time.
 
-## Markets
-- **Applied or confirmed:** when you add a market, choose **Applied** (waiting to hear back, with an optional "hear back by" date) or **Confirmed**. An Applied market's booth cost isn't counted in Reports, and anything you pack for it stays available for other markets until you tap **I got in**.
-- **Didn't get in?** Tap **Didn't get in** and add a note if you like. It moves to **Cancelled & not accepted**, so you keep a record of where you applied.
+## Marketplace: markets
+- **Marketplace tab:** the bottom tab is now **Marketplace**, with **Markets** and **Consignment** at the top.
+- **Steps:** markets are sorted into **Planning**, **Applied**, **Confirmed** and **Past**. Tap a step to see just those markets.
+- **Planning:** for markets you want to apply to, even before applications open. The date is optional; add a rough one like "2nd or 3rd Saturday in June". Tap **I applied** when you do.
+- **Applied:** waiting to hear back, with an optional "hear back by" date. Its booth cost isn't counted in Reports, and anything you pack stays available for other markets until you tap **I got in**.
+- **Tapped by mistake?** Tap **Undo** on the bar at the bottom, tap **Move back to Planning**, or change the **Status** on the market's **Details** page.
+- **Didn't get in?** Tap **Didn't get in** and add a note if you like. It moves to **Past**, so you keep a record of where you applied.
 - **Market cancelled:** at the bottom of the market (or on its **Details** page), tap **Market cancelled**. Packed items go back to your stock, and you choose whether you got the booth fee back. If you didn't, it stays in Reports as an expense.
-- **Moved to a new date?** Change the date in **Details**. The card shows "Moved from" the old date.
+- **Moved to a new date?** Change the date in **Details**. The card shows "Moved from" the old date. **+ Add another day** starts on the day after the last one.
 - **Packing:** tap **+ Add inventory**, use **+** or **All** beside each product, then **Add all selected**. An optional **Packing goal** shows how close you are.
 - **Selling:** tap **Start a sale**, tap + on what sold, then **Review sale** and pick how they paid.
 - **Finished?** Tap **Mark market as completed** to add its sales, booth cost and expenses to Reports.
+- **Recent sales** shows on Confirmed and Past, for those markets only.
+
+## Marketplace: consignment (new, still being built)
+- **Add a store:** tap **Consignment**, then **+ Store**. Add its name, location and how it's paid: a **commission**, a **monthly shelf fee**, or **both**.
+- **Drop off stock:** open the store, tap **+ Add inventory**, set the date you dropped it off and pick how many of each. Items at a store can't be packed for a market until you take them back.
+- **At the store:** each item shows when it went in and how many days it's been there.
+- **Sold or taken back:** tap **Sold 1** when the store tells you something sold, or **Take back** when you bring items home.
 
 ## Taking card payments
 You can take cards with **Stripe Tap to Pay** (Android) or **Square** (Android and iPhone). The money goes to your own account.
@@ -124,9 +135,10 @@ Use the app as you normally would for your business. If you can, try each of the
 [] Add a few materials with prices, then a product with its materials and time, and check the suggested price and profit
 [] Add a product photo with the camera
 [] Try the list view, filter chips and Select on the Products page
-[] Add a market as **Applied**, then tap **I got in**
+[] Add a market as **Planning** with a rough date, tap **I applied**, then **I got in** (try **Undo** too)
 [] Pack for a market, record a few sales, then mark it completed
-[] Mark a test market as **Market cancelled** and look at the Cancelled & not accepted list
+[] Mark a test market as **Market cancelled** and find it under **Past**
+[] Add a consignment store, drop off a few items, then mark one sold
 [] Take a card payment with Stripe Tap to Pay (Android) or Square, then refund it
 [] Snap a receipt from Home and find it in Receipts
 [] Look at each Reports tab and download the PDF
