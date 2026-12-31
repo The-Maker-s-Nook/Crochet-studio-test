@@ -590,3 +590,7 @@ nav button.wide{flex:1.4}
 
 /* Product notes (pattern changes and tips) */
 .notespanel{background:var(--gold-soft);border-color:var(--tg-bg)}.notespanel h3{display:flex;align-items:center;gap:6px;color:var(--gold-ink)}.pnotes{white-space:pre-wrap;margin-top:10px;line-height:1.5}
+
+/* Store page: what's at the store */
+.lotrow{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--lav-line)}.lotrow:first-of-type{border-top:0}
+.lotbtns{display:flex;flex-direction:column;gap:6px}.lotage{font-size:12.5px;color:var(--ink2);margin-top:3px;display:flex;align-items:center;gap:4px}.lotage.old{color:var(--gold-ink);font-weight:800}
