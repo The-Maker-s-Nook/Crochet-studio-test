@@ -560,3 +560,8 @@ button.signout-btn{background:var(--pink-soft-ink);color:#fff;margin-top:6px}.im
 /* Long tab names (Marketplace) get a little more room so the highlight fits around them */
 nav button{white-space:nowrap}
 nav button.wide{flex:1.4}
+
+/* Home: Patterns tile shows an arrow so it reads as a link */
+.linktile{cursor:pointer;position:relative}
+.linktile .tilego{position:absolute;top:12px;right:12px;color:var(--ink2)}
+.linktile:active{transform:scale(.98)}
