@@ -10,7 +10,7 @@ Object.assign(ICONS, {
     undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
     more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>'
 });
-let inkTool = '', inkUndo = [], inkStroke = null, inkOpenNote = '', inkErasing = false, inkChanged = false;
+let inkMadeAt = 0, inkTool = '', inkUndo = [], inkStroke = null, inkOpenNote = '', inkErasing = false, inkChanged = false;
 function inkColour() {
     let c = lsGet('csInkColour', INK_COLOURS[0][0]);
     return INK_COLOURS.some(x => x[0] === c) ? c : INK_COLOURS[0][0];
@@ -128,7 +128,8 @@ function inkNoteBox(n, w, h, k) {
     return `<div class="inkbox" style="left:${left}px;top:${top}px;width:${bw}px;border-color:${n.c === '#ffffff' ? '#b9add3' : n.c}" onpointerdown="event.stopPropagation()"><b style="color:${n.c === '#ffffff' ? 'var(--ink)' : n.c}">Note ${k}</b><label for="inkText" class="sr">Note</label><textarea id="inkText" maxlength="500" placeholder="Tap here to type your note" oninput="inkNoteText('${n.id}', this.value)">${esc(n.t || '')}</textarea><div class="row"><button type="button" class="small alt" onclick="deleteInkNote('${n.id}')">Delete</button><button type="button" class="small" onclick="closeInkNote()">Minimize</button></div></div>`;
 }
 function openInkNote(nid) {
-    if (inkTool === 'eraser' || inkTool === 'pencil')
+    // The tap that places a new note also lands on its circle: don't let it close the note straight away
+    if (inkTool === 'eraser' || inkTool === 'pencil' || Date.now() - inkMadeAt < 600)
         return;
     inkOpenNote = inkOpenNote === nid ? '' : nid;
     drawInk();
@@ -190,6 +191,7 @@ function inkDown(e) {
         d.n.push(n);
         setInkData(pid, d);
         inkOpenNote = n.id;
+        inkMadeAt = Date.now();
         inkTool = '';
         drawInkBar();
         save();
