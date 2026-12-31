@@ -45,7 +45,6 @@ function setInkTool(t) {
     if (inkTool && patArm)
         armPatternMark();
     drawInkBar();
-    patVtip(inkTool === 'pencil' ? 'Draw on the pattern. Tap Pencil again to scroll.' : inkTool === 'eraser' ? 'Rub over a mark to erase it. Tap Eraser again to scroll.' : inkTool === 'note' ? 'Tap the spot on the pattern where you want the note.' : '', inkTool ? 3500 : 0);
 }
 function toggleInkColours(force) {
     let p = $('inkColours'), btn = document.querySelector('.inkdot');
@@ -79,7 +78,7 @@ function inkSnap() {
 function inkUndoLast() {
     let pid = inkPid(), i = inkUndo.map(x => x.pid).lastIndexOf(pid);
     if (i < 0)
-        return patVtip('Nothing to undo.', 1800);
+        return;
     let step = inkUndo.splice(i, 1)[0];
     setInkData(pid, JSON.parse(step.d));
     inkOpenNote = '';
@@ -126,15 +125,13 @@ function drawInk() {
 }
 function inkNoteBox(n, w, h, k) {
     let bw = Math.min(250, w - 16), left = Math.max(8, Math.min(w - bw - 8, n.x * w - bw / 2)), below = n.y * h + 20, top = below + 170 > h ? Math.max(8, n.y * h - 190) : below;
-    return `<div class="inkbox" style="left:${left}px;top:${top}px;width:${bw}px;border-color:${n.c === '#ffffff' ? '#b9add3' : n.c}" onpointerdown="event.stopPropagation()"><b style="color:${n.c === '#ffffff' ? 'var(--ink)' : n.c}">Note ${k}</b><label for="inkText" class="sr">Note</label><textarea id="inkText" maxlength="500" placeholder="Type your note" oninput="inkNoteText('${n.id}', this.value)">${esc(n.t || '')}</textarea><div class="row"><button type="button" class="small alt" onclick="deleteInkNote('${n.id}')">Delete</button><button type="button" class="small" onclick="closeInkNote()">Minimize</button></div></div>`;
+    return `<div class="inkbox" style="left:${left}px;top:${top}px;width:${bw}px;border-color:${n.c === '#ffffff' ? '#b9add3' : n.c}" onpointerdown="event.stopPropagation()"><b style="color:${n.c === '#ffffff' ? 'var(--ink)' : n.c}">Note ${k}</b><label for="inkText" class="sr">Note</label><textarea id="inkText" maxlength="500" placeholder="Tap here to type your note" oninput="inkNoteText('${n.id}', this.value)">${esc(n.t || '')}</textarea><div class="row"><button type="button" class="small alt" onclick="deleteInkNote('${n.id}')">Delete</button><button type="button" class="small" onclick="closeInkNote()">Minimize</button></div></div>`;
 }
 function openInkNote(nid) {
     if (inkTool === 'eraser' || inkTool === 'pencil')
         return;
     inkOpenNote = inkOpenNote === nid ? '' : nid;
     drawInk();
-    if (inkOpenNote)
-        setTimeout(() => $('inkText')?.focus(), 30);
 }
 function inkNoteText(nid, t) {
     let n = inkData().n.find(x => x.id === nid);
@@ -167,7 +164,6 @@ function deleteInkNote(nid) {
     inkOpenNote = '';
     save();
     drawInk();
-    patVtip('Note deleted. Tap Undo to bring it back.', 2500);
 }
 // ---- Touch: draw, erase, place notes ----
 function inkPointOn(e) {
@@ -196,10 +192,8 @@ function inkDown(e) {
         inkOpenNote = n.id;
         inkTool = '';
         drawInkBar();
-        patVtip('', 0);
         save();
         drawInk();
-        setTimeout(() => $('inkText')?.focus(), 30);
         e.preventDefault();
         return;
     }
