@@ -33,6 +33,8 @@ function looseExpensesBetween(a, b) {
     });
 }
 function expenseMarketName(e) {
+    if (e.storeId)
+        return (data.stores || []).find(x => x.id === e.storeId)?.name || 'Store (deleted)';
     return data.markets.find(m => m.id === e.marketId)?.name || e.fromMarket || '';
 }
 function expenseRow(e, showMarket) {

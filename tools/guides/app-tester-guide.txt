@@ -142,6 +142,7 @@ Use the app as you normally would for your business. If you can, try each of the
 [] Pack for a market, record a few sales, then mark it completed
 [] Mark a test market as **Market cancelled** and find it under **Past**
 [] Add a consignment store, drop off a few items, then mark one sold
+[] Add a shipping cost to a store (store page › Costs) and see it in Reports › Stores
 [] Take a card payment with Stripe Tap to Pay (Android) or Square, then refund it
 [] Snap a receipt from Home and find it in Receipts
 [] Look at each Reports tab, then download a report as a PDF and as an Excel workbook and look through both
