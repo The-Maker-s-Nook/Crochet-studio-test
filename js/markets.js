@@ -11,6 +11,8 @@ const isPending = m => isApplied(m) || isPlanning(m);
 const isGone = m => m?.status === 'cancelled' || m?.status === 'declined';
 // Left out of Reports entirely: not accepted, or cancelled with the booth fee refunded
 const skipInReports = m => m?.status === 'declined' || (m?.status === 'cancelled' && m.feeRefunded);
+// Today's date where the phone is (toISOString would give tomorrow's date in the evening in North America)
+const localToday = () => { let d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const shortDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
 function packedFor(pid) {
     // Items packed for an Applied market stay available to other markets until it's confirmed
@@ -345,7 +347,7 @@ function saveMarket() {
     }
     if (pick === 'applied') {
         m.status = 'applied';
-        m.appliedAt = new Date().toISOString().slice(0, 10);
+        m.appliedAt = localToday();
         if ($('hearBy')?.value)
             m.hearBy = $('hearBy').value;
     }
@@ -393,7 +395,7 @@ function marketInfo() {
     if (!m)
         return '<p>Market not found.</p>';
     let days = m.days?.length ? m.days : [{ date: m.date || '', start: '', end: '' }];
-    return `${backBtn()}<div class="panel"><h2>Market details</h2><label>Market name</label><input id="infoName" value="${esc(m.name)}">${addressField('infoLocation', m.location || '')}<div class="actions"><button class="alt small" onclick="marketDirections()">${ic('pin', 14)} Directions (choose maps app)</button></div><label>Market cost ($)</label><input id="infoCost" type="number" min="0" step="0.01" value="${num(m.cost)}"><h3 style="margin-top:20px">Market dates & times</h3><div id="marketDays">${days.map(d => marketDayRow(d)).join('')}</div><button class="alt small" onclick="addMarketDay()">+ Add another day</button><div class="actions"><button onclick="saveMarketInfo()">Save details</button></div></div>${statusTools() && !m.completed ? `<div class="panel"><h3>${isApplied(m) ? "Didn't get in?" : 'Cancelled or not happening?'}</h3><p class="muted" style="margin-top:0">If it moved, change the dates above. ${isApplied(m) ? "If you didn't get in, mark it as not accepted to keep a record of applying." : 'If it was cancelled, mark it as cancelled to keep a record (and the booth fee, if you lost it).'} Packed items go back to your stock. Delete it only if you don't want it in your records at all.</p><div class="actions">${isApplied(m) ? `<button class="alt" onclick="declineMarket('${m.id}')">Didn't get in</button>` : `<button class="alt" onclick="cancelMarket('${m.id}')">Market cancelled</button>`}<button class="danger" onclick="deleteMarket()">Delete market</button></div></div>` : `<div class="panel"><h3>Cancelled or not happening?</h3><p class="muted" style="margin-top:0">If it moved, change the dates above. If it's not happening, delete it. Packed items go back to your stock, and any sales stay in Reports.</p><div class="actions"><button class="danger" onclick="deleteMarket()">Delete market</button></div></div>`}`;
+    return `${backBtn()}<div class="panel"><h2>Market details</h2><label>Market name</label><input id="infoName" value="${esc(m.name)}">${statusTools() && !m.completed ? marketStatusEditor(m) : ''}${addressField('infoLocation', m.location || '')}<div class="actions"><button class="alt small" onclick="marketDirections()">${ic('pin', 14)} Directions (choose maps app)</button></div><label>Market cost ($)</label><input id="infoCost" type="number" min="0" step="0.01" value="${num(m.cost)}"><h3 style="margin-top:20px">Market dates & times</h3><div id="marketDays">${days.map(d => marketDayRow(d)).join('')}</div><button class="alt small" onclick="addMarketDay()">+ Add another day</button><div class="actions"><button onclick="saveMarketInfo()">Save details</button></div></div>${statusTools() && !m.completed ? `<div class="panel"><h3>${isApplied(m) ? "Didn't get in?" : 'Cancelled or not happening?'}</h3><p class="muted" style="margin-top:0">If it moved, change the dates above. ${isApplied(m) ? "If you didn't get in, mark it as not accepted to keep a record of applying." : 'If it was cancelled, mark it as cancelled to keep a record (and the booth fee, if you lost it).'} Packed items go back to your stock. Delete it only if you don't want it in your records at all.</p><div class="actions">${isApplied(m) ? `<button class="alt" onclick="declineMarket('${m.id}')">Didn't get in</button>` : `<button class="alt" onclick="cancelMarket('${m.id}')">Market cancelled</button>`}<button class="danger" onclick="deleteMarket()">Delete market</button></div></div>` : `<div class="panel"><h3>Cancelled or not happening?</h3><p class="muted" style="margin-top:0">If it moved, change the dates above. If it's not happening, delete it. Packed items go back to your stock, and any sales stay in Reports.</p><div class="actions"><button class="danger" onclick="deleteMarket()">Delete market</button></div></div>`}`;
 }
 function marketDayRow(d = {}) {
     return `<div class="entry market-day"><label>Date</label><input type="date" class="dayDate" value="${esc(d.date || '')}"><div class="two"><div><label>Start time</label><input type="time" class="dayStart" value="${esc(d.start || '')}"></div><div><label>End time</label><input type="time" class="dayEnd" value="${esc(d.end || '')}"></div></div><button class="danger small" onclick="this.closest('.market-day').remove()">Remove day</button></div>`;
@@ -624,21 +626,48 @@ function pickMarketStatus(b) {
 }
 function appliedPanel(m) {
     let bits = [m.appliedAt ? `Applied ${shortDate(m.appliedAt)}` : '', m.hearBy ? `hear back by ${shortDate(m.hearBy)}` : ''].filter(Boolean).join(' · ');
-    return `<div class="panel pendpanel" style="margin-top:12px"><h3 style="margin:0 0 4px">Waiting to hear back</h3><div class="pendtxt">${esc(bits ? bits + '. ' : '')}The booth cost isn't counted in Reports, and anything you pack stays available for other markets, until you're confirmed.</div><div class="actions"><button class="aqua" onclick="confirmMarket('${m.id}')">${ic('check', 18)} I got in</button><button class="danger" onclick="declineMarket('${m.id}')">Didn't get in</button></div></div>`;
+    return `<div class="panel pendpanel" style="margin-top:12px"><h3 style="margin:0 0 4px">Waiting to hear back</h3><div class="pendtxt">${esc(bits ? bits + '. ' : '')}The booth cost isn't counted in Reports, and anything you pack stays available for other markets, until you're confirmed.</div><div class="actions"><button class="aqua" onclick="confirmMarket('${m.id}')">${ic('check', 18)} I got in</button><button class="danger" onclick="declineMarket('${m.id}')">Didn't get in</button></div><button class="linkbtn" style="margin-top:8px" onclick="setMarketStep('${m.id}','planning')">Haven't applied yet? Move back to Planning</button></div>`;
 }
 function planningPanel(m) {
     return `<div class="panel planpanel" style="margin-top:12px"><h3 style="margin:0 0 4px">Planning to apply</h3><div class="plantxt">${m.whenNote ? esc('Usually ' + m.whenNote + '. ') : ''}Not counted in Reports, and nothing you pack holds stock yet.</div><div class="actions"><button onclick="appliedToMarket('${m.id}')">${ic('check', 18)} I applied</button></div></div>`;
+}
+// Market details: change the step either way (fixes a wrong tap). Saves straight away.
+function marketStatusEditor(m) {
+    let cur = isPlanning(m) ? 'planning' : isApplied(m) ? 'applied' : 'confirmed';
+    const opt = (k, t, sub) => `<button type="button" class="segopt ${cur === k ? 'on' : ''}" role="radio" aria-checked="${cur === k}" onclick="setMarketStep('${m.id}','${k}')"><b>${t}</b><span class="muted">${sub}</span></button>`;
+    return `<label id="stepLbl">Status</label><div class="statseg" role="radiogroup" aria-labelledby="stepLbl">${opt('planning', 'Planning', 'Not applied yet')}${opt('applied', 'Applied', 'Waiting to hear')}${opt('confirmed', 'Confirmed', "I'm in")}</div>`;
+}
+function setMarketStep(mid, k) {
+    let m = data.markets.find(x => x.id === mid);
+    if (!m || m.completed)
+        return;
+    let cur = isPlanning(m) ? 'planning' : isApplied(m) ? 'applied' : 'confirmed';
+    if (cur === k)
+        return;
+    if (k === 'confirmed')
+        return confirmMarket(mid);
+    let snap = undoSnapshot();
+    if (k === 'planning')
+        m.status = 'planning';
+    else {
+        m.status = 'applied';
+        m.appliedAt ||= localToday();
+    }
+    save();
+    render();
+    offerUndo(snap, `${m.name} moved to ${k === 'planning' ? 'Planning' : 'Applied'}.`);
 }
 function appliedToMarket(mid) {
     let m = data.markets.find(x => x.id === mid);
     if (!m)
         return;
+    let snap = undoSnapshot();
     m.status = 'applied';
-    m.appliedAt = new Date().toISOString().slice(0, 10);
+    m.appliedAt ||= localToday();
     save();
     render();
     scrollTo(0, 0);
-    toast(`${m.name} moved to Applied.`);
+    offerUndo(snap, `${m.name} moved to Applied.`);
 }
 function gonePanel(m) {
     return `<div class="panel gonecard"><div class="row"><h3 style="margin:0">${m.status === 'cancelled' ? 'Market cancelled' : 'Not accepted'}</h3><button class="alt small" onclick="reopenMarket('${m.id}')">Reopen</button></div>${marketStatusLines(m)}<p class="muted" style="margin-bottom:0">${skipInReports(m) ? 'Left out of Reports.' : 'Only its booth cost is in Reports.'} Anything packed for it went back to your available stock.</p></div>`;
@@ -730,6 +759,7 @@ function confirmMarket(mid) {
     let m = data.markets.find(x => x.id === mid);
     if (!m)
         return;
+    let snap = undoSnapshot();
     // Its packed items now hold stock: trim any that other markets have taken in the meantime
     let cut = 0;
     for (let [pid, q] of Object.entries(m.items || {})) {
@@ -744,8 +774,8 @@ function confirmMarket(mid) {
     }
     delete m.status;
     delete m.hearBy;
-    m.confirmedAt = new Date().toISOString().slice(0, 10);
+    m.confirmedAt = localToday();
     save();
     render();
-    toast(cut ? `You're in! ${cut} packed item${cut > 1 ? 's were' : ' was'} taken off because other markets are using that stock.` : `You're in! ${m.name} is now confirmed.`);
+    offerUndo(snap, cut ? `You're in! ${cut} packed item${cut > 1 ? 's were' : ' was'} taken off (other markets use that stock).` : `You're in! ${m.name} is now confirmed.`);
 }
