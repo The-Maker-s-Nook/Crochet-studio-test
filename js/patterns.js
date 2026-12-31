@@ -1,15 +1,57 @@
 // Pattern library and the built-in PDF/image viewer, "You stopped here" marker, pattern limit
 // Part of The Makers Nook app. Files load in the order listed in index.html.
 
+const PAT_SORTS = [['new', 'Newest first'], ['old', 'Oldest first'], ['name', 'Name (A–Z)'], ['nameZ', 'Name (Z–A)'], ['designer', 'Designer (A–Z)']];
+let patternSort = lsGet('csPatSort', 'new'), patternDesignerFilter = lsGet('csPatDesigner', '');
+function patternDesigner(pid) {
+    return String(data.patternDesignerOf?.[pid] || '');
+}
+function patternDesigners() {
+    let n = {};
+    for (let p of pdfCache) {
+        let d = patternDesigner(p.id);
+        if (d)
+            n[d] = (n[d] || 0) + 1;
+    }
+    return Object.keys(n).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })).map(d => ({ name: d, count: n[d] }));
+}
+function sortPatterns(list) {
+    const nm = (a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true, sensitivity: 'base' });
+    const by = { old: (a, b) => String(a.date).localeCompare(String(b.date)), name: nm, nameZ: (a, b) => nm(b, a), designer: (a, b) => (patternDesigner(a.id) ? 0 : 1) - (patternDesigner(b.id) ? 0 : 1) || patternDesigner(a.id).localeCompare(patternDesigner(b.id), undefined, { sensitivity: 'base' }) || nm(a, b) };
+    return list.slice().sort(by[patternSort] || ((a, b) => String(b.date).localeCompare(String(a.date))));
+}
+function setPatternSort(v) {
+    patternSort = v;
+    lsSet('csPatSort', v);
+    render();
+}
+function setPatternDesignerFilter(v) {
+    patternDesignerFilter = v;
+    lsSet('csPatDesigner', v);
+    render();
+}
+function patternRow(p) {
+    let d = patternDesigner(p.id), when = new Date(p.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: new Date(p.date).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+    return `<div class="panel patrow"><button type="button" class="patopen" onclick="openPattern('${p.id}')" aria-label="Open ${esc(p.name)}">${thumb(p.thumb || '', '')}<span class="grow"><span class="pattitle">${esc(p.name)}</span><span class="patmeta">${d ? `by ${esc(d)} · ` : ''}${when}${data.patternInk?.[p.id]?.n?.length ? ` · ${data.patternInk[p.id].n.length} note${data.patternInk[p.id].n.length === 1 ? '' : 's'}` : ''}</span>${patternTagChips(p.id)}</span></button><button type="button" class="alt patmore" onclick="patternMenu('${p.id}')" aria-label="More for ${esc(p.name)}">${ic('more', 22)}</button></div>`;
+}
+function patternMenu(pid) {
+    let p = pdfCache.find(x => x.id === pid);
+    if (!p)
+        return;
+    let d = patternDesigner(pid), tags = patternTagIds(pid).map(patternTag).sort(byName).map(t => t.name).join(', ');
+    const row = (fn, icon, label, extra = '', cls = '') => `<button type="button" class="rowbtn patmenu ${cls}" onclick="closeModal();${fn}"><span class="row"><b>${ic(icon, 20)} ${label}</b>${extra ? `<span class="muted">${esc(extra)}</span>` : ''}</span></button>`;
+    openModal(`<div class="row"><h2 style="margin:0">${esc(p.name)}</h2>${closeX()}</div>${d ? `<p class="muted" style="margin:2px 0 10px;font-weight:700">by ${esc(d)}</p>` : '<div style="height:10px"></div>'}${row(`openPattern('${pid}')`, 'book', 'Open pattern')}${row(`renamePattern('${pid}')`, 'pencil', 'Name and designer')}${row(`patternTagsModal('${pid}')`, 'tag', 'Tags', tags)}${row(`pickPatternPhoto('${pid}')`, 'camera', 'Change cover photo')}${row(`removePdf('${pid}')`, 'trash', 'Delete pattern', '', 'danger-row')}`);
+}
 function patterns() {
-    let list = pdfCache.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))), f = patternTagFilter && patternTag(patternTagFilter) ? patternTagFilter : '';
-    let has = x => !f || patternTagIds(x.id).includes(f), files = list.filter(has), links = (data.patternLinks || []).filter(has).sort(byName);
-    let add = `<div class="panel"><h3>Add pattern</h3>${patternUsage()}<div class="actions"><button onclick="patternPick('patternFile')">Choose file (PDF / JPG / PNG)</button><button class="alt" onclick="patternPick('patternCamera')">${ic('camera', 16)} Camera</button><button class="alt" onclick="editPatternLink()">+ Link</button></div><input class="hidden" id="patternFile" type="file" accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png" onchange="importPdf(event)"><input class="hidden" id="patternCamera" type="file" accept="image/*" capture="environment" onchange="importPdf(event)"><p class="hint">${signedIn() ? 'Patterns are saved privately to your account.' : 'Patterns stay private on this device.'} A preview photo is made automatically; tap “Photo” to take or choose your own. Use <b>Link</b> to save a pattern that’s online, like an Instagram post (links don’t count toward the limit). Only import patterns you have permission to use.</p></div>`;
+    let f = patternTagFilter && patternTag(patternTagFilter) ? patternTagFilter : '', designers = patternDesigners(), df = designers.some(x => x.name === patternDesignerFilter) ? patternDesignerFilter : '';
+    let has = x => !f || patternTagIds(x.id).includes(f), files = sortPatterns(pdfCache).filter(x => has(x) && (!df || patternDesigner(x.id) === df)), links = df ? [] : (data.patternLinks || []).filter(has).sort(byName);
+    let add = `<div class="panel"><h3>Add pattern</h3>${patternUsage()}<div class="actions"><button onclick="patternPick('patternFile')">Choose file (PDF / JPG / PNG)</button><button class="alt" onclick="patternPick('patternCamera')">${ic('camera', 16)} Camera</button><button class="alt" onclick="editPatternLink()">+ Link</button></div><input class="hidden" id="patternFile" type="file" accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png" onchange="importPdf(event)"><input class="hidden" id="patternCamera" type="file" accept="image/*" capture="environment" onchange="importPdf(event)"><p class="hint">${signedIn() ? 'Patterns are saved privately to your account.' : 'Patterns stay private on this device.'} A preview photo is made automatically; change it from a pattern’s ⋯ menu. Use <b>Link</b> to save a pattern that’s online, like an Instagram post (links don’t count toward the limit). Only import patterns you have permission to use.</p></div>`;
     let tags = `<div class="chips pattags" role="group" aria-label="Show patterns with tag"><button type="button" class="chipbtn ${f ? '' : 'on'}" aria-pressed="${!f}" onclick="filterPatternTag('')">All</button>${(data.patternTags || []).slice().sort(byName).map(t => `<button type="button" class="chipbtn ${f === t.id ? 'on' : ''}" aria-pressed="${f === t.id}" onclick="filterPatternTag('${t.id}')">${esc(t.name)}</button>`).join('')}<button type="button" class="chipbtn newtag" onclick="editPatternTag()">+ Tag</button>${f ? `<button type="button" class="linkbtn" onclick="editPatternTag('${f}')">Edit tag</button>` : ''}</div>`;
+    let tools = pdfCache.length ? `<div class="pattools ${designers.length ? '' : 'one'}">${designers.length ? `<select class="fancy" aria-label="Show patterns by designer" onchange="setPatternDesignerFilter(this.value)"><option value="">Designer: All</option>${designers.map(x => `<option value="${esc(x.name)}" ${df === x.name ? 'selected' : ''}>${esc(x.name)} (${x.count})</option>`).join('')}</select>` : ''}<select class="fancy" aria-label="Sort patterns" onchange="setPatternSort(this.value)">${PAT_SORTS.filter(([v]) => v !== 'designer' || designers.length).map(([v, l]) => `<option value="${v}" ${patternSort === v ? 'selected' : ''}>Sort: ${l}</option>`).join('')}</select></div>` : '';
     let linkPanel = links.length ? `<details class="panel patlinks" ${lsGet('csLinksOpen', false) ? 'open' : ''} ontoggle="lsSet('csLinksOpen', this.open)"><summary><b>Links</b> <span class="muted">${links.length}</span></summary>${links.map(patternLinkRow).join('')}</details>` : '';
-    let cards = files.map(p => `<div class="panel item"><button class="thumbbtn" onclick="openPattern('${p.id}')" aria-label="Open ${esc(p.name)}">${thumb(p.thumb || '', "")}</button><div class="grow"><div class="item-title" style="word-break:break-word">${esc(p.name)}</div><div class="muted">${(p.mime || '').startsWith('image/') ? 'Image' : 'PDF'} · ${new Date(p.date).toLocaleDateString()}</div>${patternTagChips(p.id)}<div class="actions"><button class="small" onclick="openPattern('${p.id}')">Open</button><button class="alt small" onclick="pickPatternPhoto('${p.id}')">${ic('camera', 15)} Photo</button><button class="alt small" onclick="renamePattern('${p.id}')">${ic('pencil', 15)} Rename</button><button class="alt small" onclick="patternTagsModal('${p.id}')">${ic('tag', 15)} Tags</button><button class="danger small" onclick="removePdf('${p.id}')">Delete</button></div></div></div>`).join('');
-    let empty = !list.length && !(data.patternLinks || []).length ? '<div class="panel muted">No patterns added yet.</div>' : !cards && !linkPanel ? '<div class="panel muted">No patterns with this tag yet. Tap <b>Tags</b> on a pattern or edit a link to add it.</div>' : '';
-    return `<div class="row"><h2>Pattern Library</h2></div>${add}${tags}${linkPanel}${cards}${empty}`;
+    let cards = files.map(patternRow).join('');
+    let empty = !pdfCache.length && !(data.patternLinks || []).length ? '<div class="panel muted">No patterns added yet.</div>' : !cards && !linkPanel ? `<div class="panel muted">${df ? 'No patterns by this designer with this tag.' : 'No patterns with this tag yet. Tap ⋯ on a pattern, then <b>Tags</b>, or edit a link to add it.'}</div>` : '';
+    return `<div class="row"><h2>Pattern Library</h2></div>${add}${tags}${tools}${linkPanel}${cards}${empty}`;
 }
 let patternPhotoFor = null;
 function pickPatternPhoto(pid) {
@@ -123,9 +165,10 @@ async function importPdf(e) {
                 mime = 'image/jpeg';
             }
         }
-        await pdfPut({ id: id(), name: f.name, date: new Date().toISOString(), mime, blob });
+        let pid = id();
+        await pdfPut({ id: pid, name: f.name.replace(/\.(pdf|jpe?g|png)$/i, ''), date: new Date().toISOString(), mime, blob });
         await refreshPdfs();
-        toast('Pattern imported.');
+        renamePattern(pid, true);
     }
     catch (err) {
         appAlert('Could not save the pattern on this device. Your browser may have run out of storage or blocked local files. Try a smaller file or another browser.');
@@ -146,7 +189,7 @@ async function renderViewer() {
     viewerPageUrls = [];
     $('vzoom').textContent = Math.round(viewerZoom * 100) + '%';
     if (isImagePattern(p)) {
-        body.innerHTML = `<img src="${viewerUrl}" alt="${esc(p.name)}" style="width:${viewerZoom * 100}%">`;
+        body.innerHTML = `<div class="vpagebox drawn" data-page="1" style="width:${viewerZoom * 100}%"><img src="${viewerUrl}" alt="${esc(p.name)}" style="width:100%"></div>`;
         return;
     }
     try {
@@ -316,10 +359,14 @@ async function removePdf(pid) {
     if (!await appConfirm('Delete this pattern from the library?'))
         return;
     await pdfDelete(pid);
-    if (data.patternTagOf?.[pid]) {
-        delete data.patternTagOf[pid];
+    let had = false;
+    for (let k of ['patternTagOf', 'patternDesignerOf', 'patternInk'])
+        if (data[k]?.[pid]) {
+            delete data[k][pid];
+            had = true;
+        }
+    if (had)
         save();
-    }
     await refreshPdfs();
     toast('Pattern deleted.');
 }
@@ -579,28 +626,40 @@ view = function (s) {
 };
 
 // ---- Rename a pattern (the new name syncs to the account like a new photo does) ----
-function renamePattern(pid) {
+function renamePattern(pid, isNew) {
     let p = pdfCache.find(x => x.id === pid);
     if (!p)
         return;
-    openModal(`<div class="row"><h2 style="margin:0">Rename pattern</h2>${closeX()}</div><label for="patName">Pattern name</label><input id="patName" value="${esc(p.name)}" maxlength="120" onkeydown="if(event.key==='Enter'){event.preventDefault();savePatternName('${pid}')}"><div class="actions"><button onclick="savePatternName('${pid}')">Save name</button><button class="alt" onclick="closeModal()">Cancel</button></div>`);
+    openModal(`<div class="row"><h2 style="margin:0">${isNew ? 'Pattern added' : 'Name and designer'}</h2>${closeX()}</div>${isNew ? '<p class="muted" style="margin:4px 0 0">Give it a name, and add who designed it if you like.</p>' : ''}<label for="patName">Pattern name</label><input id="patName" value="${esc(p.name)}" maxlength="120"><label for="patDesigner">Designer <span class="muted">(optional)</span></label>${comboField({ id: 'patDesigner', value: patternDesigner(pid), autocap: true, placeholder: 'Who made the pattern? Type to pick or add', source: () => patternDesigners().map(x => ({ label: x.name, sub: `${x.count} pattern${x.count === 1 ? '' : 's'}` })), emptyText: 'No designers yet. Type a name to add one.', onNew: () => {}, onPick: () => {} })}<div class="actions"><button onclick="savePatternName('${pid}')">Save</button><button class="alt" onclick="closeModal()">${isNew ? 'Skip' : 'Cancel'}</button></div>`);
     setTimeout(() => { let i = $('patName'); i?.focus(); i?.select(); }, 50);
 }
 async function savePatternName(pid) {
-    let name = normName($('patName')?.value), p = pdfCache.find(x => x.id === pid);
+    let name = normName($('patName')?.value), designer = normName($('patDesigner')?.value || ''), p = pdfCache.find(x => x.id === pid);
     if (!name)
         return needField('patName', 'Enter a name for this pattern.');
     if (!p)
         return closeModal();
+    // Same designer typed with different capitals is the same designer
+    let known = patternDesigners().find(x => x.name.toLowerCase() === designer.toLowerCase());
+    if (known)
+        designer = known.name;
     try {
-        await pdfPut({ ...p, name });
-        await refreshPdfs();
+        if (name !== p.name) {
+            await pdfPut({ ...p, name });
+            await refreshPdfs();
+        }
+        data.patternDesignerOf ||= {};
+        if (designer)
+            data.patternDesignerOf[pid] = designer.slice(0, 80);
+        else
+            delete data.patternDesignerOf[pid];
+        save();
         closeModal();
         render();
-        toast('Pattern renamed.');
+        toast('Pattern saved.');
     }
     catch {
-        appAlert('Could not save the new name on this device.');
+        appAlert('Could not save the pattern on this device.');
     }
 }
 

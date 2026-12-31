@@ -176,7 +176,9 @@ const LESSONS = [
     { id: 'patterns', page: 'patterns', icon: 'patterns', tic: 'gold', pro: true, title: 'Patterns', sub: 'Store patterns and link them to products', steps: [
         { run: tutView('patterns'), el: () => tpanel('Add pattern'), title: 'Your pattern library', body: 'Keep your patterns in one place. Add a PDF or photo, snap a page with the camera, or save a link.', pro: true },
         { el: () => tbtn('+ Tag')?.parentElement, title: 'Sort with tags', body: 'Tag patterns however you like and tap a tag to see just those.', pro: true },
-        { el: () => tq('#app .panel.muted') || tq('#app .patcard'), title: 'Open a pattern', body: 'Tap a pattern to read it. Zoom in as much as you need, and it opens to the page you left off on. Link a pattern to a product when you make the product.', pro: true }
+        { el: () => tq('#app .pattools'), title: 'Designer and sort', body: 'Add who designed each pattern, then show just one designer’s patterns or change the order.', pro: true },
+        { el: () => tq('#app .patmore'), title: 'More options', body: 'Tap ⋯ to change a pattern’s name and designer, its tags or its cover photo, or to delete it.', pro: true },
+        { el: () => tq('#app .panel.muted') || tq('#app .patrow'), title: 'Open a pattern', body: 'Tap a pattern to read it. It opens to the page you left off on. Use Pencil to draw on it, Eraser to rub marks out, and Add note to pin a note to any spot. Tap the colour dot to change colours. Everything stays there next time.', pro: true }
     ] },
     { id: 'markets', page: 'markets', icon: 'markets', tic: 'gold', title: 'Markets', sub: 'Plan, pack and sell at a market', done: tutClearSale, steps: [
         { run: tutMarkets('confirmed'), el: () => tq('.mpseg'), title: 'Your Marketplace', body: 'Markets are on the left. Consignment, for shops that sell your work, is on the right.' },

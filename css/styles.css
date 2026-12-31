@@ -597,3 +597,36 @@ nav button.wide{flex:1.4}
 
 .lotage.linkish{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:inherit;font-size:12.5px;cursor:pointer;text-align:left}.lotage .editlink{text-decoration:underline;margin-left:4px}
 .lotdate{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}.lotdate input{max-width:170px;padding:8px}.lotrow.on{background:var(--lav-soft);border-radius:12px;padding-left:8px;padding-right:8px}
+
+/* Pattern list: slim rows with a ⋯ menu */
+.pattools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.pattools.one{grid-template-columns:1fr}.pattools select{margin:0}
+.patrow{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 10px!important;margin-bottom:10px}
+.patopen{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;border-radius:12px}
+.patopen:focus-visible{outline:3px solid var(--aqua-deep,#3aa);outline-offset:2px}
+.patopen .thumb{width:58px!important;height:58px!important;min-width:58px;border-radius:12px;flex:none}
+.patopen .grow{min-width:0;display:flex;flex-direction:column}
+.pattitle{font-family:Calistoga,serif;font-size:18px;line-height:1.2;color:var(--ink);word-break:break-word}
+.patmeta{font-size:13px;font-weight:700;color:var(--ink3,#6b5f86)}
+.patopen .tagline{margin-top:4px}
+.patmore{flex:none;width:42px;height:42px;min-width:42px;border-radius:50%;padding:0!important;display:grid;place-items:center}
+.patmenu b{display:flex;align-items:center;gap:10px}.patmenu.danger-row b{color:var(--danger,#b3304f)}
+/* Pattern viewer: pencil, eraser, notes */
+.inkbar{position:relative;display:flex;align-items:center;gap:6px;padding:0 10px 10px;background:var(--lav)}
+.inkbar .grow{flex:1}
+.inkbar .inktool{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;padding-left:10px;padding-right:10px}
+.inkbar .inktool.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.inkbar .inkicon{box-sizing:border-box;width:38px;height:38px;min-width:38px;max-width:38px;min-height:38px;max-height:38px;padding:0!important;border-radius:50%;display:grid;place-items:center}
+.inkdot span{display:block;width:22px;height:22px;min-width:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #b9add3}
+.inkcolours{position:absolute;right:8px;top:calc(100% - 4px);z-index:5;background:var(--card,#fff);border-radius:999px;padding:6px 8px;display:flex;gap:8px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.inkcolours.hidden{display:none}
+.inkcolours button{width:28px;height:28px;min-width:28px;padding:0;border-radius:50%;border:2px solid #d9d2ea}
+.inkcolours button.on{border:3px solid var(--ink);box-shadow:inset 0 0 0 2px #fff}
+#vbody.inking{touch-action:none}
+.inklayer{position:absolute;inset:0;z-index:2;pointer-events:none}
+.inklayer svg{position:absolute;left:0;top:0;overflow:visible}
+.inknote{position:absolute;box-sizing:border-box;width:28px;height:28px;min-width:28px;max-width:28px;min-height:28px;max-height:28px;margin:-14px 0 0 -14px;padding:0!important;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4);color:#fff;font-weight:800;font-size:13px;line-height:1;display:grid;place-items:center;pointer-events:auto;z-index:3}
+.inknote.light{color:var(--ink);border-color:#b9add3}
+.inkbox{position:absolute;z-index:4;background:var(--card,#fff);border:2px solid;border-radius:14px;padding:10px 12px;box-shadow:0 6px 18px rgba(0,0,0,.2);pointer-events:auto;box-sizing:border-box}
+.inkbox textarea{width:100%;min-height:70px;margin:6px 0 8px;box-sizing:border-box}
+.inkbox .row{display:flex;justify-content:space-between;gap:8px}
+@media (max-width:370px){.inkbar .inktool{font-size:13px;padding-left:8px;padding-right:8px}}

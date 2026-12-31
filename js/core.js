@@ -48,6 +48,10 @@ function migrateData(d, fresh) {
         d.patternTags = [];
     if (!d.patternTagOf || typeof d.patternTagOf !== 'object')
         d.patternTagOf = {};
+    if (!d.patternDesignerOf || typeof d.patternDesignerOf !== 'object')
+        d.patternDesignerOf = {};
+    if (!d.patternInk || typeof d.patternInk !== 'object')
+        d.patternInk = {};
     if (!d.settings.currency)
         d.settings.currency = guessCurrency();
     // Version 24 tax options. New setups: add tax to sales, material prices before tax. Older data keeps how it worked.

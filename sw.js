@@ -22,6 +22,7 @@ const ASSETS = [
   './js/materials.js',
   './js/stock.js',
   './js/patterns.js',
+  './js/pattern-ink.js',
   './js/markets.js',
   './js/expenses.js',
   './js/receipts.js',

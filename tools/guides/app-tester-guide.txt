@@ -125,6 +125,11 @@ Settings has a **Testing** box at the top with **Send feedback** and this **Test
 - **Backup & import:** backups and the spreadsheet import.
 - **Help & privacy:** common questions, contact support, and our privacy policy and terms.
 
+## Patterns
+- Tap a pattern to open it. Tap **⋯** to change its name and designer, tags or cover photo, or to delete it.
+- **Designer:** type who made the pattern. Designers you've used before show up as you type. Use the **Designer** and **Sort** drop-downs to find patterns.
+- Inside a pattern: **Pencil** draws on it, **Eraser** rubs marks out, **Add note** pins a note circle to a spot, and the colour dot changes colours. **Undo** takes back the last change. Your marks and notes stay for next time.
+
 ## Receipts, reports, stock and reminders
 - **Receipts:** tap **Snap receipt** on Home, or **+ Add expense or receipt** on a market.
 - **Reports** has five tabs: Overview, Markets, Stores, Stock and Expenses. **Download** gives a PDF or an Excel workbook.
@@ -145,6 +150,7 @@ Use the app as you normally would for your business. If you can, try each of the
 [] Add a shipping cost to a store (store page › Costs) and see it in Reports › Stores
 [] Take a card payment with Stripe Tap to Pay (Android) or Square, then refund it
 [] Snap a receipt from Home and find it in Receipts
+[] Open a pattern, draw on it, add a note, close it and open it again
 [] Look at each Reports tab, then download a report as a PDF and as an Excel workbook and look through both
 [] Use the app with no internet (airplane mode), then turn it back on
 [] Sign in on a second device and check everything came across
