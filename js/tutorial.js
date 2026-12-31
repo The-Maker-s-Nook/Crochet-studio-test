@@ -61,6 +61,38 @@ function tutMarketId() {
 // Screen setup for each step. Each one does nothing if that screen is already showing,
 // so Back can re-run it safely to return to the right page.
 const tutView = s => () => { if (screen !== s) view(s); };
+// Patterns lesson: a made-up sample pattern with a few marks and notes (never saved)
+function tutPatDemoClose() {
+    if ($('viewer')?.dataset.pattern === 'tut_pat')
+        removeViewer();
+}
+function tutPatternsPage() {
+    tutPatDemoClose();
+    if (screen !== 'patterns')
+        view('patterns');
+}
+async function tutPatDemo() {
+    if ($('viewer')?.dataset.pattern === 'tut_pat')
+        return;
+    let c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = 900;
+    c.height = 1200;
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, 900, 1200);
+    g.fillStyle = '#2b2340';
+    g.font = 'bold 54px sans-serif';
+    g.fillText('Sample pattern', 70, 110);
+    g.font = '30px sans-serif';
+    g.fillStyle = '#6b5f86';
+    g.fillText('Made-up example for this lesson', 70, 160);
+    g.fillStyle = '#222';
+    g.font = '34px sans-serif';
+    ['Round 1: 6 in a ring (6)', 'Round 2: increase in each (12)', 'Round 3: (1, inc) around (18)', 'Round 4: (2, inc) around (24)', 'Rounds 5–9: even (24)', 'Round 10: (2, dec) around (18)', 'Add eyes between rounds 7 and 8', 'Round 11: (1, dec) around (12)', 'Stuff firmly', 'Round 12: dec around (6)', 'Fasten off and weave in ends'].forEach((t, i) => g.fillText(t, 90, 250 + i * 78));
+    let blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    inkDemo = { s: [{ p: 0, c: '#d6336c', pts: [0.1, 0.35, 0.2, 0.347, 0.3, 0.349, 0.4, 0.346, 0.5, 0.348, 0.57, 0.347] }, { p: 0, c: '#2f9e44', pts: [0.06, 0.59, 0.075, 0.605, 0.1, 0.575] }], n: [{ id: 'tn1', p: 0, x: 0.85, y: 0.46, c: '#2f80ed', t: 'Use smaller eyes next time.' }] };
+    openViewerItem({ id: 'tut_pat', name: 'Sample pattern', blob, mime: 'image/png' }, { pattern: true });
+    await tw(500);
+}
 const tutGo = s => () => { if (screen !== s) go(s); };
 const tutForm = (s, open) => () => { if (screen !== s) open(); };
 function tutReports(tab) {
@@ -168,18 +200,21 @@ const LESSONS = [
         { el: () => theading('Materials used'), title: 'Materials used', body: 'Pick the supplies it takes and how much of each. This sets your material cost.' },
         { el: () => tfield('phours'), title: 'Time to make', body: 'How long one takes you. It’s used to pay you for your time in the suggested price.' },
         { el: () => tlabeled('Linked pattern'), title: 'Link a pattern', body: 'Pick the pattern you follow for this product, so it’s one tap away when you make more. Not in the app yet? Tap + Add a new pattern to add it right here.', pro: true },
+        { el: () => tlabeled('Tags'), title: 'Tip: pattern tests', body: 'Testing a pattern for a designer? Add it as a product with tags like Pattern test, plus Applied or Confirmed. Add its materials and link the pattern. Once you’re confirmed, tap its bell so it stays on your to-make list.' },
         { el: () => tfield('pmethod'), title: 'How it’s priced', body: 'Choose a pricing method. The default is your materials plus an hourly rate you set in Settings.' },
         { el: () => tfield('pprice'), title: 'Your selling price', body: 'The app suggests a price. Tap Use suggested, or type your own.' },
         { el: () => tfield('pinitialStock'), title: 'Finished inventory', body: 'Already have some made? Add them here so you can pack them for markets.' },
         { el: () => tbtn('Save product'), title: 'Save it', body: 'Tap Save product. You can come back and edit it any time.' }
     ] },
-    { id: 'patterns', page: 'patterns', icon: 'patterns', tic: 'gold', pro: true, title: 'Patterns', sub: 'Store patterns and link them to products', steps: [
-        { run: tutView('patterns'), el: () => tpanel('Add pattern'), title: 'Your pattern library', body: 'Keep your patterns in one place. Add a PDF or photo, snap a page with the camera, or save a link.', pro: true },
+    { id: 'patterns', page: 'patterns', icon: 'patterns', tic: 'gold', pro: true, done: () => tutPatDemoClose(), title: 'Patterns', sub: 'Store patterns and link them to products', steps: [
+        { run: tutPatternsPage, el: () => tpanel('Add pattern'), title: 'Your pattern library', body: 'Keep your patterns in one place. Add a PDF or photo, snap a page with the camera, or save a link.', pro: true },
         { el: () => tbtn('+ Tag')?.parentElement, title: 'Sort with tags', body: 'Tag patterns however you like and tap a tag to see just those.', pro: true },
         { el: () => tq('#app .pattools'), title: 'Designer and sort', body: 'Add who designed each pattern, then show just one designer’s patterns or change the order.', pro: true },
-        { el: () => tq('#app .patmore'), title: 'More options', body: 'Tap ⋯ to change a pattern’s name and designer, its tags or its cover photo, or to delete it.', pro: true },
-        { el: () => tq('#app .panel.muted') || tq('#app .patrow'), title: 'Open a pattern', body: 'Tap a pattern to read it. It opens to the page you left off on. Use Pencil to draw on it, Eraser to rub marks out, and Add note to pin a note to any spot. Tap the colour dot to change colours. Everything stays there next time.', pro: true },
-        { el: () => tbtn('+ Tag')?.parentElement, title: 'Tip: pattern tests', body: 'Testing a pattern for a designer? Add it as a product tagged Pattern test, plus Applied or Confirmed. Add its materials and link the pattern. Once you’re confirmed, tap its bell so it stays on your to-make list.', pro: true }
+        { el: () => tq('#app .patmore'), title: 'More options', body: 'Tap ⋯ to change a pattern’s name and designer, its tags or its cover photo, download it with your notes, or delete it.', pro: true },
+        { el: () => tq('#app .panel.muted') || tq('#app .patrow'), title: 'Open a pattern', body: 'Tap a pattern to read it. It opens to the page you left off on, at the same zoom.', pro: true },
+        { run: tutPatDemo, el: () => tq('#inkBar'), title: 'Draw on it', body: 'Pencil draws on the pattern and Eraser rubs marks out. Tap the colour dot for another colour, and Undo takes back the last change. Your marks stay there next time.', pro: true },
+        { el: () => tq('#vbody .inknote'), title: 'Notes on the pattern', body: 'Tap Add note, then tap a spot to pin a note there. Tap a circle to read it, and Minimize to tuck it away.', pro: true },
+        { el: () => tq('#vbody .vpagebox'), title: 'Download with your notes', body: 'From a pattern’s ⋯ menu, Download with my notes saves a PDF with your marks and notes. Open it in a PDF app like Adobe Acrobat Reader and tap a note to read it.', pro: true }
     ] },
     { id: 'markets', page: 'markets', icon: 'markets', tic: 'gold', title: 'Markets', sub: 'Plan, pack and sell at a market', done: tutClearSale, steps: [
         { run: tutMarkets('confirmed'), el: () => tq('.mpseg'), title: 'Your Marketplace', body: 'Markets are on the left. Consignment, for shops that sell your work, is on the right.' },

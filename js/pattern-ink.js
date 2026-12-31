@@ -18,11 +18,23 @@ function inkColour() {
 function inkPid() {
     return $('viewer')?.dataset.pattern || '';
 }
+let inkDemo = { s: [], n: [] };
+const inkIsDemo = pid => String(pid || '').startsWith('tut_');
+function inkPersist() {
+    if (!inkIsDemo(inkPid()))
+        save();
+}
 function inkData(pid = inkPid()) {
+    if (inkIsDemo(pid))
+        return inkDemo;
     let d = data.patternInk?.[pid];
     return { s: Array.isArray(d?.s) ? d.s : [], n: Array.isArray(d?.n) ? d.n : [] };
 }
 function setInkData(pid, d) {
+    if (inkIsDemo(pid)) {
+        inkDemo = d;
+        return;
+    }
     data.patternInk ||= {};
     if (d.s.length || d.n.length)
         data.patternInk[pid] = d;
@@ -82,7 +94,7 @@ function inkUndoLast() {
     let step = inkUndo.splice(i, 1)[0];
     setInkData(pid, JSON.parse(step.d));
     inkOpenNote = '';
-    save();
+    inkPersist();
     drawInk();
 }
 function inkSave() {
@@ -90,7 +102,7 @@ function inkSave() {
     if (!pid)
         return;
     setInkData(pid, inkData(pid));
-    save();
+    inkPersist();
 }
 // ---- Drawing the layer on each page ----
 function inkPageLayer(box, i) {
@@ -154,7 +166,7 @@ function closeInkNote() {
     setInkData(pid, d);
     inkOpenNote = '';
     inkChanged = false;
-    save();
+    inkPersist();
     drawInk();
 }
 function deleteInkNote(nid) {
@@ -163,7 +175,7 @@ function deleteInkNote(nid) {
     d.n = d.n.filter(x => x.id !== nid);
     setInkData(pid, d);
     inkOpenNote = '';
-    save();
+    inkPersist();
     drawInk();
 }
 // ---- Touch: draw, erase, place notes ----
@@ -194,7 +206,7 @@ function inkDown(e) {
         inkMadeAt = Date.now();
         inkTool = '';
         drawInkBar();
-        save();
+        inkPersist();
         drawInk();
         e.preventDefault();
         return;
