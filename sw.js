@@ -23,6 +23,7 @@ const ASSETS = [
   './js/stock.js',
   './js/patterns.js',
   './js/pattern-ink.js',
+  './lib/pdf-lib.min.js',
   './js/markets.js',
   './js/expenses.js',
   './js/receipts.js',

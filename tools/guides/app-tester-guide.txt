@@ -129,6 +129,7 @@ Settings has a **Testing** box at the top with **Send feedback** and this **Test
 - Tap a pattern to open it. Tap **⋯** to change its name and designer, tags or cover photo, or to delete it.
 - **Designer:** type who made the pattern. Designers you've used before show up as you type. Use the **Designer** and **Sort** drop-downs to find patterns.
 - Inside a pattern: **Pencil** draws on it, **Eraser** rubs marks out, **Add note** pins a note circle to a spot, and the colour dot changes colours. **Undo** takes back the last change. Your marks and notes stay for next time.
+- **Download with my notes** (in a pattern's ⋯ menu) saves the pattern as a PDF with your pencil marks and notes. In Adobe Acrobat Reader, Apple Preview or the Files app, tap a note to read it. Only share patterns you have permission to share.
 
 ## Receipts, reports, stock and reminders
 - **Receipts:** tap **Snap receipt** on Home, or **+ Add expense or receipt** on a market.

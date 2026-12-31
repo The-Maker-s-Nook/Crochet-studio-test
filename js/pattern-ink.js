@@ -310,3 +310,108 @@ addEventListener('resize', () => {
     clearTimeout(drawInk.t);
     drawInk.t = setTimeout(drawInk, 150);
 });
+
+// ---- Download a pattern with its marks and notes as a PDF ----
+// Pencil marks become PDF ink drawings and notes become PDF sticky notes, so Adobe, Apple Preview and the
+// Files app show them (click a note to read it). Uses pdf-lib (lib/pdf-lib.min.js), loaded only when needed.
+let pdfLibLoad = null;
+function loadPdfLib() {
+    return pdfLibLoad ||= new Promise((res, rej) => {
+        if (window.PDFLib)
+            return res(window.PDFLib);
+        let s = document.createElement('script');
+        s.src = 'lib/pdf-lib.min.js';
+        s.onload = () => res(window.PDFLib);
+        s.onerror = () => {
+            pdfLibLoad = null;
+            rej(new Error('pdf-lib did not load'));
+        };
+        document.head.appendChild(s);
+    });
+}
+function inkRgb(hex) {
+    let n = parseInt(String(hex).slice(1), 16);
+    return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255].map(v => +v.toFixed(3));
+}
+async function patternPdfWithNotes(p) {
+    const L = await loadPdfLib(), { PDFDocument, PDFName, PDFString, PDFHexString } = L;
+    let bytes = new Uint8Array(await p.blob.arrayBuffer()), doc;
+    if (isImagePattern(p)) {
+        doc = await PDFDocument.create();
+        let img = /png/i.test(p.mime || '') ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+        let w = 612, h = img.height * w / img.width, page = doc.addPage([w, h]);
+        page.drawImage(img, { x: 0, y: 0, width: w, height: h });
+    }
+    else
+        doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+    doc.setProducer('The Makers Nook');
+    let ctx = doc.context, pages = doc.getPages(), d = inkData(p.id);
+    // Where a spot on the page (fractions from the top left) is in PDF points (from the bottom left), allowing for turned pages
+    const box = pg => {
+        let b = pg.getCropBox(), rot = ((pg.getRotation().angle % 360) + 360) % 360;
+        let vw = rot % 180 ? b.height : b.width, vh = rot % 180 ? b.width : b.height;
+        return (fx, fy) => {
+            let x = fx * vw, y = fy * vh;
+            if (rot === 90)
+                return [b.x + y, b.y + x];
+            if (rot === 180)
+                return [b.x + b.width - x, b.y + y];
+            if (rot === 270)
+                return [b.x + b.width - y, b.y + b.height - x];
+            return [b.x + x, b.y + b.height - y];
+        };
+    };
+    for (let s of d.s) {
+        let pg = pages[s.p];
+        if (!pg || s.pts.length < 2)
+            continue;
+        let at = box(pg), w = Math.max(1, (pg.getCropBox().width) * 0.006), pts = [];
+        for (let k = 0; k + 1 < s.pts.length; k += 2)
+            pts.push(at(s.pts[k], s.pts[k + 1]));
+        if (pts.length === 1)
+            pts.push([pts[0][0] + 0.1, pts[0][1]]);
+        let xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), rect = [Math.min(...xs) - w, Math.min(...ys) - w, Math.max(...xs) + w, Math.max(...ys) + w];
+        let [r, g, b] = inkRgb(s.c), path = pts.map((q, i) => `${q[0].toFixed(2)} ${q[1].toFixed(2)} ${i ? 'l' : 'm'}`).join(' ');
+        // A drawn picture of the line too, so every PDF app shows it the same way
+        let ap = ctx.register(ctx.stream(`q ${r} ${g} ${b} RG ${w.toFixed(2)} w 1 J 1 j ${path} S Q`, { Type: 'XObject', Subtype: 'Form', BBox: rect }));
+        let annot = ctx.obj({ Type: 'Annot', Subtype: 'Ink', Rect: rect, InkList: [pts.flat().map(v => +v.toFixed(2))], C: [r, g, b], BS: { W: +w.toFixed(2) }, F: 4, T: PDFString.of('The Makers Nook'), AP: { N: ap } });
+        pg.node.addAnnot(ctx.register(annot));
+    }
+    let n = 0;
+    for (let note of d.n) {
+        n++;
+        let pg = pages[note.p];
+        if (!pg || !String(note.t || '').trim())
+            continue;
+        let [x, y] = box(pg)(note.x, note.y);
+        let annot = ctx.obj({ Type: 'Annot', Subtype: 'Text', Rect: [x - 10, y - 10, x + 10, y + 10], Contents: PDFHexString.fromText(String(note.t)), T: PDFHexString.fromText(`Note ${n}`), Name: 'Comment', C: inkRgb(note.c === '#ffffff' ? '#cccccc' : note.c), Open: false, F: 28 });
+        pg.node.addAnnot(ctx.register(annot));
+    }
+    return new Blob([await doc.save()], { type: 'application/pdf' });
+}
+function downloadPatternWithNotes(pid) {
+    let p = pdfCache.find(x => x.id === pid), d = inkData(pid);
+    if (!p)
+        return;
+    let marks = d.s.length, notes = d.n.filter(x => String(x.t || '').trim()).length;
+    openModal(`<div class="row"><h2 style="margin:0">Download with my notes</h2>${closeX()}</div><p style="margin:8px 0 0">Saves <b>${esc(p.name)}</b> as a PDF with your ${marks} pencil mark${marks === 1 ? '' : 's'} and ${notes} note${notes === 1 ? '' : 's'}. In most PDF apps, like Adobe Acrobat Reader or Apple Preview, tap a note to read it.</p><p class="hint">Only share patterns you have permission to share. Most patterns belong to their designer.</p><div class="actions"><button id="patDlBtn" onclick="runPatternDownload('${pid}')">${ic('download', 16)} Download PDF</button><button class="alt" onclick="closeModal()">Cancel</button></div>`);
+}
+async function runPatternDownload(pid) {
+    let p = pdfCache.find(x => x.id === pid), btn = $('patDlBtn');
+    if (!p)
+        return closeModal();
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Making the PDF…';
+    }
+    try {
+        let blob = await patternPdfWithNotes(p), name = `${String(p.name).replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Pattern'} (with notes).pdf`;
+        closeModal();
+        await saveReportFile(blob, name);
+    }
+    catch (e) {
+        console.warn('Pattern download', e);
+        closeModal();
+        appAlert('This pattern couldn’t be saved with notes. If it’s a locked PDF, its designer may not allow changes.');
+    }
+}
