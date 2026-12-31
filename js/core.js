@@ -108,7 +108,7 @@ function migrateStock(d, fresh) {
 }
 function normalizeData(d) {
     d = d && typeof d === 'object' ? d : {};
-    for (const k of ['materials', 'products', 'sales', 'markets'])
+    for (const k of ['materials', 'products', 'sales', 'markets', 'stores'])
         if (!Array.isArray(d[k]))
             d[k] = [];
     // A damaged entry (empty or not a record) is dropped so one bad item can't stop the whole app from opening

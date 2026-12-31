@@ -82,7 +82,7 @@ function marketplaceHead() {
 function storeTerms(st) {
     let t = [];
     if (num(st.commission)) t.push(`${num(st.commission)}% commission`);
-    if (num(st.shelfFee)) t.push(`${cash(st.shelfFee).replace('.00', '')}/month shelf`);
+    if (num(st.shelfFee)) t.push(`${cash(st.shelfFee).replace('.00', '')}/${st.shelfPer || 'month'} shelf`);
     return t.length ? t.join(' · ') : 'No fees set';
 }
 function storesTab() {
@@ -93,8 +93,65 @@ function storesTab() {
     };
     return `${stores.map(card).join('') || '<div class="panel muted">No consignment stores yet. Tap + Store to add a shop that sells your work.</div>'}<div class="panel"><h3>Recent sales</h3>${sales.map(s => `<div class="entry">${esc(product(s.productId)?.name || 'Deleted product')} × ${s.qty} · ${cash(lineRev(s))}<div class="muted">${new Date(s.date).toLocaleDateString()} · ${esc(stores.find(x => x.id === s.storeId)?.name || 'Store (deleted)')}</div></div>`).join('') || '<div class="muted">No consignment sales yet.</div>'}</div>`;
 }
-function newStore() { appAlert('Adding a store is part of the consignment update (mock-up).'); }
-function openStore(id) { appAlert('The store page is part of the consignment update (mock-up).'); }
+// ---- Consignment stores: add / edit (name, location, how the store is paid) ----
+let storeEditing = null;
+function newStore() {
+    storeEditing = null;
+    go('storeForm');
+}
+function editStore(id) {
+    storeEditing = id;
+    go('storeForm');
+}
+function storeForm() {
+    let st = (data.stores || []).find(x => x.id === storeEditing) || {};
+    let pay = num(st.commission) && num(st.shelfFee) ? 'both' : num(st.shelfFee) ? 'shelf' : 'commission';
+    const opt = (k, t, sub) => `<button type="button" class="segopt ${pay === k ? 'on' : ''}" role="radio" aria-checked="${pay === k}" data-pay="${k}" onclick="pickStorePay(this)"><b>${t}</b><span class="muted">${sub}</span></button>`;
+    return `${backBtn()}<div class="panel" style="margin-top:12px"><h2>${st.id ? 'Edit store' : 'New store'}</h2><label for="storeName">Store name</label><input id="storeName" placeholder="The Cozy Corner Boutique" value="${esc(st.name || '')}">${addressField('storeLocation', st.location || '')}<label id="payLbl">How the store is paid</label><div class="statseg" role="radiogroup" aria-labelledby="payLbl">${opt('commission', 'Commission', '% of each sale')}${opt('shelf', 'Shelf fee', 'Set amount')}${opt('both', 'Both', 'Fee + %')}</div><div id="commWrap" class="${pay === 'shelf' ? 'hidden' : ''}"><label for="storeComm">Commission (%)</label><input id="storeComm" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="25" value="${num(st.commission) || ''}"><div class="hint">The store keeps this much of each sale.</div></div><div id="shelfWrap" class="${pay === 'commission' ? 'hidden' : ''}"><label for="storeShelf">Shelf fee ($)</label><div class="two"><input id="storeShelf" type="number" min="0" step="0.01" inputmode="decimal" placeholder="30" value="${num(st.shelfFee) || ''}"><select id="storeShelfPer" aria-label="How often">${['month', 'week', 'year'].map(x => `<option value="${x}" ${(st.shelfPer || 'month') === x ? 'selected' : ''}>per ${x}</option>`).join('')}</select></div><div class="hint">What you pay the store to rent your shelf or space.</div></div><label for="storeNotes">Notes <span class="muted">(optional)</span></label><textarea id="storeNotes" rows="2" maxlength="500" placeholder="Contact, pay-out day, contract dates…">${esc(st.notes || '')}</textarea><div class="actions"><button onclick="saveStore()">${st.id ? 'Save changes' : 'Save store'}</button><button type="button" class="alt" onclick="goBack()">Cancel</button></div></div>${st.id ? `<div class="panel"><h3>Stopped selling here?</h3><p class="muted" style="margin-top:0">Deleting removes the store. Sales already made stay in Reports.</p><div class="actions"><button class="danger" onclick="deleteStore('${st.id}')">Delete store</button></div></div>` : ''}`;
+}
+function pickStorePay(b) {
+    b.parentNode.querySelectorAll('.segopt').forEach(x => {
+        x.classList.toggle('on', x === b);
+        x.setAttribute('aria-checked', String(x === b));
+    });
+    $('commWrap').classList.toggle('hidden', b.dataset.pay === 'shelf');
+    $('shelfWrap').classList.toggle('hidden', b.dataset.pay === 'commission');
+}
+function saveStore() {
+    if (!$('storeName'))
+        return;
+    let name = $('storeName').value.trim(), pay = document.querySelector('.segopt.on[data-pay]')?.dataset.pay || 'commission';
+    let comm = pay === 'shelf' ? 0 : Number($('storeComm').value || 0), shelf = pay === 'commission' ? 0 : Number($('storeShelf').value || 0);
+    if (!name)
+        return appAlert('Enter the store name.');
+    if (pay !== 'shelf' && (!Number.isFinite(comm) || comm <= 0 || comm > 100))
+        return appAlert('Enter the commission as a percent between 0 and 100.');
+    if (pay !== 'commission' && (!Number.isFinite(shelf) || shelf <= 0))
+        return appAlert('Enter the shelf fee.');
+    data.stores ||= [];
+    let st = data.stores.find(x => x.id === storeEditing);
+    if (!st) {
+        st = { id: id(), items: {}, created: localToday() };
+        data.stores.push(st);
+    }
+    Object.assign(st, { name, location: $('storeLocation').value.trim(), commission: comm, shelfFee: shelf, shelfPer: pay === 'commission' ? undefined : $('storeShelfPer').value, notes: $('storeNotes').value.trim() });
+    save();
+    mpTab = 'stores';
+    lsSet('csMpTab', 'stores');
+    view('markets');
+    toast(storeEditing ? 'Store saved.' : `${name} added.`);
+}
+async function deleteStore(sid) {
+    let st = (data.stores || []).find(x => x.id === sid);
+    if (!st || !await appConfirm(`Delete ${st.name}?\n\nSales already made stay in Reports.`, { ok: 'Delete', danger: true }))
+        return;
+    let snap = undoSnapshot();
+    data.stores = data.stores.filter(x => x.id !== sid);
+    save();
+    view('markets');
+    offerUndo(snap, `${st.name} deleted.`);
+}
+function openStore(id) { editStore(id); } // the full store page (stock, sales, fees) comes next
 const TODO_SUGGESTIONS = ['Pack float / change', 'Charge card reader', 'Price tags & signs', 'Table & tablecloth', 'Display stands', 'Shopping bags', 'Business cards', 'Snacks & water'];
 function curMarket() {
     return data.markets.find(x => x.id === marketSelected);

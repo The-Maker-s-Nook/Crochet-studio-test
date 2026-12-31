@@ -282,7 +282,7 @@ function closeModal() {
     $('modal')?.remove();
 }
 // ---- Undo after deleting (a few seconds to change your mind) ----
-const UNDO_KEYS = ['products', 'materials', 'markets', 'reminders', 'materialCategories'];
+const UNDO_KEYS = ['products', 'materials', 'markets', 'stores', 'reminders', 'materialCategories'];
 let undoState = null;
 function undoSnapshot() {
     return JSON.stringify(Object.fromEntries(UNDO_KEYS.map(k => [k, data[k]])));
