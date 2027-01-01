@@ -645,3 +645,10 @@ nav button.wide{flex:1.4}
 .tbopts{display:grid;gap:4px;margin-top:14px}
 .tbopts button{width:100%}
 .tbopts .hint{margin:0 0 10px}
+/* Store payouts */
+.payline{margin-top:8px;display:flex;align-items:center;gap:6px;font-size:14px}
+.owedbox{display:flex;align-items:center;gap:12px;margin-top:14px;padding:14px;border-radius:16px;background:var(--gold-soft);color:var(--gold-ink)}
+.owedbox .owedlbl{font-weight:800}.owedbox .stat{color:var(--gold-ink)}.owedbox .muted{color:var(--gold-ink);font-size:13px}
+.seg.paymeth{display:grid;grid-template-columns:1fr 1fr;border-radius:20px}
+.sellopts{margin:4px 0 12px}
+.shelfbtns{display:flex;flex-wrap:wrap;gap:4px 18px}

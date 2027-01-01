@@ -14,7 +14,7 @@ Object.assign(ICONS, {
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'
 });
 const RECEIPT_PAY = [['card', 'Card'], ['cash', 'Cash'], ['etransfer', 'E-transfer']];
-const CAT_PILL = { Materials: 'c-yarn', Supplies: 'c-supplies', Packaging: 'c-packaging', 'Booth fees': 'c-booth', Shipping: 'c-shipping', 'Gas & travel': 'c-gas', 'Displays & booth': 'c-booth' };
+const CAT_PILL = { Materials: 'c-yarn', Supplies: 'c-supplies', Packaging: 'c-packaging', 'Booth fees': 'c-booth', 'Shelf fees': 'c-booth', Shipping: 'c-shipping', 'Gas & travel': 'c-gas', 'Displays & booth': 'c-booth' };
 let receiptRange = 'month', receiptCat = 'all', receiptQ = '', receiptOnly = '', receiptOpen = null, receiptDraft = null;
 
 const receiptsAll = () => (data.expenses || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)));
@@ -294,7 +294,7 @@ function pickReceiptCat(c) {
 }
 function receiptCatHint(c) {
     let k = expenseKind({ category: c });
-    return !c ? 'Pick one so Reports can group your spending.' : k === 'material' ? 'Kept as proof. Supply costs already count in Material costs on each sale, so this isn’t taken off profit again.' : k === 'proof' ? 'Kept as proof of the booth fee. The booth cost still comes from the market.' : 'Counted as an Other expense, taken off profit before tax.';
+    return !c ? 'Pick one so Reports can group your spending.' : k === 'material' ? 'Kept as proof. Supply costs already count in Material costs on each sale, so this isn’t taken off profit again.' : k === 'proof' ? (c === 'Shelf fees' ? 'Kept as proof of the shelf fee. The fee is already counted from the store’s settings.' : 'Kept as proof of the booth fee. The booth cost still comes from the market.') : 'Counted as an Other expense, taken off profit before tax.';
 }
 async function addReceiptCat() {
     openModal(`<div class="row"><h2 style="margin:0">New category</h2>${closeX()}</div><label for="rcName">Category name</label><input id="rcName" placeholder="e.g. Classes, Printing" autocapitalize="words" onkeydown="if(event.key==='Enter')saveReceiptCat()"><p class="hint">New categories count as Other expenses, taken off profit before tax.</p><div class="actions"><button onclick="saveReceiptCat()">Add category</button></div>`);

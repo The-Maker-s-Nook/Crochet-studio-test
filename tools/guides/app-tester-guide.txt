@@ -91,6 +91,9 @@ Someone opening the app for the first time is asked a few quick questions. Every
 - **Sold:** tap **Record what sold**, tap + for each item the store sold, then **Confirm sold** (one Undo covers them all).
 - **Take back:** choose **Back with me** (back into your stock), **Damaged, can't sell**, or **Damaged, replace with a new one**.
 - **Costs:** on the store page, tap **+ Add shipping, finders fee or other cost**. These come off what you kept from that store in Reports.
+- **Shelf fee:** set how often you pay it (every month, 2 weeks or week) and tick **Tax is added to this fee** if the store charges tax on it. Reports count it as paid on that schedule until you tap **Stop shelf fee** on the store page. Add the receipt with **+ Add shelf fee receipt** (kept as proof, not counted twice).
+- **Payouts:** on the store, pick how it pays you (**Credit card**, **E-transfer**, **Cash**, or **Other** and type it). **Payout frequency** is just a note for you. Reports › Stores shows **How stores paid you**.
+- **Recording sales:** set the **Date sold** if the store told you later, and pick **Already paid** or **Waiting on payout**. Waiting sales show as **Owed to you** on the store page until you tap **Mark paid**.
 - **Wrong date?** Tap an item's date to change it.
 - **Directions:** tap **Directions** beside the store's address.
 
@@ -156,6 +159,7 @@ Use the app as you normally would for your business. If you can, try each of the
 [] Add a shipping cost to a store (store page › Costs) and see it in Reports › Stores
 [] Change an item's price at a store, and try Take back › Damaged, replace with a new one
 [] If you sell wholesale to a store: add it as a Wholesale store and drop something off
+[] Record a store sale as Waiting on payout, then tap Mark paid
 [] Take a card payment with Stripe Tap to Pay (Android) or Square, then refund it
 [] Snap a receipt from Home and find it in Receipts
 [] Open a pattern, draw on it, add a note, close it and open it again

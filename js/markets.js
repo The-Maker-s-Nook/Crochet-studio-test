@@ -97,7 +97,7 @@ function storeTerms(st) {
     let t = [];
     if (st.wholesale) t.push(`Wholesale · ${num(st.discount)}% off`);
     if (num(st.commission)) t.push(`${num(st.commission)}% commission`);
-    if (num(st.shelfFee)) t.push(`${cash(st.shelfFee).replace('.00', '')}/month shelf`);
+    if (num(st.shelfFee)) t.push(`${cash(st.shelfFee).replace('.00', '')}/${{ week: 'week', '2weeks': '2 weeks' }[st.shelfFreq] || 'month'} shelf${st.shelfEnd ? ' (stopped)' : ''}`);
     if (!st.wholesale && num(st.markup)) t.push(`Prices +${num(st.markup)}%`);
     return t.length ? t.join(' · ') : 'No fees set';
 }
@@ -123,7 +123,34 @@ function storeForm() {
     let st = (data.stores || []).find(x => x.id === storeEditing) || {};
     let on = st.id ? { commission: num(st.commission) > 0, shelf: num(st.shelfFee) > 0, wholesale: !!st.wholesale } : { commission: true, shelf: false, wholesale: false };
     const box = (k, t, sub) => `<button type="button" class="segopt checkopt ${on[k] ? 'on' : ''}" role="checkbox" aria-checked="${on[k]}" data-pay="${k}" onclick="toggleStorePay(this)"><span class="checkbox" aria-hidden="true">${ic('check', 14)}</span><span class="grow"><b>${t}</b><span class="muted">${sub}</span></span></button>`;
-    return `${backBtn()}<div class="panel" style="margin-top:12px"><h2>${st.id ? 'Edit store' : 'New store'}</h2><label for="storeName">Store name</label><input id="storeName" placeholder="The Cozy Corner Boutique" value="${esc(st.name || '')}">${addressField('storeLocation', st.location || '')}<label id="payLbl">How the store is paid <span class="muted" style="font-weight:500">· check all that apply</span></label><div class="checklist" role="group" aria-labelledby="payLbl">${box('commission', 'Commission', 'The store keeps a % of each sale')}${box('shelf', 'Shelf fee', 'You pay a set amount each month')}${box('wholesale', 'Wholesale', 'They buy it up front at a discount')}</div><div id="payNote" class="hint ${on.wholesale ? '' : 'hidden'}">Wholesale stores don’t take commission.</div><div id="commWrap" class="${on.commission ? '' : 'hidden'}"><label for="storeComm">Commission (%)</label><input id="storeComm" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="25" value="${num(st.commission) || ''}"><div class="hint">The store keeps this much of each sale.</div></div><div id="shelfWrap" class="${on.shelf ? '' : 'hidden'}"><label for="storeShelf">Monthly shelf fee ($)</label><input id="storeShelf" type="number" min="0" step="0.01" inputmode="decimal" placeholder="30" value="${num(st.shelfFee) || ''}"><div class="hint">What you pay the store to rent your shelf or space.</div></div><div id="wholeWrap" class="${on.wholesale ? '' : 'hidden'}"><label for="storeDisc">Wholesale discount (%)</label><input id="storeDisc" type="number" min="0" max="100" step="1" inputmode="decimal" placeholder="30" value="${num(st.discount) || ''}"><div class="hint">The store pays you up front, at this much off your price, rounded to the nearest dollar. Each drop-off counts as a sale on the day you drop it off. You can change any item’s price on the store page.</div></div><div id="markWrap" class="${on.wholesale ? 'hidden' : ''}"><label for="storeMarkup">Store markup (%) <span class="muted">(optional)</span></label><input id="storeMarkup" type="number" min="0" max="500" step="1" inputmode="decimal" placeholder="20" value="${num(st.markup) || ''}"><div class="hint">Raises your prices at this store by this much, rounded to the nearest dollar. Leave it blank to use your normal prices. You can change any item’s price on the store page.</div></div><label for="storeNotes">Notes <span class="muted">(optional)</span></label><textarea id="storeNotes" rows="2" maxlength="500" placeholder="Contact, pay-out day, contract dates…">${esc(st.notes || '')}</textarea><div class="actions"><button onclick="saveStore()">${st.id ? 'Save changes' : 'Save store'}</button><button type="button" class="alt" onclick="goBack()">Cancel</button></div></div>${st.id ? `<div class="panel"><h3>Stopped selling here?</h3><p class="muted" style="margin-top:0">Deleting removes the store. Sales already made stay in Reports.</p><div class="actions"><button class="danger" onclick="deleteStore('${st.id}')">Delete store</button></div></div>` : ''}`;
+    return `${backBtn()}<div class="panel" style="margin-top:12px"><h2>${st.id ? 'Edit store' : 'New store'}</h2><label for="storeName">Store name</label><input id="storeName" placeholder="The Cozy Corner Boutique" value="${esc(st.name || '')}">${addressField('storeLocation', st.location || '')}<label id="payLbl">How the store is paid <span class="muted" style="font-weight:500">· check all that apply</span></label><div class="checklist" role="group" aria-labelledby="payLbl">${box('commission', 'Commission', 'The store keeps a % of each sale')}${box('shelf', 'Shelf fee', 'You pay a set amount each month')}${box('wholesale', 'Wholesale', 'They buy it up front at a discount')}</div><div id="payNote" class="hint ${on.wholesale ? '' : 'hidden'}">Wholesale stores don’t take commission.</div><div id="commWrap" class="${on.commission ? '' : 'hidden'}"><label for="storeComm">Commission (%)</label><input id="storeComm" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="25" value="${num(st.commission) || ''}"><div class="hint">The store keeps this much of each sale.</div></div><div id="shelfWrap" class="${on.shelf ? '' : 'hidden'}"><label for="storeShelf">Shelf fee ($)</label><input id="storeShelf" type="number" min="0" step="0.01" inputmode="decimal" placeholder="30" value="${num(st.shelfFee) || ''}" oninput="shelfTaxLine()"><div class="hint">What you pay the store to rent your shelf or space.</div><label for="storeShelfFreq">How often you pay it</label><select id="storeShelfFreq" class="fancy">${[['month', 'Every month'], ['2weeks', 'Every 2 weeks'], ['week', 'Every week']].map(([k, t]) => `<option value="${k}" ${(st.shelfFreq || 'month') === k ? 'selected' : ''}>${t}</option>`).join('')}</select><label class="check" style="margin-top:12px"><input type="checkbox" id="storeShelfTax" ${st.shelfTax ? 'checked' : ''} onchange="shelfTaxLine()"> Tax is added to this fee</label><div id="shelfTaxLine" class="hint">${esc(shelfTaxText(num(st.shelfFee), st.shelfTax))}</div><div class="hint">Reports count this fee as paid on this schedule from when you started at the store, until you tap Stop shelf fee on the store page.</div></div><div id="wholeWrap" class="${on.wholesale ? '' : 'hidden'}"><label for="storeDisc">Wholesale discount (%)</label><input id="storeDisc" type="number" min="0" max="100" step="1" inputmode="decimal" placeholder="30" value="${num(st.discount) || ''}"><div class="hint">The store pays you up front, at this much off your price, rounded to the nearest dollar. Each drop-off counts as a sale on the day you drop it off. You can change any item’s price on the store page.</div></div><div id="markWrap" class="${on.wholesale ? 'hidden' : ''}"><label for="storeMarkup">Store markup (%) <span class="muted">(optional)</span></label><input id="storeMarkup" type="number" min="0" max="500" step="1" inputmode="decimal" placeholder="20" value="${num(st.markup) || ''}"><div class="hint">Raises your prices at this store by this much, rounded to the nearest dollar. Leave it blank to use your normal prices. You can change any item’s price on the store page.</div></div><h3 style="margin:22px 0 0">Payouts</h3><label id="payMethLbl">How the store pays you</label><div class="seg paymeth" role="radiogroup" aria-labelledby="payMethLbl">${STORE_PAY.map(([k, t]) => `<button type="button" role="radio" aria-checked="${(st.payMethod || 'etransfer') === k}" class="${(st.payMethod || 'etransfer') === k ? 'on' : ''}" data-m="${k}" onclick="pickStorePayMethod(this)">${t}</button>`).join('')}</div><input id="storePayOther" class="${st.payMethod === 'other' ? '' : 'hidden'}" style="margin-top:8px" maxlength="40" placeholder="Type how they pay you, like Store portal or Cheque" value="${esc(st.payOther || '')}"><div class="hint">Saved with every sale at this store, so Reports can show how you were paid.</div><label for="storePayFreq">Payout frequency <span class="muted">(optional)</span></label><input id="storePayFreq" maxlength="60" placeholder="Monthly, around the 1st" value="${esc(st.payFreq || '')}"><div class="hint">Just for reference. It shows on the store page.</div><label for="storeNotes">Notes <span class="muted">(optional)</span></label><textarea id="storeNotes" rows="2" maxlength="500" placeholder="Contact, contract dates…">${esc(st.notes || '')}</textarea><div class="actions"><button onclick="saveStore()">${st.id ? 'Save changes' : 'Save store'}</button><button type="button" class="alt" onclick="goBack()">Cancel</button></div></div>${st.id ? `<div class="panel"><h3>Stopped selling here?</h3><p class="muted" style="margin-top:0">Deleting removes the store. Sales already made stay in Reports.</p><div class="actions"><button class="danger" onclick="deleteStore('${st.id}')">Delete store</button></div></div>` : ''}`;
+}
+const STORE_PAY = [['card', 'Credit card'], ['etransfer', 'E-transfer'], ['cash', 'Cash'], ['other', 'Other']];
+// How a store sale was paid, for Reports
+function storePayLabel(pay) {
+    if (!pay)
+        return 'Not recorded';
+    if (pay.method === 'other')
+        return pay.note || 'Other';
+    return (STORE_PAY.find(x => x[0] === pay.method) || [, pay.method === 'wholesale' ? 'Wholesale' : pay.method === 'store' ? 'Not recorded' : 'Not recorded'])[1];
+}
+const storePayment = st => ({ method: st.payMethod || 'etransfer', ...(st.payMethod === 'other' && st.payOther ? { note: st.payOther } : {}) });
+function pickStorePayMethod(b) {
+    b.parentNode.querySelectorAll('button').forEach(x => {
+        x.classList.toggle('on', x === b);
+        x.setAttribute('aria-checked', String(x === b));
+    });
+    $('storePayOther').classList.toggle('hidden', b.dataset.m !== 'other');
+    if (b.dataset.m === 'other')
+        $('storePayOther').focus();
+}
+function shelfTaxText(fee, on) {
+    let r = num(data.settings.taxRate);
+    return on ? (r ? `${cash(fee)} + ${r}% tax = ${cash(round2(fee * (1 + r / 100)))} each time.${data.settings.notClaimingTax ? '' : ' Since you claim sales tax back, Reports count the fee before tax, like your receipts.'}` : 'Add your sales tax rate in Settings › Finances › Tax to see the total.') : '';
+}
+function shelfTaxLine() {
+    if ($('shelfTaxLine'))
+        $('shelfTaxLine').textContent = shelfTaxText(Number($('storeShelf')?.value || 0), $('storeShelfTax')?.checked);
 }
 function toggleStorePay(b) {
     let set = (k, v) => {
@@ -172,7 +199,10 @@ function saveStore() {
     }
     if (st.lots?.length && !!st.wholesale !== whole)
         return appAlert(whole ? 'Take everything back from this store before switching it to wholesale.' : 'Take everything back from this store before switching it away from wholesale.');
-    Object.assign(st, { name, location: $('storeLocation').value.trim(), commission: comm, shelfFee: shelf, wholesale: whole, discount: disc, markup, notes: $('storeNotes').value.trim() });
+    let payMethod = document.querySelector('.paymeth button.on')?.dataset.m || 'etransfer', payOther = $('storePayOther').value.trim();
+    if (payMethod === 'other' && !payOther)
+        return appAlert('Type how the store pays you, or pick Credit card, E-transfer or Cash.');
+    Object.assign(st, { name, location: $('storeLocation').value.trim(), commission: comm, shelfFee: shelf, shelfFreq: $('storeShelfFreq').value, shelfTax: shelf ? $('storeShelfTax').checked : false, wholesale: whole, discount: disc, markup, payMethod, payOther: payMethod === 'other' ? payOther : '', payFreq: $('storePayFreq').value.trim(), notes: $('storeNotes').value.trim() });
     save();
     mpTab = 'stores';
     lsSet('csMpTab', 'stores');
@@ -202,7 +232,36 @@ function openStore(sid) {
     go('storeDetail', () => { storeSelected = sid; });
 }
 const daysSince = d => Math.max(0, Math.round((new Date(localToday() + 'T12:00:00') - new Date(d + 'T12:00:00')) / 864e5));
-let storeSellMode = false, storeSellQty = {}, lotDateEdit = null, lotPriceEdit = null;
+let storeSellMode = false, storeSellQty = {}, lotDateEdit = null, lotPriceEdit = null, storeSellDate = '', storeSellPaid = 'paid';
+// Record what sold: the date it sold, and whether the store has paid you for it yet
+function storeSellOptions() {
+    let d = storeSellDate || localToday();
+    return `<div class="sellopts"><label for="sellDate" style="margin-top:0">Date sold</label><input id="sellDate" type="date" value="${esc(d)}" max="${localToday()}" onchange="storeSellDate=this.value"><div class="hint">Defaults to today. Change it if the store told you later, so it lands in the right month.</div><label id="paidLbl">Paid yet?</label><div class="seg" role="radiogroup" aria-labelledby="paidLbl">${[['paid', 'Already paid'], ['waiting', 'Waiting on payout']].map(([k, t]) => `<button type="button" role="radio" aria-checked="${storeSellPaid === k}" class="${storeSellPaid === k ? 'on' : ''}" onclick="storeSellPaid='${k}';render()">${t}</button>`).join('')}</div><div class="hint">${storeSellPaid === 'waiting' ? 'These show as owed to you on this page until you tap Mark paid.' : 'Use Waiting on payout if the store tells you what sold before it pays you.'}</div></div>`;
+}
+// Owed to you: store sales recorded as waiting on payout (what you get after commission)
+function storeOwed(st) {
+    let w = data.sales.filter(x => x.storeId === st.id && x.payout === 'waiting');
+    return { n: w.length, amt: round2(w.reduce((t, x) => t + lineRev(x) * (1 - num(st.commission) / 100), 0)) };
+}
+function owedBox(st) {
+    let o = storeOwed(st);
+    if (!o.n)
+        return '';
+    return `<div class="owedbox"><div class="grow"><div class="owedlbl">Owed to you</div><div class="stat">${cash(o.amt)}</div><div class="muted">${o.n} sale${o.n === 1 ? '' : 's'} waiting on payout</div></div><button class="small" onclick="markStorePaid('${st.id}')">Mark paid</button></div>`;
+}
+async function markStorePaid(sid) {
+    let st = (data.stores || []).find(x => x.id === sid), o = st && storeOwed(st);
+    if (!o?.n || !await appConfirm(`Mark ${cash(o.amt)} from ${st.name} as paid?`, { ok: 'Mark paid' }))
+        return;
+    let snap = undoSnapshot(), today = localToday();
+    for (let x of data.sales.filter(x => x.storeId === sid && x.payout === 'waiting')) {
+        x.payout = 'paid';
+        x.paidOn = today;
+    }
+    save();
+    render();
+    offerUndo(snap, `${cash(o.amt)} from ${st.name} marked paid.`);
+}
 function storeDetail() {
     let st = curStore();
     if (!st)
@@ -217,7 +276,7 @@ function storeDetail() {
         let date = lotDateEdit === l.id ? `<div class="lotdate"><input type="date" id="lotDate" value="${esc(l.added)}" max="${localToday()}" aria-label="Date dropped off"><button class="small" onclick="saveLotDate('${l.id}')">Save</button><button class="alt small" onclick="lotDateEdit=null;render()">Cancel</button></div>` : `<button class="lotage linkish ${d >= 90 ? 'old' : ''}" onclick="lotDateEdit='${l.id}';render()" aria-label="Change the drop-off date">${ic('clock', 13)} In since ${esc(shortDate(l.added))} · ${d === 0 ? 'today' : d + ' day' + (d === 1 ? '' : 's')}${d >= 90 ? ' · sitting a while' : ''} <span class="editlink">Edit</span></button>`;
         return `<div class="lotrow ${n ? 'on' : ''}"><div class="grow"><b>${esc(p.name)}</b>${p.variation ? ` <span class="muted">${esc(p.variation)}</span>` : ''}<div class="muted">${l.qty} at the store · ${lotPriceLine(l, p)}</div>${date}</div>${storeSellMode ? `<div class="qty"><button type="button" class="alt small" onclick="setSellQty('${l.id}',${n - 1})">−</button><b style="min-width:22px;text-align:center">${n}</b><button type="button" class="alt small" onclick="setSellQty('${l.id}',${n + 1})">+</button></div>` : `<div class="lotbtns"><button class="alt small" onclick="takeBackSheet('${l.id}')">Take back</button></div>`}</div>`;
     };
-    return `${backBtn()}<div class="panel" style="margin-top:12px"><div class="row" style="align-items:flex-start"><h2 style="margin-bottom:2px">${esc(st.name)}</h2><button class="alt" onclick="editStore('${st.id}')">Edit</button></div><div class="row" style="align-items:center;justify-content:flex-start;gap:8px;margin-top:2px"><span class="muted">${ic('pin', 13)} ${esc(st.location || 'Address not set')}</span>${st.location ? `<button class="alt small" onclick="storeDirections()">Directions ↗</button>` : ''}</div><div style="margin-top:8px"><span class="pill">${esc(storeTerms(st))}</span></div>${st.notes ? `<p class="muted" style="white-space:pre-wrap">${esc(st.notes)}</p>` : ''}<div class="grid keep2" style="margin-top:12px"><div><div class="muted">Items at store</div><div class="stat">${items}</div></div>${whole ? `<div><div class="muted">Paid to you</div><div class="stat">${cash(sold).replace('.00', '')}</div></div><div><div class="muted">Sold by store</div><div class="stat">${soldByStore} item${soldByStore === 1 ? '' : 's'}</div></div>` : `<div><div class="muted">Worth</div><div class="stat">${cash(value).replace('.00', '')}</div></div><div><div class="muted">Sold so far</div><div class="stat">${cash(sold).replace('.00', '')}</div></div>`}</div></div>${storeSellMode ? '' : `<div class="panel"><div class="actions" style="margin-top:0"><button onclick="storeAddOpen=!storeAddOpen;render()">${storeAddOpen ? 'Close' : '+ Add inventory'}</button></div>${storeAddOpen ? storeAddPanel() : ''}</div>`}<div class="panel"><div class="row"><h3>At the store</h3>${lots.length ? `<button class="${storeSellMode ? 'danger' : 'aqua'} small" onclick="toggleStoreSell()">${storeSellMode ? 'Cancel' : whole ? 'Mark what sold' : 'Record what sold'}</button>` : ''}</div>${storeSellMode ? `<p class="hint">Tap + for each item the store sold. ${whole ? 'This just keeps your records. You were already paid when you dropped them off.' : 'Nothing changes until you tap Confirm sold.'}</p>` : ''}${lots.map(lotRow).join('') || '<p class="muted">Nothing at this store yet. Tap + Add inventory when you drop items off.</p>'}${storeSellMode ? `<div class="actions"><button onclick="confirmStoreSold()" ${picked ? '' : 'disabled'}>Confirm sold${picked ? ` (${picked})` : ''}</button></div>` : `<p class="hint">${whole ? 'You were paid when you dropped these off. Mark what sold just keeps your records, it doesn’t add money.' : 'Items at a store can’t be packed for a market until you take them back.'} Tap a date or price to change it.</p>`}</div>${storeCostsPanel(st)}`;
+    return `${backBtn()}<div class="panel" style="margin-top:12px"><div class="row" style="align-items:flex-start"><h2 style="margin-bottom:2px">${esc(st.name)}</h2><button class="alt" onclick="editStore('${st.id}')">Edit</button></div><div class="row" style="align-items:center;justify-content:flex-start;gap:8px;margin-top:2px"><span class="muted">${ic('pin', 13)} ${esc(st.location || 'Address not set')}</span>${st.location ? `<button class="alt small" onclick="storeDirections()">Directions ↗</button>` : ''}</div><div style="margin-top:8px"><span class="pill">${esc(storeTerms(st))}</span></div><div class="muted payline">${ic('card', 14)} Paid by ${esc(storePayLabel(storePayment(st)).replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()))}${st.payFreq ? ' · ' + esc(st.payFreq) : ''}</div>${st.notes ? `<p class="muted" style="white-space:pre-wrap">${esc(st.notes)}</p>` : ''}<div class="grid keep2" style="margin-top:12px"><div><div class="muted">Items at store</div><div class="stat">${items}</div></div>${whole ? `<div><div class="muted">Paid to you</div><div class="stat">${cash(sold).replace('.00', '')}</div></div><div><div class="muted">Sold by store</div><div class="stat">${soldByStore} item${soldByStore === 1 ? '' : 's'}</div></div>` : `<div><div class="muted">Worth</div><div class="stat">${cash(value).replace('.00', '')}</div></div><div><div class="muted">Sold so far</div><div class="stat">${cash(sold).replace('.00', '')}</div></div>`}</div>${owedBox(st)}</div>${storeSellMode ? '' : `<div class="panel"><div class="actions" style="margin-top:0"><button onclick="storeAddOpen=!storeAddOpen;render()">${storeAddOpen ? 'Close' : '+ Add inventory'}</button></div>${storeAddOpen ? storeAddPanel() : ''}</div>`}<div class="panel"><div class="row"><h3>At the store</h3>${lots.length ? `<button class="${storeSellMode ? 'danger' : 'aqua'} small" onclick="toggleStoreSell()">${storeSellMode ? 'Cancel' : whole ? 'Mark what sold' : 'Record what sold'}</button>` : ''}</div>${storeSellMode ? `<p class="hint">Tap + for each item the store sold. ${whole ? 'This just keeps your records. You were already paid when you dropped them off.' : 'Nothing changes until you tap Confirm sold.'}</p>${whole ? '' : storeSellOptions()}` : ''}${lots.map(lotRow).join('') || '<p class="muted">Nothing at this store yet. Tap + Add inventory when you drop items off.</p>'}${storeSellMode ? `<div class="actions"><button onclick="confirmStoreSold()" ${picked ? '' : 'disabled'}>Confirm sold${picked ? ` (${picked})` : ''}</button></div>` : `<p class="hint">${whole ? 'You were paid when you dropped these off. Mark what sold just keeps your records, it doesn’t add money.' : 'Items at a store can’t be packed for a market until you take them back.'} Tap a date or price to change it.</p>`}</div>${storeCostsPanel(st)}`;
 }
 // Price at this store (only exists at this store). Tap Change to set it by hand.
 function lotPriceLine(l, p) {
@@ -235,7 +294,7 @@ function saveLotPrice(lid) {
     l.price = round2(v);
     // Wholesale: they paid this price, so the sale follows it
     for (let s of data.sales.filter(x => x.lotId === lid))
-        s.price = l.price;
+        s.price = s.listPrice = l.price;
     lotPriceEdit = null;
     save();
     render();
@@ -244,15 +303,50 @@ function saveLotPrice(lid) {
 // Store › Costs: the store's own fees, plus shipping and other receipts tied to this store.
 function storeCostsPanel(st) {
     let ex = (data.expenses || []).filter(e => e.storeId === st.id).sort((a, b) => String(a.date).localeCompare(String(b.date))), total = round2(ex.reduce((a, e) => a + num(e.amount), 0));
-    return `<div class="panel costs" style="margin-top:12px"><h3>Costs</h3>${num(st.shelfFee) ? `<div class="row"><span>Shelf fee</span><b>${cash(st.shelfFee)}/month</b></div>` : ''}${num(st.commission) ? `<div class="row"><span>Commission</span><b>${num(st.commission)}% of each sale</b></div>` : ''}${st.wholesale ? `<div class="row"><span>Wholesale discount</span><b>${num(st.discount)}% off</b></div>` : ''}${!st.wholesale && num(st.markup) ? `<div class="row"><span>Your prices here</span><b>+${num(st.markup)}%</b></div>` : ''}${ex.map(e => expenseRow(e, false)).join('')}<button class="linkbtn addexp" onclick="newStoreExpense('${st.id}')">+ Add shipping, finders fee or other cost</button>${ex.length ? `<div class="row tot"><b>Shipping, fees and other costs</b><b>${cash(total)}</b></div>` : ''}<p class="hint">These come off what you kept from this store in Reports, and count as expenses like any receipt.</p></div>`;
+    return `<div class="panel costs" style="margin-top:12px"><h3>Costs</h3>${num(st.shelfFee) ? shelfCostRow(st) : ''}${num(st.commission) ? `<div class="row"><span>Commission</span><b>${num(st.commission)}% of each sale</b></div>` : ''}${st.wholesale ? `<div class="row"><span>Wholesale discount</span><b>${num(st.discount)}% off</b></div>` : ''}${!st.wholesale && num(st.markup) ? `<div class="row"><span>Your prices here</span><b>+${num(st.markup)}%</b></div>` : ''}${ex.map(e => expenseRow(e, false)).join('')}<button class="linkbtn addexp" onclick="newStoreExpense('${st.id}')">+ Add shipping, finders fee or other cost</button>${ex.length ? `<div class="row tot"><b>Shipping, fees and other costs</b><b>${cash(total)}</b></div>` : ''}<p class="hint">These come off what you kept from this store in Reports, and count as expenses like any receipt.</p></div>`;
 }
-function newStoreExpense(sid) {
+function newStoreExpense(sid, cat = 'Shipping') {
     newExpense(null);
     if (!receiptDraft)
         return;
     receiptDraft.storeId = sid;
-    receiptDraft.category = 'Shipping';
+    receiptDraft.category = cat;
     render();
+}
+const SHELF_FREQ = { month: 'month', '2weeks': '2 weeks', week: 'week' };
+function shelfCostRow(st) {
+    let per = SHELF_FREQ[st.shelfFreq] || 'month', r = num(data.settings.taxRate), each = st.shelfTax && r ? `${cash(st.shelfFee)} + tax = ${cash(round2(num(st.shelfFee) * (1 + r / 100)))}` : cash(st.shelfFee);
+    if (st.shelfEnd)
+        return `<div class="row"><span>Shelf fee <span class="muted block">Stopped ${esc(shortDate(st.shelfEnd))}</span></span><b class="muted">${each}/${per}</b></div><button class="linkbtn addexp" onclick="restartShelfFee('${st.id}')">Start shelf fee again</button>`;
+    return `<div class="row"><span>Shelf fee <span class="muted block">Counted as paid every ${per}</span></span><b>${each}/${per}</b></div><div class="shelfbtns"><button class="linkbtn addexp" onclick="newStoreExpense('${st.id}','Shelf fees')">+ Add shelf fee receipt</button><button class="linkbtn addexp" onclick="stopShelfFee('${st.id}')">Stop shelf fee</button></div>`;
+}
+async function stopShelfFee(sid) {
+    let st = (data.stores || []).find(x => x.id === sid);
+    if (!st || !await appConfirm(`Stop counting the shelf fee for ${st.name}?\n\nReports stop counting it from today. Fees already counted stay.`, { ok: 'Stop shelf fee' }))
+        return;
+    st.shelfEnd = localToday();
+    save();
+    render();
+    toast('Shelf fee stopped.');
+}
+function restartShelfFee(sid) {
+    let st = (data.stores || []).find(x => x.id === sid);
+    if (!st)
+        return;
+    // Stopped by mistake today: just undo it. Otherwise keep the earlier stretch so those fees stay counted, and start a new one today.
+    if (st.shelfEnd === localToday()) {
+        delete st.shelfEnd;
+        save();
+        render();
+        return toast('Shelf fee counted again.');
+    }
+    st.shelfPast ||= [];
+    st.shelfPast.push({ from: st.shelfFrom || st.created || localToday(), to: st.shelfEnd });
+    st.shelfFrom = localToday();
+    delete st.shelfEnd;
+    save();
+    render();
+    toast('Shelf fee counted again.');
 }
 function storeDirections() {
     let st = curStore();
@@ -262,6 +356,8 @@ function storeDirections() {
 function toggleStoreSell() {
     storeSellMode = !storeSellMode;
     storeSellQty = {};
+    storeSellDate = '';
+    storeSellPaid = 'paid';
     storeAddOpen = false;
     render();
 }
@@ -277,7 +373,10 @@ function confirmStoreSold() {
     let st = curStore(), picks = Object.entries(storeSellQty).filter(([, q]) => q > 0);
     if (!st || !picks.length)
         return;
-    let snap = undoSnapshot(), n = 0, now = new Date().toISOString();
+    let day = $('sellDate')?.value || storeSellDate || localToday();
+    if (day > localToday())
+        return appAlert('The date sold can’t be in the future.');
+    let snap = undoSnapshot(), n = 0, now = (day === localToday() ? new Date() : new Date(day + 'T12:00:00')).toISOString(), waiting = storeSellPaid === 'waiting';
     for (let [lid, q] of picks) {
         let l = st.lots.find(x => x.id === lid), p = l && product(l.productId);
         if (!p)
@@ -286,20 +385,22 @@ function confirmStoreSold() {
         l.qty -= q;
         if (st.wholesale) {
             st.soldLog ||= [];
-            st.soldLog.push({ productId: p.id, qty: q, date: localToday() });
+            st.soldLog.push({ productId: p.id, qty: q, date: day });
         }
         else {
             p.stock = Math.max(0, num(p.stock) - q);
-            data.sales.push({ id: id(), storeId: st.id, productId: p.id, qty: q, listPrice: num(p.price), price: lotPrice(l), disc: 0, tax: 0, date: now, payment: { method: 'store' } });
+            data.sales.push({ id: id(), storeId: st.id, productId: p.id, qty: q, listPrice: lotPrice(l), price: lotPrice(l), disc: 0, tax: 0, date: now, payment: storePayment(st), ...(waiting ? { payout: 'waiting' } : {}) });
         }
         n += q;
     }
     st.lots = st.lots.filter(x => num(x.qty) > 0);
     storeSellMode = false;
     storeSellQty = {};
+    storeSellDate = '';
+    storeSellPaid = 'paid';
     save();
     render();
-    offerUndo(snap, `${n} item${n > 1 ? 's' : ''} ${st.wholesale ? 'marked sold by' : 'sold at'} ${st.name}.`);
+    offerUndo(snap, `${n} item${n > 1 ? 's' : ''} ${st.wholesale ? 'marked sold by' : 'sold at'} ${st.name}.${waiting ? ' Added to Owed to you.' : ''}`);
 }
 function saveLotDate(lid) {
     let l = curStore()?.lots.find(x => x.id === lid), v = $('lotDate')?.value;
@@ -348,7 +449,7 @@ function dropOffLot(st, pid, q, date, opts = {}) {
         l.paid = true;
         p.stock = Math.max(0, num(p.stock) - q);
         if (!opts.free)
-            data.sales.push({ id: id(), storeId: st.id, lotId: l.id, productId: pid, qty: q, listPrice: num(p.price), price: l.price, disc: 0, tax: 0, date: (date === localToday() ? new Date() : new Date(date + 'T12:00:00')).toISOString(), payment: { method: 'wholesale' }, wholesale: true });
+            data.sales.push({ id: id(), storeId: st.id, lotId: l.id, productId: pid, qty: q, listPrice: l.price, price: l.price, disc: 0, tax: 0, date: (date === localToday() ? new Date() : new Date(date + 'T12:00:00')).toISOString(), payment: storePayment(st), wholesale: true });
     }
     st.lots.push(l);
     return l;

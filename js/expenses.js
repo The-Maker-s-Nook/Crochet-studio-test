@@ -2,13 +2,13 @@
 // The receipt screens (list, add/edit, details) are in receipts.js. Every receipt is an expense in data.expenses.
 // Part of The Makers Nook app. Files load in the order listed in index.html.
 
-const EXPENSE_CATS = ['Materials', 'Supplies', 'Packaging', 'Booth fees', 'Shipping', 'Tools', 'Marketing', 'Gas & travel', 'Displays & booth', 'Fees & subscriptions', 'Other'];
+const EXPENSE_CATS = ['Materials', 'Supplies', 'Packaging', 'Booth fees', 'Shelf fees', 'Shipping', 'Tools', 'Marketing', 'Gas & travel', 'Displays & booth', 'Fees & subscriptions', 'Other'];
 // Yarn and supplies are already in Material costs on each sale; booth fees are already on each market.
-const MATERIAL_EXPENSE_CATS = ['Materials', 'Supplies'], PROOF_EXPENSE_CATS = ['Booth fees'];
+const MATERIAL_EXPENSE_CATS = ['Materials', 'Supplies'], PROOF_EXPENSE_CATS = ['Booth fees', 'Shelf fees'];
 function expenseCats() {
     return [...EXPENSE_CATS, ...(data.expenseCats || []).filter(c => !EXPENSE_CATS.includes(c))];
 }
-// 'material' (materials, supplies), 'proof' (booth fees) or 'other' (taken off profit as Other expenses)
+// 'material' (materials, supplies), 'proof' (booth and shelf fees) or 'other' (taken off profit as Other expenses)
 function expenseKind(e) {
     return MATERIAL_EXPENSE_CATS.includes(e?.category) ? 'material' : PROOF_EXPENSE_CATS.includes(e?.category) ? 'proof' : 'other';
 }

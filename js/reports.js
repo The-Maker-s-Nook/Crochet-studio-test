@@ -192,9 +192,33 @@ function reportMarkets(r) {
     return `<div class="filters"><div><label for="repRange">Time frame</label>${repRangeSelect(r)}</div><div><label for="repMarket">Market</label>${repMarketSelect(r)}</div></div>${pendingNote()}${noMarketsNote()}<div class="panel herocard"><div class="eyebrow">Profit · ${esc(label)} · ${esc(rangeText(r))}</div><div class="big ${f.profit < 0 ? 'neg' : ''}">${signedCash(f.profit)}</div><div class="muted" style="font-weight:700">from ${cash(f.revenue)} in sales${f.discounts > 0.004 ? ` (${cash(f.full)} at full price)` : ''} · ${f.qty} item${f.qty === 1 ? '' : 's'} sold${f.qty ? ` · ${cash(per)} per item` : ''}</div>${f.revenue || f.booth ? flowBar(f) : ''}<details class="info"><summary>How profit is worked out</summary><p class="hint">${profitNote(f)}</p></details></div>${soldPanel(f)}${paymentsPanel(f)}${discountsPanel(f)}${reportMarket === 'all' ? marketRowsPanel(r) : `<button class="alt btn-wide" onclick="reportMarket='all';render()">Show all markets</button>`}`;
 }
 // ---- Consignment report (mock-up, Dec 30). Commission and shelf fees come from each store's settings; how tax and payouts work waits on testers' answers. ----
-function storeMonths(st, a, b) {
+// Shelf fee per payment. Tax on it counts only if you're not claiming sales tax back (same rule as receipts).
+const shelfWithTax = st => round2(num(st.shelfFee) * (1 + num(data.settings.taxRate) / 100));
+const shelfEach = st => st.shelfTax && data.settings.notClaimingTax ? shelfWithTax(st) : round2(num(st.shelfFee));
+// Shelf fee paid in the time frame: assumed paid every month / 2 weeks / week from when you started there until you stopped it (or now)
+function storeShelf(st, a, b) {
+    if (!num(st.shelfFee))
+        return 0;
+    let first = (st.created || (st.lots || []).map(l => l.added).sort()[0] || localToday());
+    let periods = [...(st.shelfPast || []), { from: st.shelfFrom || first, to: st.shelfEnd || null }];
+    return round2(periods.reduce((t, pd) => t + shelfInPeriod(st, pd, a, b), 0));
+}
+function shelfInPeriod(st, pd, a, b) {
+    let from = Date.parse(pd.from + 'T00:00:00'), start = Math.max(a, from), end = Math.min(b, Date.now(), pd.to ? Date.parse(pd.to + 'T23:59:59') : Infinity);
+    if (!(end > start))
+        return 0;
+    if (st.shelfFreq === 'week' || st.shelfFreq === '2weeks') {
+        let step = (st.shelfFreq === 'week' ? 7 : 14) * 864e5;
+        // payments fall on the start day and every step after; count those inside the time frame
+        let k0 = Math.max(0, Math.ceil((start - from) / step)), k1 = Math.floor((end - from) / step);
+        return shelfEach(st) * Math.max(0, k1 - k0 + 1);
+    }
+    let s = new Date(start), e = new Date(end);
+    return shelfEach(st) * Math.max(1, (e.getFullYear() - s.getFullYear()) * 12 + e.getMonth() - s.getMonth() + 1);
+}
+function storeMonths(st, a, b, endAt) {
     // Whole months the store's shelf fee applies in the time frame: from when you started there to now
-    let start = Math.max(a, Date.parse((st.created || (st.lots || []).map(l => l.added).sort()[0] || localToday()) + 'T00:00:00')), end = Math.min(b, Date.now());
+    let start = Math.max(a, Date.parse((st.created || (st.lots || []).map(l => l.added).sort()[0] || localToday()) + 'T00:00:00')), end = endAt ?? Math.min(b, Date.now());
     if (!(end > start))
         return 0;
     let s = new Date(start), e = new Date(end);
@@ -203,9 +227,27 @@ function storeMonths(st, a, b) {
 function storeFigures(st, a, b) {
     let sales = data.sales.filter(x => x.storeId === st.id && Date.parse(x.date) >= a && Date.parse(x.date) < b);
     let sold = round2(sales.reduce((t, x) => t + lineRev(x), 0)), qty = sales.reduce((t, x) => t + num(x.qty), 0);
-    let commission = round2(sold * num(st.commission) / 100), shelf = round2(num(st.shelfFee) * storeMonths(st, a, b));
+    let commission = round2(sold * num(st.commission) / 100), shelf = storeShelf(st, a, b);
+    let owed = round2(sales.filter(x => x.payout === 'waiting').reduce((t, x) => t + lineRev(x) * (1 - num(st.commission) / 100), 0));
     let costs = round2((data.expenses || []).filter(e => e.storeId === st.id && Date.parse(e.date + 'T12:00:00') >= a && Date.parse(e.date + 'T12:00:00') < b).reduce((t, e) => t + expenseCost(e), 0));
-    return { st, sold, qty, commission, shelf, costs, kept: round2(sold - commission - shelf - costs) };
+    return { st, sold, qty, commission, shelf, costs, owed, kept: round2(sold - commission - shelf - costs) };
+}
+// What stores paid you (sale minus commission), by how they pay, plus what's still owed
+function storePayoutsPanel(r) {
+    let by = new Map(), owed = 0;
+    for (let st of data.stores || [])
+        for (let x of data.sales.filter(x => x.storeId === st.id && Date.parse(x.date) >= r.a && Date.parse(x.date) < r.b)) {
+            let amt = lineRev(x) * (1 - num(st.commission) / 100);
+            if (x.payout === 'waiting') {
+                owed += amt;
+                continue;
+            }
+            let k = storePayLabel(x.payment);
+            by.set(k, (by.get(k) || 0) + amt);
+        }
+    if (!by.size && !owed)
+        return '';
+    return `<div class="section-label">How stores paid you</div><div class="panel">${[...by].sort((p, q) => q[1] - p[1]).map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${cash(round2(v))}</b></div>`).join('')}${owed ? `<div class="kv"><span>Owed to you, not paid yet</span><b style="color:var(--gold-ink)">${cash(round2(owed))}</b></div>` : ''}<p class="hint">What the stores paid you after commission. Shelf fees and costs aren’t taken off here.</p></div>`;
 }
 function reportStores(r) {
     let stores = data.stores || [], rows = stores.map(st => storeFigures(st, r.a, r.b));
@@ -215,7 +257,7 @@ function reportStores(r) {
     let atNow = stores.reduce((a, st) => a + (st.lots || []).reduce((b, l) => b + num(l.qty), 0), 0);
     let slow = stores.flatMap(st => (st.lots || []).filter(l => num(l.qty) > 0 && product(l.productId) && daysSince(l.added) >= 90).map(l => ({ st, l, d: daysSince(l.added) }))).sort((x, y) => y.d - x.d);
     let max = Math.max(1, ...rows.map(x => Math.abs(x.kept)));
-    return `<div class="filters one"><div><label for="repRange">Time frame</label>${repRangeSelect(r)}</div></div><div class="panel herocard"><div class="eyebrow">You kept · Consignment · ${esc(rangeText(r))}</div><div class="big ${t.kept < 0 ? 'neg' : ''}">${signedCash(t.kept)}</div><div class="muted" style="font-weight:700">from ${cash(t.sold)} sold at ${stores.length} store${stores.length === 1 ? '' : 's'} · ${t.qty} item${t.qty === 1 ? '' : 's'}</div></div><div class="grid keep2 tiles"><div class="panel tile"><span class="tic aqua">${ic('tag', 18)}</span><div class="muted">Sold at stores</div><div class="stat">${cash(t.sold)}</div></div><div class="panel tile"><span class="tic pink">${ic('percent', 18)}</span><div class="muted">Commission</div><div class="stat">${cash(t.commission)}</div></div><div class="panel tile"><span class="tic gold">${ic('markets', 18)}</span><div class="muted">Shelf fees</div><div class="stat">${cash(t.shelf)}</div></div>${t.costs ? `<div class="panel tile"><span class="tic lav">${ic('receipt', 18)}</span><div class="muted">Shipping and costs</div><div class="stat">${cash(t.costs)}</div></div>` : ''}<div class="panel tile"><span class="tic lav">${ic('products', 18)}</span><div class="muted">At stores right now</div><div class="stat">${atNow}</div></div></div><div class="section-label">Store by store</div><div class="panel" style="padding-top:8px">${rows.map(x => `<button class="rowbtn" onclick="openStore('${x.st.id}')"><div class="row"><b>${esc(x.st.name)}</b><b class="${x.kept < 0 ? 'neg' : ''}">${signedCash(x.kept)}</b></div><div class="muted">${cash(x.sold)} sold · ${x.qty} item${x.qty === 1 ? '' : 's'}${x.commission ? ` · − ${cash(x.commission)} commission` : ''}${x.shelf ? ` · − ${cash(x.shelf)} shelf` : ''}${x.costs ? ` · − ${cash(x.costs)} shipping and costs` : ''}</div><div class="bar"><div style="width:${Math.max(3, Math.round(Math.abs(x.kept) / max * 100))}%"></div></div></button>`).join('')}</div>${slow.length ? `<div class="section-label">Sitting a while, right now (90+ days)</div><div class="panel">${slow.slice(0, 8).map(({ st, l, d }) => `<div class="kv"><span>${esc(product(l.productId).name)} × ${l.qty} <small>at ${esc(st.name)}</small></span><b>${d} days</b></div>`).join('')}<p class="hint">Think about bringing these home or changing the price.</p></div>` : ''}<p class="hint" style="margin:12px 4px 0">Sales, commission, shelf fees and store costs follow the time frame. “Right now” numbers are what’s at your stores today. Commission and shelf fees are worked out from each store’s settings. Wholesale stores count as sold on the day you drop items off.</p>`;
+    return `<div class="filters one"><div><label for="repRange">Time frame</label>${repRangeSelect(r)}</div></div><div class="panel herocard"><div class="eyebrow">You kept · Consignment · ${esc(rangeText(r))}</div><div class="big ${t.kept < 0 ? 'neg' : ''}">${signedCash(t.kept)}</div><div class="muted" style="font-weight:700">from ${cash(t.sold)} sold at ${stores.length} store${stores.length === 1 ? '' : 's'} · ${t.qty} item${t.qty === 1 ? '' : 's'}</div></div><div class="grid keep2 tiles"><div class="panel tile"><span class="tic aqua">${ic('tag', 18)}</span><div class="muted">Sold at stores</div><div class="stat">${cash(t.sold)}</div></div><div class="panel tile"><span class="tic pink">${ic('percent', 18)}</span><div class="muted">Commission</div><div class="stat">${cash(t.commission)}</div></div><div class="panel tile"><span class="tic gold">${ic('markets', 18)}</span><div class="muted">Shelf fees</div><div class="stat">${cash(t.shelf)}</div></div>${t.costs ? `<div class="panel tile"><span class="tic lav">${ic('receipt', 18)}</span><div class="muted">Shipping and costs</div><div class="stat">${cash(t.costs)}</div></div>` : ''}<div class="panel tile"><span class="tic lav">${ic('products', 18)}</span><div class="muted">At stores right now</div><div class="stat">${atNow}</div></div></div>${storePayoutsPanel(r)}<div class="section-label">Store by store</div><div class="panel" style="padding-top:8px">${rows.map(x => `<button class="rowbtn" onclick="openStore('${x.st.id}')"><div class="row"><b>${esc(x.st.name)}</b><b class="${x.kept < 0 ? 'neg' : ''}">${signedCash(x.kept)}</b></div><div class="muted">${cash(x.sold)} sold · ${x.qty} item${x.qty === 1 ? '' : 's'}${x.commission ? ` · − ${cash(x.commission)} commission` : ''}${x.shelf ? ` · − ${cash(x.shelf)} shelf` : ''}${x.costs ? ` · − ${cash(x.costs)} shipping and costs` : ''}</div><div class="bar"><div style="width:${Math.max(3, Math.round(Math.abs(x.kept) / max * 100))}%"></div></div></button>`).join('')}</div>${slow.length ? `<div class="section-label">Sitting a while, right now (90+ days)</div><div class="panel">${slow.slice(0, 8).map(({ st, l, d }) => `<div class="kv"><span>${esc(product(l.productId).name)} × ${l.qty} <small>at ${esc(st.name)}</small></span><b>${d} days</b></div>`).join('')}<p class="hint">Think about bringing these home or changing the price.</p></div>` : ''}<p class="hint" style="margin:12px 4px 0">Sales, commission, shelf fees and store costs follow the time frame. “Right now” numbers are what’s at your stores today. Commission and shelf fees are worked out from each store’s settings. Wholesale stores count as sold on the day you drop items off.</p>`;
 }
 function reportStock() {
     let md = materialValueData(), stock = data.products.reduce((a, p) => a + num(p.stock), 0), value = data.products.reduce((a, p) => a + num(p.stock) * num(p.price), 0), max = md.rows[0]?.[1] || 1;
