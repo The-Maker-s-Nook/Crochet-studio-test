@@ -65,7 +65,7 @@ Someone opening the app for the first time is asked a few quick questions. Every
 - **No photo yet?** Tap the camera square beside a product to take a photo or pick one.
 - **Filter chips:** All, In stock, Low stock, Out of stock, No tag and Needs a look (no price, no photo, or a material missing an amount or price). Press and hold a chip, then drag it to change the order.
 - **Select:** tick several products (or Select all) to change their **Tag**, **Stock** or **Price** together, or **Delete** them. Every change can be undone.
-- **Tag order:** press and hold a tag, then drag it up or down to put your tags in the order you like.
+- **Custom order:** with **Sort: Custom order** (the default), press and hold a tag or product, then drag it up or down to put them in the order you like. Other sorts (name, price, profit, stock) don't allow dragging.
 - **Time to make:** type the time and pick **minutes** or **hours** from the drop-down.
 - **Profit:** the product form shows your profit per item and what you earn per hour. Sort by **Profit** to see your best sellers for your time.
 

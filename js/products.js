@@ -420,13 +420,18 @@ function toggleFolder(cid) {
     if (e)
         e.innerHTML = productRows();
 }
-let productSort = lsGet('csProductSort', 'name');
-const PROD_SORTS = [['name', 'Name (A–Z)'], ['new', 'Newest first'], ['priceHigh', 'Price (high–low)'], ['priceLow', 'Price (low–high)'], ['profitHigh', 'Profit (high–low)'], ['profitLow', 'Profit (low–high)'], ['stockLow', 'Stock (low–high)'], ['stockHigh', 'Stock (high–low)']];
+let productSort = lsGet('csProductSort', 'custom');
+const PROD_SORTS = [['custom', 'Custom order'], ['name', 'Name (A–Z)'], ['new', 'Newest first'], ['priceHigh', 'Price (high–low)'], ['priceLow', 'Price (low–high)'], ['profitHigh', 'Profit (high–low)'], ['profitLow', 'Profit (low–high)'], ['stockLow', 'Stock (low–high)'], ['stockHigh', 'Stock (high–low)']];
 function sortProducts(list) {
     const nm = p => (p.name || '') + ' ' + (p.variation || ''), pf = p => productProfit(p, p.price)?.profit, last = (x, y, f) => x == null ? (y == null ? 0 : 1) : y == null ? -1 : f(x, y);
     const f = { name: (a, b) => nm(a).localeCompare(nm(b), undefined, { numeric: true, sensitivity: 'base' }), priceHigh: (a, b) => num(b.price) - num(a.price), priceLow: (a, b) => num(a.price) - num(b.price), profitHigh: (a, b) => last(pf(a), pf(b), (x, y) => y - x), profitLow: (a, b) => last(pf(a), pf(b), (x, y) => x - y), stockLow: (a, b) => num(a.stock) - num(b.stock), stockHigh: (a, b) => num(b.stock) - num(a.stock) }[productSort];
     if (productSort === 'new')
         return list.slice().reverse();
+    if (productSort === 'custom') {
+        // Your own order (press and hold, then drag); products not placed yet go at the end, A–Z
+        let o = data.settings.productOrder || [], at = p => { let i = o.indexOf(p.id); return i < 0 ? 1e9 : i; };
+        return list.slice().sort((a, b) => at(a) - at(b) || nm(a).localeCompare(nm(b), undefined, { numeric: true, sensitivity: 'base' }));
+    }
     return f ? list.slice().sort(f) : list;
 }
 function setProductSort(v) {
@@ -434,10 +439,21 @@ function setProductSort(v) {
     lsSet('csProductSort', v);
     $('productList').innerHTML = productRows();
 }
+// Dragging only works on Custom order, and not while searching or filtering
+const canArrange = () => productSort === 'custom' && !productFilter.trim() && (!prodTools() || productChip === 'all') && !productSelectMode;
+reorderHandlers.prod = ids => {
+    // Put the dragged group's products back into the same slots of the full order, in their new order
+    let full = sortProducts(data.products).map(p => p.id), slots = ids.map(i => full.indexOf(i)).filter(i => i >= 0).sort((a, b) => a - b);
+    slots.forEach((slot, k) => full[slot] = ids[k]);
+    data.settings.productOrder = full;
+    save();
+    refreshProductList();
+    flash('Product order saved.');
+};
 // ---- Tags (product categories can now be several per product) ----
 // A-Z until you press and hold a tag and drag it; then your own order is kept
 function tagsInOrder() {
-    return data.settings.tagOrder === 'custom' ? data.productCategories.slice() : data.productCategories.slice().sort(byName);
+    return data.settings.tagOrder === 'custom' && productSort === 'custom' ? data.productCategories.slice() : data.productCategories.slice().sort(byName);
 }
 reorderHandlers.ptag = ids => {
     let by = new Map(data.productCategories.map(c => [c.id, c]));
@@ -488,7 +504,7 @@ function productRows() {
     }
     if (!loose.length && !folders)
         return '<div class="panel muted">' + (narrowed ? `No products match${q.trim() ? ' your search' : ''}${chip !== 'all' ? ` the ${esc(PROD_CHIPS.find(x => x[0] === chip)[1])} filter` : ''}.` : 'No products yet. Tap + Product to add your first one.') + '</div>';
-    return (loose.length ? productGroup(loose) : '') + (folders ? (loose.length ? '<div class="section-label">Tags</div>' : '') + `<div class="folders" data-reorder-list="ptag" data-handle=".folder-head" ${narrowed ? 'data-reorder-off="1"' : ''}>${folders}</div>` : '');
+    return (loose.length ? productGroup(loose) : '') + (folders ? (loose.length ? '<div class="section-label">Tags</div>' : '') + `<div class="folders" data-reorder-list="ptag" data-handle=".folder-head" ${canArrange() ? '' : 'data-reorder-off="1"'}>${folders}</div>` : '');
 }
 function tagModalHtml(pid) {
     let pr = product(pid), cats = tagsInOrder(), on = new Set(ptagIds(pr));
@@ -711,12 +727,12 @@ function refreshProductList() {
 // A group of products: cards, or slim rows in list view
 function productGroup(items, inTag) {
     if (prodTools() && productView === 'list' && !productSelectMode)
-        return `<div class="prodlist">${items.map(p => productListRow(p)).join('')}</div>`;
+        return `<div class="prodlist" ${canArrange() ? 'data-reorder-list="prod" data-handle=".prow-open"' : ''}>${items.map(p => productListRow(p)).join('')}</div>`;
     return `<div class="cardgrid ${productSelectMode && productView === 'list' && prodTools() ? 'picklist-slim' : ''}">${items.map(p => productCard(p, inTag)).join('')}</div>`;
 }
 function productListRow(p) {
     let s = num(p.stock), pr = /^profit/.test(productSort) ? productProfit(p, p.price) : null;
-    return `<div class="prow">${p.photo ? '' : photoSlot('', 'width:42px;height:42px;border-radius:10px;flex:none', 'product', p.id, p.name, true)}<button class="prow-open" onclick="detail('${p.id}')" aria-label="Open ${esc(p.name)}">${p.photo ? thumb(p.photo, 'width:42px;height:42px;border-radius:10px;flex:none') : ''}<span class="grow"><b>${esc(p.name)}</b>${p.variation ? `<span class="muted"> · ${esc(p.variation)}</span>` : ''}<span class="muted block">${cash(p.price)} · <span class="${s <= 0 ? 'outst' : s <= LOW_STOCK ? 'lowst' : ''}">${s <= 0 ? 'Out of stock' : s + ' in stock'}</span>${pr ? ` · <b class="${pr.profit < 0 ? 'neg' : 'pos'}">${cash(pr.profit)} profit</b>` : ''}</span></span></button><div class="prow-step"><button class="alt small" onclick="quickRemove('${p.id}')" aria-label="Remove one ${esc(p.name)} from stock">−</button><b aria-hidden="true">${s}</b><button class="small" onclick="quickAdd('${p.id}')" aria-label="Add one ${esc(p.name)} to stock">+</button></div></div>`;
+    return `<div class="prow" data-rid="${p.id}">${p.photo ? '' : photoSlot('', 'width:42px;height:42px;border-radius:10px;flex:none', 'product', p.id, p.name, true)}<button class="prow-open" onclick="detail('${p.id}')" aria-label="Open ${esc(p.name)}">${p.photo ? thumb(p.photo, 'width:42px;height:42px;border-radius:10px;flex:none') : ''}<span class="grow"><b>${esc(p.name)}</b>${p.variation ? `<span class="muted"> · ${esc(p.variation)}</span>` : ''}<span class="muted block">${cash(p.price)} · <span class="${s <= 0 ? 'outst' : s <= LOW_STOCK ? 'lowst' : ''}">${s <= 0 ? 'Out of stock' : s + ' in stock'}</span>${pr ? ` · <b class="${pr.profit < 0 ? 'neg' : 'pos'}">${cash(pr.profit)} profit</b>` : ''}</span></span></button><div class="prow-step"><button class="alt small" onclick="quickRemove('${p.id}')" aria-label="Remove one ${esc(p.name)} from stock">−</button><b aria-hidden="true">${s}</b><button class="small" onclick="quickAdd('${p.id}')" aria-label="Add one ${esc(p.name)} to stock">+</button></div></div>`;
 }
 const pickedProducts = () => [...productPicked].map(product).filter(Boolean);
 function afterBulk(snap, msg) {
