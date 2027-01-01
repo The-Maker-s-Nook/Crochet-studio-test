@@ -631,3 +631,17 @@ nav button.wide{flex:1.4}
 .inkbox .row{display:flex;justify-content:space-between;gap:8px}
 @media (max-width:370px){.inkbar .inktool{font-size:13px;padding-left:8px;padding-right:8px}}
 .linkbtn.addpat{display:inline-block;margin:6px 0 2px}
+/* Store form: check all that apply */
+.checklist{display:grid;gap:8px}
+.segopt.checkopt{flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;text-align:left;padding:12px 14px}
+.checkopt .grow{display:flex;flex-direction:column;gap:2px}
+.checkopt .checkbox{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--pink);display:grid;place-items:center;color:#fff;background:transparent}
+.checkopt .checkbox svg{visibility:hidden}
+.checkopt.on .checkbox{background:var(--pink)}
+.checkopt.on .checkbox svg{visibility:visible}
+/* Store page: price at this store, take-back choices */
+.lotprice.linkish,.lotprice{display:inline;padding:0;margin:0;min-height:0;height:auto;font:inherit;font-size:inherit;font-weight:inherit;color:inherit;background:none;border:0;border-radius:0;box-shadow:none;text-align:left;white-space:normal;cursor:pointer}.lotprice .editlink{text-decoration:underline;margin-left:4px}
+.lotprice b{color:var(--ink)}
+.tbopts{display:grid;gap:4px;margin-top:14px}
+.tbopts button{width:100%}
+.tbopts .hint{margin:0 0 10px}

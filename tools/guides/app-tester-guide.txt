@@ -83,11 +83,14 @@ Someone opening the app for the first time is asked a few quick questions. Every
 - **Recent sales** shows on Confirmed and Past, for those markets only.
 
 ## Marketplace: consignment (new, still being built)
-- **Add a store:** tap **Consignment**, then **+ Store**. Add its name, location and how it's paid: a **commission**, a **monthly shelf fee**, or **both**.
+- **Add a store:** tap **Consignment**, then **+ Store**. Add its name and location, and check how it's paid (check all that apply): **commission**, a **monthly shelf fee**, or **wholesale** if the store buys your items up front at a discount. Wholesale stores don't take commission.
+- **Store prices:** for commission or shelf-fee stores you can set a **markup %** (your prices at that store go up by that much, rounded to the nearest dollar). For wholesale, the **discount %** sets what the store pays you. Tap **Change** beside any item's price to set a different price for that item at that store only.
 - **Drop off stock:** open the store, tap **+ Add inventory**, set the date you dropped it off and pick how many of each. Items at a store can't be packed for a market until you take them back.
+- **Wholesale:** each drop-off counts as a sale right away, at the store's price. **Mark what sold** just keeps a record of what the store sold, it doesn't add money.
 - **At the store:** each item shows when it went in and how many days it's been there.
 - **Sold:** tap **Record what sold**, tap + for each item the store sold, then **Confirm sold** (one Undo covers them all).
-- **Taken back:** tap **Take back** when you bring items home.
+- **Take back:** choose **Back with me** (back into your stock), **Damaged, can't sell**, or **Damaged, replace with a new one**.
+- **Costs:** on the store page, tap **+ Add shipping, finders fee or other cost**. These come off what you kept from that store in Reports.
 - **Wrong date?** Tap an item's date to change it.
 - **Directions:** tap **Directions** beside the store's address.
 
@@ -151,6 +154,8 @@ Use the app as you normally would for your business. If you can, try each of the
 [] Mark a test market as **Market cancelled** and find it under **Past**
 [] Add a consignment store, drop off a few items, then mark one sold
 [] Add a shipping cost to a store (store page › Costs) and see it in Reports › Stores
+[] Change an item's price at a store, and try Take back › Damaged, replace with a new one
+[] If you sell wholesale to a store: add it as a Wholesale store and drop something off
 [] Take a card payment with Stripe Tap to Pay (Android) or Square, then refund it
 [] Snap a receipt from Home and find it in Receipts
 [] Open a pattern, draw on it, add a note, close it and open it again

@@ -20,7 +20,7 @@ function packedFor(pid) {
 }
 // How many of a product are sitting at consignment stores (they're still yours, but not with you)
 function atStores(pid) {
-    return (data.stores || []).reduce((a, st) => a + (st.lots || []).filter(l => l.productId === pid).reduce((b, l) => b + num(l.qty), 0), 0);
+    return (data.stores || []).reduce((a, st) => a + (st.lots || []).filter(l => l.productId === pid && !l.paid).reduce((b, l) => b + num(l.qty), 0), 0);
 }
 function marketSortDate(m) {
     return m.days?.[0]?.date || m.date || '';
@@ -83,10 +83,22 @@ function marketplaceHead() {
     let st = mpTab === 'stores';
     return `<div class="row"><h2>Marketplace</h2><button onclick="${st ? 'newStore()' : 'newMarket()'}">${st ? '+ Store' : '+ Market'}</button></div><div class="seg mpseg" role="tablist" aria-label="Markets or consignment stores"><button role="tab" aria-selected="${!st}" class="${st ? '' : 'on'}" onclick="setMpTab('markets')">${ic('calendar', 16)} Markets</button><button role="tab" aria-selected="${st}" class="${st ? 'on' : ''}" onclick="setMpTab('stores')">${ic('markets', 16)} Consignment</button></div>`;
 }
+// Store prices: wholesale stores pay a % off your price; others can add a markup. Rounded to the nearest dollar.
+function storeDefaultPrice(st, p) {
+    let base = num(p?.price);
+    if (st.wholesale && num(st.discount))
+        return Math.max(0, Math.round(base * (1 - num(st.discount) / 100)));
+    if (!st.wholesale && num(st.markup))
+        return Math.round(base * (1 + num(st.markup) / 100));
+    return base;
+}
+const lotPrice = l => l.price != null && l.price !== '' ? num(l.price) : num(product(l.productId)?.price);
 function storeTerms(st) {
     let t = [];
+    if (st.wholesale) t.push(`Wholesale · ${num(st.discount)}% off`);
     if (num(st.commission)) t.push(`${num(st.commission)}% commission`);
     if (num(st.shelfFee)) t.push(`${cash(st.shelfFee).replace('.00', '')}/month shelf`);
+    if (!st.wholesale && num(st.markup)) t.push(`Prices +${num(st.markup)}%`);
     return t.length ? t.join(' · ') : 'No fees set';
 }
 function storesTab() {
@@ -109,36 +121,58 @@ function editStore(id) {
 }
 function storeForm() {
     let st = (data.stores || []).find(x => x.id === storeEditing) || {};
-    let pay = num(st.commission) && num(st.shelfFee) ? 'both' : num(st.shelfFee) ? 'shelf' : 'commission';
-    const opt = (k, t, sub) => `<button type="button" class="segopt ${pay === k ? 'on' : ''}" role="radio" aria-checked="${pay === k}" data-pay="${k}" onclick="pickStorePay(this)"><b>${t}</b><span class="muted">${sub}</span></button>`;
-    return `${backBtn()}<div class="panel" style="margin-top:12px"><h2>${st.id ? 'Edit store' : 'New store'}</h2><label for="storeName">Store name</label><input id="storeName" placeholder="The Cozy Corner Boutique" value="${esc(st.name || '')}">${addressField('storeLocation', st.location || '')}<label id="payLbl">How the store is paid</label><div class="statseg" role="radiogroup" aria-labelledby="payLbl">${opt('commission', 'Commission', '% of each sale')}${opt('shelf', 'Shelf fee', 'Set amount')}${opt('both', 'Both', 'Fee + %')}</div><div id="commWrap" class="${pay === 'shelf' ? 'hidden' : ''}"><label for="storeComm">Commission (%)</label><input id="storeComm" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="25" value="${num(st.commission) || ''}"><div class="hint">The store keeps this much of each sale.</div></div><div id="shelfWrap" class="${pay === 'commission' ? 'hidden' : ''}"><label for="storeShelf">Monthly shelf fee ($)</label><input id="storeShelf" type="number" min="0" step="0.01" inputmode="decimal" placeholder="30" value="${num(st.shelfFee) || ''}"><div class="hint">What you pay the store to rent your shelf or space.</div></div><label for="storeNotes">Notes <span class="muted">(optional)</span></label><textarea id="storeNotes" rows="2" maxlength="500" placeholder="Contact, pay-out day, contract dates…">${esc(st.notes || '')}</textarea><div class="actions"><button onclick="saveStore()">${st.id ? 'Save changes' : 'Save store'}</button><button type="button" class="alt" onclick="goBack()">Cancel</button></div></div>${st.id ? `<div class="panel"><h3>Stopped selling here?</h3><p class="muted" style="margin-top:0">Deleting removes the store. Sales already made stay in Reports.</p><div class="actions"><button class="danger" onclick="deleteStore('${st.id}')">Delete store</button></div></div>` : ''}`;
+    let on = st.id ? { commission: num(st.commission) > 0, shelf: num(st.shelfFee) > 0, wholesale: !!st.wholesale } : { commission: true, shelf: false, wholesale: false };
+    const box = (k, t, sub) => `<button type="button" class="segopt checkopt ${on[k] ? 'on' : ''}" role="checkbox" aria-checked="${on[k]}" data-pay="${k}" onclick="toggleStorePay(this)"><span class="checkbox" aria-hidden="true">${ic('check', 14)}</span><span class="grow"><b>${t}</b><span class="muted">${sub}</span></span></button>`;
+    return `${backBtn()}<div class="panel" style="margin-top:12px"><h2>${st.id ? 'Edit store' : 'New store'}</h2><label for="storeName">Store name</label><input id="storeName" placeholder="The Cozy Corner Boutique" value="${esc(st.name || '')}">${addressField('storeLocation', st.location || '')}<label id="payLbl">How the store is paid <span class="muted" style="font-weight:500">· check all that apply</span></label><div class="checklist" role="group" aria-labelledby="payLbl">${box('commission', 'Commission', 'The store keeps a % of each sale')}${box('shelf', 'Shelf fee', 'You pay a set amount each month')}${box('wholesale', 'Wholesale', 'They buy it up front at a discount')}</div><div id="payNote" class="hint ${on.wholesale ? '' : 'hidden'}">Wholesale stores don’t take commission.</div><div id="commWrap" class="${on.commission ? '' : 'hidden'}"><label for="storeComm">Commission (%)</label><input id="storeComm" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="25" value="${num(st.commission) || ''}"><div class="hint">The store keeps this much of each sale.</div></div><div id="shelfWrap" class="${on.shelf ? '' : 'hidden'}"><label for="storeShelf">Monthly shelf fee ($)</label><input id="storeShelf" type="number" min="0" step="0.01" inputmode="decimal" placeholder="30" value="${num(st.shelfFee) || ''}"><div class="hint">What you pay the store to rent your shelf or space.</div></div><div id="wholeWrap" class="${on.wholesale ? '' : 'hidden'}"><label for="storeDisc">Wholesale discount (%)</label><input id="storeDisc" type="number" min="0" max="100" step="1" inputmode="decimal" placeholder="30" value="${num(st.discount) || ''}"><div class="hint">The store pays you up front, at this much off your price, rounded to the nearest dollar. Each drop-off counts as a sale on the day you drop it off. You can change any item’s price on the store page.</div></div><div id="markWrap" class="${on.wholesale ? 'hidden' : ''}"><label for="storeMarkup">Store markup (%) <span class="muted">(optional)</span></label><input id="storeMarkup" type="number" min="0" max="500" step="1" inputmode="decimal" placeholder="20" value="${num(st.markup) || ''}"><div class="hint">Raises your prices at this store by this much, rounded to the nearest dollar. Leave it blank to use your normal prices. You can change any item’s price on the store page.</div></div><label for="storeNotes">Notes <span class="muted">(optional)</span></label><textarea id="storeNotes" rows="2" maxlength="500" placeholder="Contact, pay-out day, contract dates…">${esc(st.notes || '')}</textarea><div class="actions"><button onclick="saveStore()">${st.id ? 'Save changes' : 'Save store'}</button><button type="button" class="alt" onclick="goBack()">Cancel</button></div></div>${st.id ? `<div class="panel"><h3>Stopped selling here?</h3><p class="muted" style="margin-top:0">Deleting removes the store. Sales already made stay in Reports.</p><div class="actions"><button class="danger" onclick="deleteStore('${st.id}')">Delete store</button></div></div>` : ''}`;
 }
-function pickStorePay(b) {
-    b.parentNode.querySelectorAll('.segopt').forEach(x => {
-        x.classList.toggle('on', x === b);
-        x.setAttribute('aria-checked', String(x === b));
-    });
-    $('commWrap').classList.toggle('hidden', b.dataset.pay === 'shelf');
-    $('shelfWrap').classList.toggle('hidden', b.dataset.pay === 'commission');
+function toggleStorePay(b) {
+    let set = (k, v) => {
+        let x = document.querySelector(`.checkopt[data-pay="${k}"]`);
+        x.classList.toggle('on', v);
+        x.setAttribute('aria-checked', String(v));
+    };
+    let k = b.dataset.pay, v = !b.classList.contains('on');
+    set(k, v);
+    // Wholesale stores already bought the items, so there's no commission to take
+    if (v && k === 'wholesale')
+        set('commission', false);
+    if (v && k === 'commission')
+        set('wholesale', false);
+    let is = k => document.querySelector(`.checkopt[data-pay="${k}"]`).classList.contains('on');
+    $('commWrap').classList.toggle('hidden', !is('commission'));
+    $('shelfWrap').classList.toggle('hidden', !is('shelf'));
+    $('wholeWrap').classList.toggle('hidden', !is('wholesale'));
+    $('markWrap').classList.toggle('hidden', is('wholesale'));
+    $('payNote').classList.toggle('hidden', !is('wholesale'));
 }
 function saveStore() {
     if (!$('storeName'))
         return;
-    let name = $('storeName').value.trim(), pay = document.querySelector('.segopt.on[data-pay]')?.dataset.pay || 'commission';
-    let comm = pay === 'shelf' ? 0 : Number($('storeComm').value || 0), shelf = pay === 'commission' ? 0 : Number($('storeShelf').value || 0);
+    let is = k => !!document.querySelector(`.checkopt.on[data-pay="${k}"]`);
+    let name = $('storeName').value.trim(), whole = is('wholesale');
+    let comm = is('commission') ? Number($('storeComm').value || 0) : 0, shelf = is('shelf') ? Number($('storeShelf').value || 0) : 0;
+    let disc = whole ? Number($('storeDisc').value || 0) : 0, markup = whole ? 0 : Number($('storeMarkup').value || 0);
     if (!name)
         return appAlert('Enter the store name.');
-    if (pay !== 'shelf' && (!Number.isFinite(comm) || comm <= 0 || comm > 100))
+    if (!is('commission') && !is('shelf') && !whole)
+        return appAlert('Check how the store is paid: commission, shelf fee or wholesale.');
+    if (is('commission') && (!Number.isFinite(comm) || comm <= 0 || comm > 100))
         return appAlert('Enter the commission as a percent between 0 and 100.');
-    if (pay !== 'commission' && (!Number.isFinite(shelf) || shelf <= 0))
+    if (is('shelf') && (!Number.isFinite(shelf) || shelf <= 0))
         return appAlert('Enter the shelf fee.');
+    if (whole && (!Number.isFinite(disc) || disc < 0 || disc >= 100))
+        return appAlert('Enter the wholesale discount as a percent below 100.');
+    if (!Number.isFinite(markup) || markup < 0 || markup > 500)
+        return appAlert('Enter the markup as a percent, or leave it blank.');
     data.stores ||= [];
     let st = data.stores.find(x => x.id === storeEditing);
     if (!st) {
         st = { id: id(), lots: [], created: localToday() };
         data.stores.push(st);
     }
-    Object.assign(st, { name, location: $('storeLocation').value.trim(), commission: comm, shelfFee: shelf, notes: $('storeNotes').value.trim() });
+    if (st.lots?.length && !!st.wholesale !== whole)
+        return appAlert(whole ? 'Take everything back from this store before switching it to wholesale.' : 'Take everything back from this store before switching it away from wholesale.');
+    Object.assign(st, { name, location: $('storeLocation').value.trim(), commission: comm, shelfFee: shelf, wholesale: whole, discount: disc, markup, notes: $('storeNotes').value.trim() });
     save();
     mpTab = 'stores';
     lsSet('csMpTab', 'stores');
@@ -164,29 +198,53 @@ function openStore(sid) {
     storeSellMode = false;
     storeSellQty = {};
     lotDateEdit = null;
+    lotPriceEdit = null;
     go('storeDetail', () => { storeSelected = sid; });
 }
 const daysSince = d => Math.max(0, Math.round((new Date(localToday() + 'T12:00:00') - new Date(d + 'T12:00:00')) / 864e5));
-let storeSellMode = false, storeSellQty = {}, lotDateEdit = null;
+let storeSellMode = false, storeSellQty = {}, lotDateEdit = null, lotPriceEdit = null;
 function storeDetail() {
     let st = curStore();
     if (!st)
         return '<p>Store not found.</p>';
     st.lots ||= [];
     let lots = st.lots.filter(l => num(l.qty) > 0 && product(l.productId)).sort((a, b) => String(a.added).localeCompare(String(b.added)));
-    let items = lots.reduce((a, l) => a + num(l.qty), 0), value = lots.reduce((a, l) => a + num(l.qty) * num(product(l.productId).price), 0), sold = data.sales.filter(s => s.storeId === st.id).reduce((a, s) => a + lineRev(s), 0);
+    let items = lots.reduce((a, l) => a + num(l.qty), 0), value = lots.reduce((a, l) => a + num(l.qty) * lotPrice(l), 0), sold = data.sales.filter(s => s.storeId === st.id).reduce((a, s) => a + lineRev(s), 0);
+    let whole = !!st.wholesale, soldByStore = (st.soldLog || []).reduce((a, x) => a + num(x.qty), 0);
     let picked = Object.values(storeSellQty).reduce((a, q) => a + q, 0);
     const lotRow = l => {
         let p = product(l.productId), d = daysSince(l.added), n = storeSellQty[l.id] || 0;
         let date = lotDateEdit === l.id ? `<div class="lotdate"><input type="date" id="lotDate" value="${esc(l.added)}" max="${localToday()}" aria-label="Date dropped off"><button class="small" onclick="saveLotDate('${l.id}')">Save</button><button class="alt small" onclick="lotDateEdit=null;render()">Cancel</button></div>` : `<button class="lotage linkish ${d >= 90 ? 'old' : ''}" onclick="lotDateEdit='${l.id}';render()" aria-label="Change the drop-off date">${ic('clock', 13)} In since ${esc(shortDate(l.added))} · ${d === 0 ? 'today' : d + ' day' + (d === 1 ? '' : 's')}${d >= 90 ? ' · sitting a while' : ''} <span class="editlink">Edit</span></button>`;
-        return `<div class="lotrow ${n ? 'on' : ''}"><div class="grow"><b>${esc(p.name)}</b>${p.variation ? ` <span class="muted">${esc(p.variation)}</span>` : ''}<div class="muted">${l.qty} at the store · ${cash(p.price)} each</div>${date}</div>${storeSellMode ? `<div class="qty"><button type="button" class="alt small" onclick="setSellQty('${l.id}',${n - 1})">−</button><b style="min-width:22px;text-align:center">${n}</b><button type="button" class="alt small" onclick="setSellQty('${l.id}',${n + 1})">+</button></div>` : `<div class="lotbtns"><button class="alt small" onclick="storeTakeBack('${l.id}')">Take back</button></div>`}</div>`;
+        return `<div class="lotrow ${n ? 'on' : ''}"><div class="grow"><b>${esc(p.name)}</b>${p.variation ? ` <span class="muted">${esc(p.variation)}</span>` : ''}<div class="muted">${l.qty} at the store · ${lotPriceLine(l, p)}</div>${date}</div>${storeSellMode ? `<div class="qty"><button type="button" class="alt small" onclick="setSellQty('${l.id}',${n - 1})">−</button><b style="min-width:22px;text-align:center">${n}</b><button type="button" class="alt small" onclick="setSellQty('${l.id}',${n + 1})">+</button></div>` : `<div class="lotbtns"><button class="alt small" onclick="takeBackSheet('${l.id}')">Take back</button></div>`}</div>`;
     };
-    return `${backBtn()}<div class="panel" style="margin-top:12px"><div class="row" style="align-items:flex-start"><h2 style="margin-bottom:2px">${esc(st.name)}</h2><button class="alt" onclick="editStore('${st.id}')">Edit</button></div><div class="row" style="align-items:center;justify-content:flex-start;gap:8px;margin-top:2px"><span class="muted">${ic('pin', 13)} ${esc(st.location || 'Address not set')}</span>${st.location ? `<button class="alt small" onclick="storeDirections()">Directions ↗</button>` : ''}</div><div style="margin-top:8px"><span class="pill">${esc(storeTerms(st))}</span></div>${st.notes ? `<p class="muted" style="white-space:pre-wrap">${esc(st.notes)}</p>` : ''}<div class="grid keep2" style="margin-top:12px"><div><div class="muted">Items at store</div><div class="stat">${items}</div></div><div><div class="muted">Worth</div><div class="stat">${cash(value).replace('.00', '')}</div></div><div><div class="muted">Sold so far</div><div class="stat">${cash(sold).replace('.00', '')}</div></div></div></div>${storeSellMode ? '' : `<div class="panel"><div class="actions" style="margin-top:0"><button onclick="storeAddOpen=!storeAddOpen;render()">${storeAddOpen ? 'Close' : '+ Add inventory'}</button></div>${storeAddOpen ? storeAddPanel() : ''}</div>`}<div class="panel"><div class="row"><h3>At the store</h3>${lots.length ? `<button class="${storeSellMode ? 'danger' : 'aqua'} small" onclick="toggleStoreSell()">${storeSellMode ? 'Cancel' : 'Record what sold'}</button>` : ''}</div>${storeSellMode ? '<p class="hint">Tap + for each item the store sold. Nothing changes until you tap Confirm sold.</p>' : ''}${lots.map(lotRow).join('') || '<p class="muted">Nothing at this store yet. Tap + Add inventory when you drop items off.</p>'}${storeSellMode ? `<div class="actions"><button onclick="confirmStoreSold()" ${picked ? '' : 'disabled'}>Confirm sold${picked ? ` (${picked})` : ''}</button></div>` : '<p class="hint">Items at a store can’t be packed for a market until you take them back. Tap a date to change it.</p>'}</div>${storeCostsPanel(st)}`;
+    return `${backBtn()}<div class="panel" style="margin-top:12px"><div class="row" style="align-items:flex-start"><h2 style="margin-bottom:2px">${esc(st.name)}</h2><button class="alt" onclick="editStore('${st.id}')">Edit</button></div><div class="row" style="align-items:center;justify-content:flex-start;gap:8px;margin-top:2px"><span class="muted">${ic('pin', 13)} ${esc(st.location || 'Address not set')}</span>${st.location ? `<button class="alt small" onclick="storeDirections()">Directions ↗</button>` : ''}</div><div style="margin-top:8px"><span class="pill">${esc(storeTerms(st))}</span></div>${st.notes ? `<p class="muted" style="white-space:pre-wrap">${esc(st.notes)}</p>` : ''}<div class="grid keep2" style="margin-top:12px"><div><div class="muted">Items at store</div><div class="stat">${items}</div></div>${whole ? `<div><div class="muted">Paid to you</div><div class="stat">${cash(sold).replace('.00', '')}</div></div><div><div class="muted">Sold by store</div><div class="stat">${soldByStore} item${soldByStore === 1 ? '' : 's'}</div></div>` : `<div><div class="muted">Worth</div><div class="stat">${cash(value).replace('.00', '')}</div></div><div><div class="muted">Sold so far</div><div class="stat">${cash(sold).replace('.00', '')}</div></div>`}</div></div>${storeSellMode ? '' : `<div class="panel"><div class="actions" style="margin-top:0"><button onclick="storeAddOpen=!storeAddOpen;render()">${storeAddOpen ? 'Close' : '+ Add inventory'}</button></div>${storeAddOpen ? storeAddPanel() : ''}</div>`}<div class="panel"><div class="row"><h3>At the store</h3>${lots.length ? `<button class="${storeSellMode ? 'danger' : 'aqua'} small" onclick="toggleStoreSell()">${storeSellMode ? 'Cancel' : whole ? 'Mark what sold' : 'Record what sold'}</button>` : ''}</div>${storeSellMode ? `<p class="hint">Tap + for each item the store sold. ${whole ? 'This just keeps your records. You were already paid when you dropped them off.' : 'Nothing changes until you tap Confirm sold.'}</p>` : ''}${lots.map(lotRow).join('') || '<p class="muted">Nothing at this store yet. Tap + Add inventory when you drop items off.</p>'}${storeSellMode ? `<div class="actions"><button onclick="confirmStoreSold()" ${picked ? '' : 'disabled'}>Confirm sold${picked ? ` (${picked})` : ''}</button></div>` : `<p class="hint">${whole ? 'You were paid when you dropped these off. Mark what sold just keeps your records, it doesn’t add money.' : 'Items at a store can’t be packed for a market until you take them back.'} Tap a date or price to change it.</p>`}</div>${storeCostsPanel(st)}`;
+}
+// Price at this store (only exists at this store). Tap Change to set it by hand.
+function lotPriceLine(l, p) {
+    if (lotPriceEdit === l.id)
+        return `<span class="lotdate"><input type="number" id="lotPrice" min="0" step="0.01" inputmode="decimal" value="${lotPrice(l)}" aria-label="Price at this store" style="max-width:110px"><button class="small" onclick="saveLotPrice('${l.id}')">Save</button><button class="alt small" onclick="lotPriceEdit=null;render()">Cancel</button></span>`;
+    let lp = lotPrice(l), diff = Math.abs(lp - num(p.price)) >= 0.005;
+    return `<button class="linkish lotprice" onclick="lotPriceEdit='${l.id}';render()" aria-label="Change the price at this store">${diff ? `<b>${cash(lp)} each</b> here · usually ${cash(p.price)}` : `${cash(lp)} each`} <span class="editlink">Change</span></button>`;
+}
+function saveLotPrice(lid) {
+    let st = curStore(), l = st?.lots.find(x => x.id === lid), v = Number($('lotPrice')?.value);
+    if (!l)
+        return;
+    if (!Number.isFinite(v) || v < 0)
+        return appAlert('Enter a price of $0 or more.');
+    l.price = round2(v);
+    // Wholesale: they paid this price, so the sale follows it
+    for (let s of data.sales.filter(x => x.lotId === lid))
+        s.price = l.price;
+    lotPriceEdit = null;
+    save();
+    render();
+    toast('Price changed for this store.');
 }
 // Store › Costs: the store's own fees, plus shipping and other receipts tied to this store.
 function storeCostsPanel(st) {
     let ex = (data.expenses || []).filter(e => e.storeId === st.id).sort((a, b) => String(a.date).localeCompare(String(b.date))), total = round2(ex.reduce((a, e) => a + num(e.amount), 0));
-    return `<div class="panel costs" style="margin-top:12px"><h3>Costs</h3>${num(st.shelfFee) ? `<div class="row"><span>Shelf fee</span><b>${cash(st.shelfFee)}/month</b></div>` : ''}${num(st.commission) ? `<div class="row"><span>Commission</span><b>${num(st.commission)}% of each sale</b></div>` : ''}${ex.map(e => expenseRow(e, false)).join('')}<button class="linkbtn addexp" onclick="newStoreExpense('${st.id}')">+ Add shipping or other cost</button>${ex.length ? `<div class="row tot"><b>Shipping and other costs</b><b>${cash(total)}</b></div>` : ''}<p class="hint">Shipping and other costs come off what you kept from this store in Reports, and count as expenses like any receipt.</p></div>`;
+    return `<div class="panel costs" style="margin-top:12px"><h3>Costs</h3>${num(st.shelfFee) ? `<div class="row"><span>Shelf fee</span><b>${cash(st.shelfFee)}/month</b></div>` : ''}${num(st.commission) ? `<div class="row"><span>Commission</span><b>${num(st.commission)}% of each sale</b></div>` : ''}${st.wholesale ? `<div class="row"><span>Wholesale discount</span><b>${num(st.discount)}% off</b></div>` : ''}${!st.wholesale && num(st.markup) ? `<div class="row"><span>Your prices here</span><b>+${num(st.markup)}%</b></div>` : ''}${ex.map(e => expenseRow(e, false)).join('')}<button class="linkbtn addexp" onclick="newStoreExpense('${st.id}')">+ Add shipping, finders fee or other cost</button>${ex.length ? `<div class="row tot"><b>Shipping, fees and other costs</b><b>${cash(total)}</b></div>` : ''}<p class="hint">These come off what you kept from this store in Reports, and count as expenses like any receipt.</p></div>`;
 }
 function newStoreExpense(sid) {
     newExpense(null);
@@ -214,7 +272,7 @@ function setSellQty(lid, q) {
     storeSellQty[lid] = Math.max(0, Math.min(Math.floor(q), num(l.qty)));
     render();
 }
-// Mock-up: records the sales at each product's price. Commission, shelf fee and tax handling come after testers' answers.
+// Consignment: records the sales at this store's price. Wholesale: they already paid, so this only keeps a record of what sold.
 function confirmStoreSold() {
     let st = curStore(), picks = Object.entries(storeSellQty).filter(([, q]) => q > 0);
     if (!st || !picks.length)
@@ -226,8 +284,14 @@ function confirmStoreSold() {
             continue;
         q = Math.min(q, num(l.qty));
         l.qty -= q;
-        p.stock = Math.max(0, num(p.stock) - q);
-        data.sales.push({ id: id(), storeId: st.id, productId: p.id, qty: q, listPrice: num(p.price), price: num(p.price), disc: 0, tax: 0, date: now, payment: { method: 'store' } });
+        if (st.wholesale) {
+            st.soldLog ||= [];
+            st.soldLog.push({ productId: p.id, qty: q, date: localToday() });
+        }
+        else {
+            p.stock = Math.max(0, num(p.stock) - q);
+            data.sales.push({ id: id(), storeId: st.id, productId: p.id, qty: q, listPrice: num(p.price), price: lotPrice(l), disc: 0, tax: 0, date: now, payment: { method: 'store' } });
+        }
         n += q;
     }
     st.lots = st.lots.filter(x => num(x.qty) > 0);
@@ -235,7 +299,7 @@ function confirmStoreSold() {
     storeSellQty = {};
     save();
     render();
-    offerUndo(snap, `${n} item${n > 1 ? 's' : ''} sold at ${st.name}.`);
+    offerUndo(snap, `${n} item${n > 1 ? 's' : ''} ${st.wholesale ? 'marked sold by' : 'sold at'} ${st.name}.`);
 }
 function saveLotDate(lid) {
     let l = curStore()?.lots.find(x => x.id === lid), v = $('lotDate')?.value;
@@ -250,10 +314,10 @@ function saveLotDate(lid) {
     toast('Date changed.');
 }
 function storeAddPanel() {
-    let list = data.products.filter(p => availableFor(p.id) > 0 || storeAddQty[p.id]);
-    return `<label for="storeAddDate">Date dropped off</label><input id="storeAddDate" type="date" value="${localToday()}" max="${localToday()}"><div class="hint">Defaults to today. Change it if you’re adding items you dropped off earlier.</div><div class="picklist addlist">${list.map(p => {
+    let list = data.products.filter(p => availableFor(p.id) > 0 || storeAddQty[p.id]), st = curStore();
+    return `${st?.wholesale ? `<p class="hint" style="margin-top:0">The store pays you for these when you drop them off, at ${num(st.discount)}% off, so they’re added to your sales right away.</p>` : ''}<label for="storeAddDate">Date dropped off</label><input id="storeAddDate" type="date" value="${localToday()}" max="${localToday()}"><div class="hint">Defaults to today. Change it if you’re adding items you dropped off earlier.</div><div class="picklist addlist">${list.map(p => {
         let av = availableFor(p.id), n = Math.min(storeAddQty[p.id] || 0, av);
-        return `<div class="addrow ${n ? 'on' : ''}"><div class="grow"><b>${esc(p.name)}</b><div class="muted">${p.variation ? esc(p.variation) + ' · ' : ''}${av} available</div></div><div class="qty"><button type="button" class="alt small" onclick="setStoreQty('${p.id}',${n - 1})">−</button><b style="min-width:22px;text-align:center">${n}</b><button type="button" class="alt small" onclick="setStoreQty('${p.id}',${n + 1})">+</button></div></div>`;
+        return `<div class="addrow ${n ? 'on' : ''}"><div class="grow"><b>${esc(p.name)}</b><div class="muted">${p.variation ? esc(p.variation) + ' · ' : ''}${av} available · ${cash(storeDefaultPrice(curStore(), p))} here</div></div><div class="qty"><button type="button" class="alt small" onclick="setStoreQty('${p.id}',${n - 1})">−</button><b style="min-width:22px;text-align:center">${n}</b><button type="button" class="alt small" onclick="setStoreQty('${p.id}',${n + 1})">+</button></div></div>`;
     }).join('') || '<p class="muted">No finished stock available. Items packed for markets or already at a store don\'t show here.</p>'}</div><div class="actions"><button onclick="addToStore()">Add to store</button></div>`;
 }
 function setStoreQty(pid, q) {
@@ -269,23 +333,74 @@ function addToStore() {
     if (!st || !adds.length)
         return appAlert('Tap + next to the products you dropped off.');
     for (let [pid, q] of adds)
-        st.lots.push({ id: id(), productId: pid, qty: q, added: date });
+        dropOffLot(st, pid, q, date);
     let n = adds.reduce((a, [, q]) => a + q, 0);
     storeAddQty = {};
     storeAddOpen = false;
     save();
     render();
-    toast(`${n} item${n > 1 ? 's' : ''} added to ${st.name}.`);
+    toast(`${n} item${n > 1 ? 's' : ''} added to ${st.name}.${st.wholesale ? ' Added to your sales.' : ''}`);
 }
-function storeTakeBack(lid) {
+// One drop-off. Wholesale: the store buys it now, so it leaves your stock and is recorded as a sale (unless it's a free replacement).
+function dropOffLot(st, pid, q, date, opts = {}) {
+    let p = product(pid), l = { id: id(), productId: pid, qty: q, added: date, price: opts.price ?? storeDefaultPrice(st, p) };
+    if (st.wholesale) {
+        l.paid = true;
+        p.stock = Math.max(0, num(p.stock) - q);
+        if (!opts.free)
+            data.sales.push({ id: id(), storeId: st.id, lotId: l.id, productId: pid, qty: q, listPrice: num(p.price), price: l.price, disc: 0, tax: 0, date: (date === localToday() ? new Date() : new Date(date + 'T12:00:00')).toISOString(), payment: { method: 'wholesale' }, wholesale: true });
+    }
+    st.lots.push(l);
+    return l;
+}
+// Take back: back into your stock, or damaged (can't sell), with the option to drop off a new one in its place.
+let takeBackQty = 1;
+function takeBackSheet(lid) {
     let st = curStore(), l = st?.lots.find(x => x.id === lid), p = l && product(l.productId);
     if (!p)
         return;
+    takeBackQty = num(l.qty);
+    let many = num(l.qty) > 1, spare = availableFor(p.id);
+    openModal(`<div class="row"><h2 style="margin:0">Take back ${esc(p.name)}</h2>${closeX()}</div><p class="muted" style="margin:4px 0 0">${l.qty} at the store${p.variation ? ' · ' + esc(p.variation) : ''}</p>${many ? `<label>How many?</label><div class="qty"><button type="button" class="alt small" onclick="setTakeBackQty(-1,${num(l.qty)})" aria-label="One fewer">−</button><b id="tbQty" style="min-width:28px;text-align:center">${takeBackQty}</b><button type="button" class="alt small" onclick="setTakeBackQty(1,${num(l.qty)})" aria-label="One more">+</button></div>` : ''}<div class="tbopts"><button onclick="storeTakeBack('${lid}','back')">Back with me</button><div class="hint">${st.wholesale ? 'Goes back into your stock, and comes off what the store paid you.' : 'Goes back into your stock, ready for a market.'}</div><button class="alt" onclick="storeTakeBack('${lid}','damaged')">Damaged, can’t sell</button><div class="hint">Taken out of your stock.${st.wholesale ? ' The store still paid for it.' : ''}</div><button class="alt" onclick="storeTakeBack('${lid}','replace')" ${spare > 0 ? '' : 'disabled'}>Damaged, replace with a new one</button><div class="hint">${spare > 0 ? st.wholesale ? 'Drops off a new one from your stock, at no charge.' : 'Takes the damaged one out of your stock and drops off a new one.' : 'You don’t have any more in stock to replace it with.'}</div></div>`);
+}
+function setTakeBackQty(d, max) {
+    takeBackQty = Math.max(1, Math.min(max, takeBackQty + d));
+    if ($('tbQty'))
+        $('tbQty').textContent = takeBackQty;
+}
+function storeTakeBack(lid, how = 'back') {
+    let st = curStore(), l = st?.lots.find(x => x.id === lid), p = l && product(l.productId);
+    if (!p)
+        return closeModal();
+    let q = Math.max(1, Math.min(num(l.qty), takeBackQty || num(l.qty)));
     let snap = undoSnapshot();
-    st.lots = st.lots.filter(x => x.id !== lid);
+    l.qty -= q;
+    if (how === 'back' && st.wholesale) {
+        // They gave it back: it returns to your stock, and the sale for it is undone
+        p.stock = num(p.stock) + q;
+        let left = q;
+        for (let s of data.sales.filter(x => x.lotId === lid)) {
+            let take = Math.min(left, num(s.qty));
+            s.qty -= take;
+            left -= take;
+        }
+        data.sales = data.sales.filter(x => !(x.lotId === lid && num(x.qty) <= 0));
+    }
+    if (how !== 'back' && !st.wholesale)
+        p.stock = Math.max(0, num(p.stock) - q);
+    st.lots = st.lots.filter(x => num(x.qty) > 0);
+    let msg = how === 'back' ? `${q} ${p.name} back with you.` : `${q} damaged ${p.name} taken out of stock.`;
+    if (how === 'replace') {
+        let r = Math.min(q, availableFor(p.id));
+        if (r > 0) {
+            dropOffLot(st, p.id, r, localToday(), { price: lotPrice(l), free: true });
+            msg = `${r} new ${p.name} dropped off to replace the damaged one${r > 1 ? 's' : ''}.`;
+        }
+    }
+    closeModal();
     save();
     render();
-    offerUndo(snap, `${l.qty} ${p.name} back with you.`);
+    offerUndo(snap, msg);
 }
 const TODO_SUGGESTIONS = ['Pack float / change', 'Charge card reader', 'Price tags & signs', 'Table & tablecloth', 'Display stands', 'Shopping bags', 'Business cards', 'Snacks & water'];
 function curMarket() {
