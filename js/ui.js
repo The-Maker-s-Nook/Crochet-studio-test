@@ -689,7 +689,17 @@ document.addEventListener('pointerdown', e => {
             return;
         rd.active = true;
         navigator.vibrate?.(15);
-        rd.it.classList.add('dragging');
+        // A floating copy follows the finger; the original stays in the row as a faint placeholder
+        let r = rd.it.getBoundingClientRect(), g = rd.it.cloneNode(true);
+        g.removeAttribute('data-rid');
+        g.removeAttribute('id');
+        g.classList.add('rd-ghost');
+        Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+        rd.list.appendChild(g); // stays inside the row so it keeps the row's look
+        rd.ghost = g;
+        rd.offX = rd.x - r.left;
+        rd.offY = rd.y - r.top;
+        rd.it.classList.add('rd-placeholder');
         rd.list.classList.add('reordering');
     }, 450);
 });
@@ -704,6 +714,9 @@ document.addEventListener('pointermove', e => {
         return;
     }
     e.preventDefault();
+    rd.ghost.style.left = e.clientX - rd.offX + 'px';
+    rd.ghost.style.top = e.clientY - rd.offY + 'px';
+    // Only the row's own direction decides the new spot, so moving up or down a little doesn't matter
     let x = rd.axis === 'x', p = x ? e.clientX : e.clientY;
     // Slide a side-scrolling row along when the finger nears its edge
     if (x) {
@@ -719,11 +732,12 @@ document.addEventListener('pointermove', e => {
         let b = o.getBoundingClientRect(), mid = x ? b.left + b.width / 2 : b.top + b.height / 2, lo = x ? b.left : b.top, hi = x ? b.right : b.bottom;
         if (p < lo || p > hi)
             continue;
+        // Crossing the near edge of a neighbour is enough to swap sides with it
         let mine = rd.it.parentElement === rd.list ? rd.it : rd.it.parentElement, theirs = o.parentElement === rd.list ? o : o.parentElement;
         let before = mine.compareDocumentPosition(theirs) & Node.DOCUMENT_POSITION_FOLLOWING;
-        if (before && p > mid)
+        if (before && p > lo + Math.min(24, (hi - lo) / 2))
             theirs.after(mine);
-        else if (!before && p < mid)
+        else if (!before && p < hi - Math.min(24, (hi - lo) / 2))
             theirs.before(mine);
         break;
     }
@@ -737,7 +751,16 @@ function rdEnd() {
         return;
     clearTimeout(rd.timer);
     if (rd.active) {
-        rd.it.classList.remove('dragging');
+        // The floating copy glides into its new spot, then the real one takes over
+        let g = rd.ghost, it = rd.it, r = it.getBoundingClientRect();
+        g.style.transition = 'left .15s ease, top .15s ease, transform .15s ease';
+        g.style.left = r.left + 'px';
+        g.style.top = r.top + 'px';
+        g.style.transform = 'scale(1)';
+        setTimeout(() => {
+            g.remove();
+            it.classList.remove('rd-placeholder');
+        }, 160);
         rd.list.classList.remove('reordering');
         rdSuppressClick = true;
         setTimeout(() => rdSuppressClick = false, 60);
