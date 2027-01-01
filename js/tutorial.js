@@ -189,20 +189,23 @@ const LESSONS = [
     ] },
     { id: 'materials', page: 'materials', icon: 'materials', tic: 'aqua', title: 'Materials', sub: 'Add the supplies you make things from', steps: [
         { run: tutView('materials'), el: () => tbtn('+ Material'), title: 'Start with materials', body: 'Add the supplies you buy. Product costs are worked out from these, so they come first.' },
-        { el: () => tq("#app .tabs button[onclick^='materialCatId']")?.parentElement, title: 'Sorted by category', body: 'Tap a category to see just those supplies. Add your own categories with + Category.' },
+        { el: () => tq("#app .tabs button[onclick^='materialCatId']")?.parentElement, title: 'Sorted by category', body: 'Tap a category to see just those supplies. Add your own with + Category. Press and hold a category, then drag it to put them in the order you like.' },
+        { el: () => tq('#app .cat-head button[aria-label="Edit category"]'), title: 'Edit a category', body: 'Tap Edit to rename a category or change how it’s measured. Turn off Show on every new product if you only use it now and then, and it won’t pop up on every new product.' },
         { el: () => tq('#app .folder-head'), title: 'Your materials list', body: 'Each material groups its colours and variations. Tap one to open it, edit it or add more stock.' },
         { run: tutForm('materialForm', newMaterial), el: () => tfield('mcat'), title: 'Adding a material', body: 'Pick the category first. It sets the unit it’s measured in, like grams, pieces or pairs.' },
         { el: () => tfield('mname'), title: 'Name and type', body: 'Type the brand or type of supply. Use Variation for the colour, size or scent.' },
         { el: () => [tfield('mweight'), tfield('mprice')].flat(), title: 'What you paid', body: 'Enter how much comes in one pack and the price you paid. The app works out your cost per unit from these.' },
         { el: () => tfield('mpackages'), title: 'How many you bought', body: 'Packs bought adds to your stock, so you can see what’s left on the shelf.' },
+        { el: () => tq('#mdefault')?.closest('label'), title: 'Default for new products', body: 'Tick Make this the default and this material is filled in for you on every new product. Handy for the yarn or stuffing you use most.' },
         { el: () => tbtn('Save material'), title: 'Save it', body: 'Tap Save material and it’s ready to use in your products.' }
     ] },
     { id: 'products', page: 'products', icon: 'products', tic: 'pink', title: 'Products', sub: 'Make a product and price it', steps: [
         { run: tutView('products'), el: () => tbtn('+ Product'), title: 'Make a product', body: 'Products are the things you sell. Tap + Product to create one.' },
-        { el: () => tq('#app .folder-head'), title: 'Grouped by tags', body: 'Tags keep your list tidy, like one for each type of thing you make. A product can have more than one tag.' },
+        { el: () => tq('#app .folder-head'), title: 'Grouped by tags', body: 'Press and hold a tag, then drag it to change the order. Tags keep your list tidy, like one for each type of thing you make. A product can have more than one tag.' },
+        { el: () => tq('#app .viewswitch'), title: 'Grid or list', body: 'Switch between a photo grid and a compact list. Tap the camera on a product with no photo to add one.' },
         { run: tutForm('productForm', newProduct), el: () => [tfield('pname'), tfield('pvariation')].flat(), title: 'Name it', body: 'Give it a name and, if you make it in different colours or sizes, a variation.' },
         { el: () => theading('Materials used'), title: 'Materials used', body: 'Pick the supplies it takes and how much of each. This sets your material cost.' },
-        { el: () => tfield('phours'), title: 'Time to make', body: 'How long one takes you. It’s used to pay you for your time in the suggested price.' },
+        { el: () => tfield('phours'), title: 'Time to make', body: 'How long one takes you. Pick minutes or hours from the drop-down. It’s used to pay you for your time in the suggested price.' },
         { el: () => tlabeled('Linked pattern'), title: 'Link a pattern', body: 'Pick the pattern you follow for this product, so it’s one tap away when you make more. Not in the app yet? Tap + Add a new pattern to add it right here.', pro: true },
         { el: () => tlabeled('Tags'), title: 'Tip: pattern tests', body: 'Testing a pattern for a designer? Add it as a product with tags like Pattern test, plus Applied or Confirmed. Add its materials and link the pattern. Once you’re confirmed, tap its bell so it stays on your to-make list.' },
         { el: () => tfield('pnotes'), title: 'Notes', body: 'Jot down pattern changes, yarn swaps or sizing tips. Only you see them, and they show on the product page.' },
@@ -245,13 +248,15 @@ const LESSONS = [
     // Draft (Dec 30): update as testers tell us how their stores work
     { id: 'consignment', page: 'consignment', icon: 'markets', tic: 'aqua', title: 'Consignment', sub: 'Track what’s at each store and what sells', steps: [
         { run: tutStores, el: () => tq('.mpseg'), title: 'Consignment stores', body: 'Tap Consignment to see the shops that sell your work for you.' },
-        { el: () => tbtn('+ Store'), title: 'Add a store', body: 'Add the store’s name and location, and check how it’s paid: commission, a monthly shelf fee, or wholesale if the store buys your items up front at a discount. You can also set a markup for your prices there, and how the store pays you.' },
-        { el: () => tbtn('Open store')?.closest('.panel') || tq('#app .panel.muted'), title: 'Each store at a glance', body: 'See how many items are at the store, what they’re worth and how much has sold.' },
-        { run: tutStore, el: () => tbtn('Directions ↗')?.parentElement || tbtn('Edit')?.closest('.panel'), title: 'The store page', body: 'Each store has its own page. Tap Directions to open the store in your maps app.' },
-        { el: () => tbtn('+ Add inventory'), title: 'Drop off stock', body: 'Tap + Add inventory, set the date you dropped it off, and pick how many of each. Items at a store can’t be packed for a market until you take them back.' },
-        { el: () => theading('At the store')?.closest('.panel'), title: 'What’s at the store', body: 'Everything you dropped off, with the date it went in and how many days it’s been there, so you can spot what isn’t selling. Tap Change on a price to set a different price for that item at this store only.' },
-        { el: () => tbtn('Record what sold') || theading('At the store'), title: 'When things sell', body: 'Tap Record what sold, tap + for each item the store sold, set the date it sold and whether you’ve been paid yet, then Confirm sold. Sales waiting on payout show as Owed to you until you tap Mark paid. Tap Take back to bring items home, or to mark them damaged and drop off a new one. At wholesale stores, drop-offs count as sales right away.' },
-        { el: () => theading('Costs')?.closest('.panel'), title: 'Shipping, fees and other costs', body: 'Costs shows the store’s shelf fee and commission. The shelf fee counts as paid on its schedule until you tap Stop shelf fee, and you can add its receipt as proof. Tap + Add shipping, finders fee or other cost for things like postage or a fee the store charges. These come off what you kept from the store and count as expenses.' }
+        { el: () => tbtn('+ Store'), title: 'Add a store', body: 'Add the store’s name and address, then check how it’s paid: commission, a shelf fee, or wholesale if the store buys your items up front at a discount. You can set a markup for your prices there, how often you pay the shelf fee and if tax is added, and how the store pays you.' },
+        { el: () => tbtn('Open store')?.closest('.panel') || tq('#app .panel.muted'), title: 'Each store at a glance', body: 'What’s at the store, what’s sold and what you kept after the store’s fees.' },
+        { run: tutStore, el: () => tq('#app .payline')?.parentElement || tbtn('Edit')?.closest('.panel'), title: 'The store page', body: 'Each store has its own page, with its terms and how it pays you. Tap Directions to open it in your maps app.' },
+        { el: () => tq('#app .owedbox') || tq('#app .grid.keep2'), title: 'Owed to you', body: 'Sales you record as Waiting on payout add up in an Owed to you box on this page. Tap Mark paid when the store pays you.' },
+        { el: () => tbtn('+ Add inventory'), title: 'Drop off stock', body: 'Tap + Add inventory, set the date and pick how many of each. Prices include your markup for this store. At a wholesale store, drop-offs count as sales right away, with tax if you charge it.' },
+        { el: () => theading('At the store')?.closest('.panel'), title: 'What’s at the store', body: 'Everything you dropped off, with how many days it’s been there. Tap Change on a price to set a different price for that item at this store only, or tap a date to fix it.' },
+        { el: () => tbtn('Record what sold') || tbtn('Mark what sold') || theading('At the store'), title: 'When things sell', body: 'Tap Record what sold, tap + for each item, set the date it sold, and pick Already paid or Waiting on payout. Then Confirm sold. At wholesale stores, Mark what sold just keeps your records.' },
+        { el: () => tbtn('Take back'), title: 'Take back', body: 'Bring items home, or mark them damaged. Damaged, replace with a new one takes the damaged one out of stock and drops off a fresh one.' },
+        { el: () => theading('Costs')?.closest('.panel'), title: 'Shipping, fees and other costs', body: 'The shelf fee counts as paid on its schedule until you tap Stop shelf fee. Add its receipt as proof, and add shipping, finders fees or other costs. These come off what you kept in Reports.' }
     ] },
     { id: 'todo', page: 'marketTodo', icon: 'todo', tic: 'lav', title: 'To-do list', sub: 'Get ready for each market', steps: [
         { run: () => { let mid = tutMarketId(); if (mid && screen !== 'marketTodo') openTodo(mid); }, el: () => tq('#app .bar') || tq('#app h2'), title: 'A list for each market', body: 'Every market has its own to-do list. The bar shows how ready you are.' },
@@ -305,6 +310,8 @@ const LESSONS = [
 // Nothing is saved while examples are showing.
 let tutReal = null;
 function tutNeedsExamples() {
+    if (tut?.lesson?.id === 'consignment' && !(data.stores || []).some(st => (st.lots || []).length))
+        return true;
     return !data.products.length || !data.materials.length || !data.markets.some(m => !m.completed) || !data.sales.length;
 }
 function tutExampleData() {
@@ -331,6 +338,9 @@ function tutExampleData() {
         let total = round2(s.qty * s.price), card = s.productId === 'ex_p2';
         return { id: s.orderId, marketId: 'ex_k0', date: at, full: total, subtotal: total, discount: null, tax: 0, total, payment: card ? { method: 'card', via: 'stripe', stripeFee: round2(total * .027 + .05), appFee: round2(total * .01), cardBrand: 'visa', cardLast4: '4242', test: true } : { method: 'cash' } };
     });
+    d.stores = [{ id: 'ex_st1', name: 'Example gift shop', location: 'Your town', commission: 25, shelfFee: 20, shelfFreq: 'month', markup: 15, payMethod: 'etransfer', payFreq: 'Monthly, around the 1st', created: day(-60),
+        lots: [{ id: 'ex_l1', productId: 'ex_p2', qty: 3, added: day(-40), price: 32 }, { id: 'ex_l2', productId: 'ex_p4', qty: 8, added: day(-100), price: 9 }] }];
+    d.sales.push({ id: 'ex_s_st1', storeId: 'ex_st1', productId: 'ex_p2', qty: 1, listPrice: 32, price: 32, disc: 0, tax: 0, date: day(-6) + 'T15:00:00.000Z', payment: { method: 'etransfer' }, payout: 'waiting' });
     d.reminders = [{ id: 'ex_r1', kind: 'product', refId: 'ex_p2', done: false, created: day(-5) }, { id: 'ex_r2', kind: 'material', refId: 'ex_m2', done: false, created: day(-4) }, { id: 'ex_r3', kind: 'note', text: 'Restock gift bags', done: false, created: day(-3) }];
     return d;
 }
