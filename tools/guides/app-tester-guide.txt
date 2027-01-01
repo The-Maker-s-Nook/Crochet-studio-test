@@ -62,9 +62,8 @@ Someone opening the app for the first time is asked a few quick questions. Every
 **Settings -> Account -> Subscription** shows what the Free and Pro plans will include. While testing, everyone has every Pro feature. You'll be told well before anything changes.
 
 ## Products
-- **List or cards:** switch with the grid and list icons beside Sort. The list view fits more on the screen.
 - **No photo yet?** Tap the camera square beside a product to take a photo or pick one.
-- **Filter chips:** All, In stock, Low stock, Out of stock, No tag and Needs a look (no price, no photo, or a material missing an amount or price).
+- **Filter chips:** All, In stock, Low stock, Out of stock, No tag and Needs a look (no price, no photo, or a material missing an amount or price). Press and hold a chip, then drag it to change the order.
 - **Select:** tick several products (or Select all) to change their **Tag**, **Stock** or **Price** together, or **Delete** them. Every change can be undone.
 - **Tag order:** press and hold a tag, then drag it up or down to put your tags in the order you like.
 - **Time to make:** type the time and pick **minutes** or **hours** from the drop-down.

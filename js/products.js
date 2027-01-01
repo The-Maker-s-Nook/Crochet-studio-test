@@ -412,7 +412,7 @@ function categoryPicker(selId) {
 // ===== Products page with folders =====
 let productFolderOpen = new Set();
 function products() {
-    return `<div class="row"><h2>Products</h2></div><div class="actions toprow" style="margin:-6px 0 12px"><button onclick="newProduct()">+ Product</button><button class="aqua" onclick="startQuickSale()">Sell</button><button class="alt" onclick="openCategoryModal()">+ Tag</button>${prodTools() ? `<button class="alt" onclick="${productSelectMode ? 'endProductSelect()' : 'startProductSelect()'}" aria-pressed="${productSelectMode}">${ic('check', 16)} Select</button>` : `<button class="alt iconsq" aria-label="Delete products" title="Delete products" onclick="${productSelectMode ? 'endProductSelect()' : 'startProductSelect()'}">${ic('trash', 18)}</button>`}</div>${productSelectMode ? productPickBar() + `<p class="hint" style="margin:-4px 0 8px">${prodTools() ? 'Tap products to pick them (or Select all to pick everything shown), then choose what to change.' : 'Tap the products to delete, then tap Delete.'} Open a tag to pick products inside it.</p>` : ''}<input placeholder="Search products (name, variation, tag)" aria-label="Search products" value="${esc(productFilter)}" oninput="productFilter=this.value;document.getElementById('productList').innerHTML=productRows()">${prodTools() ? '<div class="row sortrow">' : ''}<select class="fancy" aria-label="Sort products" style="margin-top:10px" onchange="setProductSort(this.value)">${PROD_SORTS.map(([v, l]) => `<option value="${v}" ${productSort === v ? 'selected' : ''}>Sort: ${l}</option>`).join('')}</select>${prodTools() ? `<div class="viewswitch" role="group" aria-label="Show products as"><button class="${productView === 'cards' ? 'on' : ''}" aria-pressed="${productView === 'cards'}" aria-label="Cards" onclick="setProductView('cards')">${ic('grid', 18)}</button><button class="${productView === 'list' ? 'on' : ''}" aria-pressed="${productView === 'list'}" aria-label="List" onclick="setProductView('list')">${ic('list', 18)}</button></div></div><div id="prodChips">${productChipRow()}</div>` : ''}<div id="productList" class="${prodTools() ? 'picktools' : ''}" style="margin-top:12px">${productRows()}</div>`;
+    return `<div class="row"><h2>Products</h2></div><div class="actions toprow" style="margin:-6px 0 12px"><button onclick="newProduct()">+ Product</button><button class="aqua" onclick="startQuickSale()">Sell</button><button class="alt" onclick="openCategoryModal()">+ Tag</button>${prodTools() ? `<button class="alt" onclick="${productSelectMode ? 'endProductSelect()' : 'startProductSelect()'}" aria-pressed="${productSelectMode}">${ic('check', 16)} Select</button>` : `<button class="alt iconsq" aria-label="Delete products" title="Delete products" onclick="${productSelectMode ? 'endProductSelect()' : 'startProductSelect()'}">${ic('trash', 18)}</button>`}</div>${productSelectMode ? productPickBar() + `<p class="hint" style="margin:-4px 0 8px">${prodTools() ? 'Tap products to pick them (or Select all to pick everything shown), then choose what to change.' : 'Tap the products to delete, then tap Delete.'} Open a tag to pick products inside it.</p>` : ''}<input placeholder="Search products (name, variation, tag)" aria-label="Search products" value="${esc(productFilter)}" oninput="productFilter=this.value;document.getElementById('productList').innerHTML=productRows()">${prodTools() ? '<div class="row sortrow">' : ''}<select class="fancy" aria-label="Sort products" style="margin-top:10px" onchange="setProductSort(this.value)">${PROD_SORTS.map(([v, l]) => `<option value="${v}" ${productSort === v ? 'selected' : ''}>Sort: ${l}</option>`).join('')}</select>${prodTools() ? `</div><div id="prodChips">${productChipRow()}</div>` : ''}<div id="productList" class="${prodTools() ? 'picktools' : ''}" style="margin-top:12px">${productRows()}</div>`;
 }
 function toggleFolder(cid) {
     productFolderOpen.has(cid) ? productFolderOpen.delete(cid) : productFolderOpen.add(cid);
@@ -664,7 +664,8 @@ function applyTagAdd() {
 Object.assign(ICONS, { grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1" fill="currentColor"/><circle cx="3.5" cy="12" r="1" fill="currentColor"/><circle cx="3.5" cy="18" r="1" fill="currentColor"/>' });
 const prodTools = () => (typeof IS_APP !== 'undefined' && IS_APP) || !!lsGet('csProdTools', false);
 const LOW_STOCK = 2;
-let productView = lsGet('csProductView', 'list'), productChip = 'all';
+const productView = 'list'; // list is the only view now
+let productChip = 'all';
 const PROD_CHIPS = [['all', 'All'], ['in', 'In stock'], ['low', 'Low stock'], ['out', 'Out of stock'], ['notag', 'No tag'], ['look', 'Needs a look']];
 // Needs a look: no price, no photo, or a material line with no amount or no price
 function productNeedsLook(p) {
@@ -675,19 +676,25 @@ function chipMatch(p, chip) {
     return chip === 'in' ? s > 0 : chip === 'low' ? s > 0 && s <= LOW_STOCK : chip === 'out' ? s <= 0 : chip === 'notag' ? !ptagIds(p).length : chip === 'look' ? productNeedsLook(p) : true;
 }
 function productChipRow() {
-    return `<div class="chiprow" role="group" aria-label="Filter products">${PROD_CHIPS.map(([k, l]) => {
+    return `<div class="chiprow" role="group" aria-label="Filter products" data-reorder-list="pchip" data-axis="x">${chipsInOrder().map(([k, l]) => {
         let n = k === 'all' ? data.products.length : data.products.filter(p => chipMatch(p, k)).length;
-        return `<button class="fchip ${productChip === k ? 'on' : ''}" aria-pressed="${productChip === k}" onclick="setProductChip('${k}')">${l} <span>${n}</span></button>`;
+        return `<button class="fchip ${productChip === k ? 'on' : ''}" data-rid="${k}" aria-pressed="${productChip === k}" onclick="setProductChip('${k}')">${l} <span>${n}</span></button>`;
     }).join('')}</div>`;
 }
+// Filter chips keep the order you drag them into (press and hold, then drag)
+function chipsInOrder() {
+    let o = data.settings.chipOrder || [];
+    return PROD_CHIPS.slice().sort((a, b) => (o.indexOf(a[0]) + 1 || 99) - (o.indexOf(b[0]) + 1 || 99));
+}
+reorderHandlers.pchip = ids => {
+    data.settings.chipOrder = ids;
+    save();
+    refreshProductList();
+    flash('Filter order saved.');
+};
 function setProductChip(k) {
     productChip = productChip === k ? 'all' : k;
     refreshProductList();
-}
-function setProductView(v) {
-    productView = v;
-    lsSet('csProductView', v);
-    render();
 }
 function refreshProductList() {
     let keepH = saveHScroll(), e = $('productList');

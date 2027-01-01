@@ -202,7 +202,7 @@ const LESSONS = [
     { id: 'products', page: 'products', icon: 'products', tic: 'pink', title: 'Products', sub: 'Make a product and price it', steps: [
         { run: tutView('products'), el: () => tbtn('+ Product'), title: 'Make a product', body: 'Products are the things you sell. Tap + Product to create one.' },
         { el: () => tq('#app .folder-head'), title: 'Grouped by tags', body: 'Press and hold a tag, then drag it to change the order. Tags keep your list tidy, like one for each type of thing you make. A product can have more than one tag.' },
-        { el: () => tq('#app .viewswitch'), title: 'Grid or list', body: 'Switch between cards and a compact list. Tap the camera square on a product with no photo to add one.' },
+        { el: () => tq('#app .chiprow'), title: 'Filters', body: 'Tap a filter like Low stock to see just those products. Press and hold one, then drag it to change the order.' },
         { run: tutForm('productForm', newProduct), el: () => [tfield('pname'), tfield('pvariation')].flat(), title: 'Name it', body: 'Give it a name and, if you make it in different colours or sizes, a variation.' },
         { el: () => theading('Materials used'), title: 'Materials used', body: 'Pick the supplies it takes and how much of each. This sets your material cost.' },
         { el: () => tfield('phours'), title: 'Time to make', body: 'How long one takes you. Pick minutes or hours from the drop-down. It’s used to pay you for your time in the suggested price.' },
