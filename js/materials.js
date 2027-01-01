@@ -245,6 +245,14 @@ function flatMaterialList(list, showCat) {
 }
 // ===== Materials page =====
 let materialCatId = null, matGroupOpen = new Set(), matGroupInfo = [];
+// Press and hold a category, then drag it to change the order (used everywhere categories are listed)
+reorderHandlers.mcat = ids => {
+    let by = new Map(data.materialCategories.map(c => [c.id, c]));
+    data.materialCategories = [...ids.map(i => by.get(i)).filter(Boolean), ...data.materialCategories.filter(c => !ids.includes(c.id))];
+    save();
+    render();
+    flash('Category order saved.');
+};
 function gkey(cid, name) {
     return cid + '|' + normName(name).toLowerCase();
 }
@@ -252,7 +260,7 @@ function materials() {
     let cats = data.materialCategories;
     if (!cats.some(c => c.id === materialCatId))
         materialCatId = cats[0]?.id;
-    return `<div class="row"><h2>Materials</h2></div><div class="actions toprow" style="margin:-6px 0 12px"><button onclick="newMaterial('${materialCatId || ''}')">+ Material</button><button class="alt" onclick="openMatCategoryModal()">+ Category</button><button class="alt" onclick="openUnitsModal()">Units</button></div><input id="materialSearch" placeholder="Search materials (type, variation, store)" value="${esc(materialSearch)}" oninput="materialSearch=this.value;drawMaterialRows()"><label for="matSort" class="sr">Sort materials</label><select id="matSort" class="fancy" style="margin-top:10px" onchange="materialSort=this.value;drawMaterialRows()">${MAT_SORTS.map(([v, l]) => `<option value="${v}" ${materialSort === v ? 'selected' : ''}>${l}</option>`).join('')}</select>${tabRow(cats.map(x => `<button class="${x.id === materialCatId ? '' : 'alt'} small" onclick="materialCatId='${x.id}';render()">${esc(x.name)}</button>`).join(''))}<div id="materialRows">${materialRows()}</div>`;
+    return `<div class="row"><h2>Materials</h2></div><div class="actions toprow" style="margin:-6px 0 12px"><button onclick="newMaterial('${materialCatId || ''}')">+ Material</button><button class="alt" onclick="openMatCategoryModal()">+ Category</button><button class="alt" onclick="openUnitsModal()">Units</button></div><input id="materialSearch" placeholder="Search materials (type, variation, store)" value="${esc(materialSearch)}" oninput="materialSearch=this.value;drawMaterialRows()"><label for="matSort" class="sr">Sort materials</label><select id="matSort" class="fancy" style="margin-top:10px" onchange="materialSort=this.value;drawMaterialRows()">${MAT_SORTS.map(([v, l]) => `<option value="${v}" ${materialSort === v ? 'selected' : ''}>${l}</option>`).join('')}</select>${tabRow(cats.map(x => `<button class="${x.id === materialCatId ? '' : 'alt'} small" data-rid="${x.id}" onclick="materialCatId='${x.id}';render()">${esc(x.name)}</button>`).join(''), 'categories', 'data-reorder-list="mcat" data-axis="x"')}<div id="materialRows">${materialRows()}</div>`;
 }
 function materialCard(m, mode) {
     let c = mcat(m.categoryId), isDef = c?.defaultMaterialId === m.id, full = mode === true || mode === 'full';

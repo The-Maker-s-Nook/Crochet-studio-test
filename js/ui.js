@@ -629,8 +629,8 @@ function enhanceScrollRow(el) {
     updateScrollHint(el);
 }
 // A sideways-scrolling row of buttons with arrows on both ends when there's more to see.
-function tabRow(inner, label = 'categories') {
-    return `<div class="tabwrap"><div class="tabs">${inner}</div><button type="button" class="morearrow left" aria-label="Show earlier ${label}" onclick="scrollTabsMore(this,-1)">${ic('back', 16)}</button><button type="button" class="morearrow right" aria-label="Show more ${label}" onclick="scrollTabsMore(this,1)">${ic('chevr', 16)}</button></div>`;
+function tabRow(inner, label = 'categories', attrs = '') {
+    return `<div class="tabwrap"><div class="tabs" ${attrs}>${inner}</div><button type="button" class="morearrow left" aria-label="Show earlier ${label}" onclick="scrollTabsMore(this,-1)">${ic('back', 16)}</button><button type="button" class="morearrow right" aria-label="Show more ${label}" onclick="scrollTabsMore(this,1)">${ic('chevr', 16)}</button></div>`;
 }
 // Moves along at most three buttons per tap, so long lists don't skip past anything.
 function scrollTabsMore(btn, dir = 1) {
@@ -672,3 +672,101 @@ new MutationObserver(() => {
     });
 }).observe(document.body, { childList: true, subtree: true });
 addEventListener('resize', () => document.querySelectorAll('.tabwrap > .tabs').forEach(updateScrollHint));
+// ===== Press and hold, then drag to reorder (product tags, material categories) =====
+// Lists opt in with data-reorder-list="kind" (data-axis="x" for side-scrolling rows); items carry data-rid.
+const reorderHandlers = {};
+let rd = null, rdSuppressClick = false;
+function rdItems(list) {
+    return [...list.querySelectorAll(':scope > [data-rid], :scope > * > [data-rid]')];
+}
+document.addEventListener('pointerdown', e => {
+    let it = e.target.closest?.('[data-rid]'), list = it?.closest('[data-reorder-list]');
+    if (!it || !list || e.button > 0 || list.dataset.reorderOff === '1' || (list.dataset.handle && !e.target.closest(list.dataset.handle)))
+        return;
+    rd = { it, list, x: e.clientX, y: e.clientY, active: false, id: e.pointerId, axis: list.dataset.axis || 'y' };
+    rd.timer = setTimeout(() => {
+        if (!rd)
+            return;
+        rd.active = true;
+        navigator.vibrate?.(15);
+        rd.it.classList.add('dragging');
+        rd.list.classList.add('reordering');
+    }, 450);
+});
+document.addEventListener('pointermove', e => {
+    if (!rd)
+        return;
+    if (!rd.active) {
+        if (Math.hypot(e.clientX - rd.x, e.clientY - rd.y) > 8) {
+            clearTimeout(rd.timer);
+            rd = null;
+        }
+        return;
+    }
+    e.preventDefault();
+    let x = rd.axis === 'x', p = x ? e.clientX : e.clientY;
+    // Slide a side-scrolling row along when the finger nears its edge
+    if (x) {
+        let r = rd.list.getBoundingClientRect();
+        if (e.clientX < r.left + 36)
+            rd.list.scrollLeft -= 12;
+        else if (e.clientX > r.right - 36)
+            rd.list.scrollLeft += 12;
+    }
+    for (let o of rdItems(rd.list)) {
+        if (o === rd.it)
+            continue;
+        let b = o.getBoundingClientRect(), mid = x ? b.left + b.width / 2 : b.top + b.height / 2, lo = x ? b.left : b.top, hi = x ? b.right : b.bottom;
+        if (p < lo || p > hi)
+            continue;
+        let mine = rd.it.parentElement === rd.list ? rd.it : rd.it.parentElement, theirs = o.parentElement === rd.list ? o : o.parentElement;
+        let before = mine.compareDocumentPosition(theirs) & Node.DOCUMENT_POSITION_FOLLOWING;
+        if (before && p > mid)
+            theirs.after(mine);
+        else if (!before && p < mid)
+            theirs.before(mine);
+        break;
+    }
+}, { passive: false });
+document.addEventListener('touchmove', e => {
+    if (rd?.active)
+        e.preventDefault();
+}, { passive: false });
+function rdEnd() {
+    if (!rd)
+        return;
+    clearTimeout(rd.timer);
+    if (rd.active) {
+        rd.it.classList.remove('dragging');
+        rd.list.classList.remove('reordering');
+        rdSuppressClick = true;
+        setTimeout(() => rdSuppressClick = false, 60);
+        let ids = rdItems(rd.list).map(o => o.dataset.rid);
+        reorderHandlers[rd.list.dataset.reorderList]?.(ids);
+    }
+    rd = null;
+}
+document.addEventListener('pointerup', rdEnd);
+document.addEventListener('pointercancel', rdEnd);
+// The tap that ends a drag shouldn't also open the item
+document.addEventListener('click', e => {
+    if (rdSuppressClick) {
+        e.stopPropagation();
+        e.preventDefault();
+        rdSuppressClick = false;
+    }
+}, true);
+document.addEventListener('contextmenu', e => {
+    if (e.target.closest?.('[data-reorder-list] [data-rid]'))
+        e.preventDefault();
+});
+// Side-scrolling rows keep their place when the screen redraws
+function saveHScroll() {
+    return [...document.querySelectorAll('#app .tabs, #app .chiprow, #app .sectabs')].map(t => t.scrollLeft);
+}
+function restoreHScroll(v) {
+    [...document.querySelectorAll('#app .tabs, #app .chiprow, #app .sectabs')].forEach((t, i) => {
+        if (v[i])
+            t.scrollLeft = v[i];
+    });
+}

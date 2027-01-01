@@ -8,7 +8,7 @@ function labourInfo(p) {
     let method = p.method || data.settings.method;
     if (method === 'multiply')
         return { label: 'Labour', text: 'not used with multiplier pricing' };
-    return { label: `Labour (${num(p.hours)} h × ${cash(data.settings.hourly)}/hr)`, text: cash(labourCost(p)) };
+    return { label: `Labour (${num(p.hours) && typeof timeText === 'function' ? timeText(p) : num(p.hours) + ' h'} × ${cash(data.settings.hourly)}/hr)`, text: cash(labourCost(p)) };
 }
 function suggest(p) {
     let m = recipeCost(p), s = data.settings, method = p.method || s.method, raw = method === 'multiply' ? m * num(p.multiplier || s.multiplier) : method === 'markup' ? m * (1 + num(p.markup ?? s.markup) / 100) + num(p.hours) * num(s.hourly) : m + num(p.hours) * num(s.hourly);

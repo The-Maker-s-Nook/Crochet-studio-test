@@ -8,7 +8,7 @@ function productDetail() {
     return `${backBtn()}<div class="panel" style="margin-top:12px"><div class="item">${photoSlot(p.photo || '', "", 'product', p.id, p.name)}<div class="grow"><h2 style="margin:0">${esc(p.name)}</h2><div class="muted">${esc(p.variation || 'Standard')} · ${cash(p.price)} each</div>${ptags(p).map(c => `<span class="chip" style="display:inline-block;margin:6px 4px 0 0">${ic('tag', 13)} ${esc(c.name)}</span>`).join('')}<div style="margin-top:8px">${reminderToggleBtn('product', p.id, p.name)}</div></div></div><div class="divider"></div><div class="eyebrow">Finished inventory</div><div class="big">${num(p.stock)}</div><label>Quantity to add or remove</label><div class="row" style="justify-content:flex-start"><button class="alt" onclick="changeQty(-1)">−</button><input id="adjustQty" type="number" min="1" step="1" value="1" style="width:100px;text-align:center"><button class="alt" onclick="changeQty(1)">+</button></div><div class="actions"><button onclick="adjustFromField(1)">+ Add quantity</button><button class="alt" onclick="adjustFromField(-1)">− Remove quantity</button></div>${skipMaterialsBox(p)}<div class="hint">${productStockHint(p)}</div></div>${p.notes ? `<div class="panel notespanel"><div class="row"><h3 style="margin:0">${ic('patterns', 18)} Notes</h3><button class="alt small" onclick="editProduct('${p.id}')">Edit</button></div><div class="pnotes">${esc(p.notes)}</div></div>` : ''}<div class="panel"><h3>Saved formula</h3>${(p.materials || []).map(x => {
         let m = material(x.materialId);
         return `<div class="muted">${m ? `<b>${esc(mcat(m.categoryId)?.name || '')}:</b> ${esc(materialLabel(m))}` : 'Deleted material'} — ${x.amount} ${esc(num(x.amount) === 1 && m?.unit === 'pair' ? 'pair' : unitShort(m?.unit))}</div>`;
-    }).join('') || '<div class="muted">No materials saved.</div>'}<p class="muted">Hook: ${esc(p.hook || '—')}${p.hook && /^[\d.]+$/.test(p.hook) ? ' mm' : ''} · Time: ${num(p.hours)} hours</p><div>Materials: <b>${cash(recipeCost(p))}</b> · ${labourInfo(p).label}: <b>${labourInfo(p).text}</b> · Suggested: <b>${cash(suggest(p))}</b> · Selling: <b>${cash(p.price)}</b></div><div class="actions"><button class="alt" onclick="editProduct('${p.id}')">Edit product</button><button class="alt" onclick="makeVariation('${p.id}')">${ic('products', 16)} Make a variation</button>${productPatternBtn(p)}<button class="danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div><div class="panel"><h3>Production history</h3>${(p.batches || []).slice().reverse().map(b => `<div class="entry"><b>+${b.qty} made</b> · ${new Date(b.date).toLocaleDateString()}<div class="muted">Material cost each: ${cash(b.unitCost)} · ${b.deducted ? 'Materials deducted' : 'No material deduction'}</div></div>`).join('') || '<div class="muted">No production entries yet.</div>'}</div>`;
+    }).join('') || '<div class="muted">No materials saved.</div>'}<p class="muted">Hook: ${esc(p.hook || '—')}${p.hook && /^[\d.]+$/.test(p.hook) ? ' mm' : ''} · Time: ${timeText(p)}</p><div>Materials: <b>${cash(recipeCost(p))}</b> · ${labourInfo(p).label}: <b>${labourInfo(p).text}</b> · Suggested: <b>${cash(suggest(p))}</b> · Selling: <b>${cash(p.price)}</b></div><div class="actions"><button class="alt" onclick="editProduct('${p.id}')">Edit product</button><button class="alt" onclick="makeVariation('${p.id}')">${ic('products', 16)} Make a variation</button>${productPatternBtn(p)}<button class="danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div><div class="panel"><h3>Production history</h3>${(p.batches || []).slice().reverse().map(b => `<div class="entry"><b>+${b.qty} made</b> · ${new Date(b.date).toLocaleDateString()}<div class="muted">Material cost each: ${cash(b.unitCost)} · ${b.deducted ? 'Materials deducted' : 'No material deduction'}</div></div>`).join('') || '<div class="muted">No production entries yet.</div>'}</div>`;
 }
 function changeQty(d) {
     let e = $('adjustQty');
@@ -114,7 +114,7 @@ async function deletePickedProducts() {
 }
 function productForm() {
     let copy = !editing && product(productCopyOf), p = product(editing) || (copy ? { ...copy, variation: '' } : {});
-    return `${backBtn()}<div class="panel" style="margin-top:12px"><h2>${editing ? 'Edit product' : copy ? 'New variation' : 'Create product'}</h2>${copy ? `<div class="tip" style="margin:0 0 12px">Copied from <b>${esc(copy.name)}${copy.variation ? ' · ' + esc(copy.variation) : ''}</b>: materials, time, hook, price, tags and pattern. Change what's different. Stock starts at 0, and photos and sales aren't copied.</div>` : ''}<label>Product name</label><input id="pname" value="${esc(p.name || '')}" placeholder="e.g. Small bee"><label>Variation / colour (optional)</label><input id="pvariation" value="${esc(p.variation || '')}" placeholder="${copy ? 'e.g. Blue' : 'e.g. Yellow'}"><label>Product photo (optional)</label><button class="alt" onclick="photoMenu(loadPhoto,true)">${ic('camera', 16)} Add photo</button><div id="photoPreview">${photoGallery("product")}</div><div class="divider"></div><h3 style="font-size:22px">Materials used</h3><div id="supplies">${suppliesHtml()}</div><div class="divider"></div><div class="two"><div><label>Hook size (mm)</label><input id="phook" value="${esc(p.hook || '')}" placeholder="6"></div><div><label>Time to make (hours)</label><input id="phours" type="number" step="any" min="0" inputmode="decimal" placeholder="Optional, e.g. 1.5" value="${p.hours ?? ''}" oninput="updatePrice()"></div></div><label>Tags (optional, pick any)</label>${tagPicker()}<label for="ppattern">Linked pattern (optional)</label><select id="ppattern" class="fancy"><option value="">No pattern</option></select><button type="button" class="linkbtn addpat" onclick="addPatternFromProduct()">+ Add a new pattern</button><label for="pnotes">Notes <span class="muted">(optional)</span></label><textarea id="pnotes" rows="3" maxlength="2000" placeholder="Pattern changes, yarn swaps, sizing tips… e.g. Add extra rounds of (4 inc) and (4 dec) to make it larger">${esc(p.notes || '')}</textarea><div class="hint">Only you see these. Handy for changes you made to a pattern.</div><div class="divider"></div><h3>Pricing</h3><label>Pricing method</label><select id="pmethod" onchange="updatePrice()"><option value="labour">Materials + hourly labour</option><option value="multiply">Materials × multiplier</option><option value="markup">Materials with markup + labour</option></select><div id="multiplierControls"><label>Material cost multiplier</label><input id="pmultiplier" type="number" min="0" step="any" value="${p.multiplier ?? data.settings.multiplier}" oninput="updatePrice()"></div><div id="markupControls"><label>Markup: <b id="markupLabel">${p.markup ?? data.settings.markup}%</b></label><input id="pmarkup" type="range" min="0" max="300" step="5" value="${p.markup ?? data.settings.markup}" oninput="updatePrice()"><div class="muted">Slide to change the suggested price live (0–300%).</div></div><div class="panel" style="background:var(--card2);margin-top:15px"><div>Material cost: <b id="materialTotal">—</b></div><div><span id="labourLabel">Labour</span>: <b id="labourTotal">—</b></div><div>Suggested selling price: <b id="suggestTotal">—</b></div></div><label>Actual selling price ($) — editable</label><div class="row"><input id="pprice" type="number" min="0" step="0.01" value="${p.price ?? ''}" oninput="updatePrice()"><button class="alt small" onclick="useSuggested()">Use suggested</button></div><div id="profitLine" class="profitline" aria-live="polite"></div><div class="hint">Suggestions update as you change materials. Your selling price stays editable.</div>${taxOverrideField('p', p, 'product', 'updatePrice()')}${noStockUseField(p)}<label>Finished inventory to add now</label><div class="row" style="justify-content:flex-start"><button class="alt" onclick="stepNumber('pinitialStock',-1)">−</button><input id="pinitialStock" type="number" min="0" step="1" value="0" style="width:95px;text-align:center"><button class="alt" onclick="stepNumber('pinitialStock',1)">+</button></div><div class="hint">Leave at 0 if you have not made this product yet. On existing products, this adds to current stock.</div><div class="actions"><button onclick="saveProduct()">${copy ? 'Save variation' : 'Save product'}</button><button type="button" class="alt" onclick="goBack()">Cancel</button></div></div>`;
+    return `${backBtn()}<div class="panel" style="margin-top:12px"><h2>${editing ? 'Edit product' : copy ? 'New variation' : 'Create product'}</h2>${copy ? `<div class="tip" style="margin:0 0 12px">Copied from <b>${esc(copy.name)}${copy.variation ? ' · ' + esc(copy.variation) : ''}</b>: materials, time, hook, price, tags and pattern. Change what's different. Stock starts at 0, and photos and sales aren't copied.</div>` : ''}<label>Product name</label><input id="pname" value="${esc(p.name || '')}" placeholder="e.g. Small bee"><label>Variation / colour (optional)</label><input id="pvariation" value="${esc(p.variation || '')}" placeholder="${copy ? 'e.g. Blue' : 'e.g. Yellow'}"><label>Product photo (optional)</label><button class="alt" onclick="photoMenu(loadPhoto,true)">${ic('camera', 16)} Add photo</button><div id="photoPreview">${photoGallery("product")}</div><div class="divider"></div><h3 style="font-size:22px">Materials used</h3><div id="supplies">${suppliesHtml()}</div><div class="divider"></div><div class="two"><div><label>Hook size (mm)</label><input id="phook" value="${esc(p.hook || '')}" placeholder="6"></div><div><label>Time to make</label><div class="timefield"><input id="phours" type="number" step="any" min="0" inputmode="decimal" placeholder="Optional" aria-label="Time to make" value="${timeInputValue(p)}" oninput="updatePrice()"><select id="ptimeunit" class="fancy" aria-label="Time unit" onchange="switchTimeUnit(this.value)">${[['min', 'minutes'], ['h', 'hours']].map(([k, t]) => `<option value="${k}" ${timeUnitOf(p) === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div></div><label>Tags (optional, pick any)</label>${tagPicker()}<label for="ppattern">Linked pattern (optional)</label><select id="ppattern" class="fancy"><option value="">No pattern</option></select><button type="button" class="linkbtn addpat" onclick="addPatternFromProduct()">+ Add a new pattern</button><label for="pnotes">Notes <span class="muted">(optional)</span></label><textarea id="pnotes" rows="3" maxlength="2000" placeholder="Pattern changes, yarn swaps, sizing tips… e.g. Add extra rounds of (4 inc) and (4 dec) to make it larger">${esc(p.notes || '')}</textarea><div class="hint">Only you see these. Handy for changes you made to a pattern.</div><div class="divider"></div><h3>Pricing</h3><label>Pricing method</label><select id="pmethod" onchange="updatePrice()"><option value="labour">Materials + hourly labour</option><option value="multiply">Materials × multiplier</option><option value="markup">Materials with markup + labour</option></select><div id="multiplierControls"><label>Material cost multiplier</label><input id="pmultiplier" type="number" min="0" step="any" value="${p.multiplier ?? data.settings.multiplier}" oninput="updatePrice()"></div><div id="markupControls"><label>Markup: <b id="markupLabel">${p.markup ?? data.settings.markup}%</b></label><input id="pmarkup" type="range" min="0" max="300" step="5" value="${p.markup ?? data.settings.markup}" oninput="updatePrice()"><div class="muted">Slide to change the suggested price live (0–300%).</div></div><div class="panel" style="background:var(--card2);margin-top:15px"><div>Material cost: <b id="materialTotal">—</b></div><div><span id="labourLabel">Labour</span>: <b id="labourTotal">—</b></div><div>Suggested selling price: <b id="suggestTotal">—</b></div></div><label>Actual selling price ($) — editable</label><div class="row"><input id="pprice" type="number" min="0" step="0.01" value="${p.price ?? ''}" oninput="updatePrice()"><button class="alt small" onclick="useSuggested()">Use suggested</button></div><div id="profitLine" class="profitline" aria-live="polite"></div><div class="hint">Suggestions update as you change materials. Your selling price stays editable.</div>${taxOverrideField('p', p, 'product', 'updatePrice()')}${noStockUseField(p)}<label>Finished inventory to add now</label><div class="row" style="justify-content:flex-start"><button class="alt" onclick="stepNumber('pinitialStock',-1)">−</button><input id="pinitialStock" type="number" min="0" step="1" value="0" style="width:95px;text-align:center"><button class="alt" onclick="stepNumber('pinitialStock',1)">+</button></div><div class="hint">Leave at 0 if you have not made this product yet. On existing products, this adds to current stock.</div><div class="actions"><button onclick="saveProduct()">${copy ? 'Save variation' : 'Save product'}</button><button type="button" class="alt" onclick="goBack()">Cancel</button></div></div>`;
 }
 function updatePrice() {
     let method = $('pmethod').value;
@@ -137,6 +137,36 @@ function useSuggested() {
 }
 // Profit per item at the price typed in: price (before tax) minus materials. Labour isn't a cost here, it's what
 // the maker earns, so it's shown as pay per hour against their hourly rate. Shown live on the product form.
+// Time to make: saved in hours (for the maths), shown in minutes or hours, whichever they picked
+const timeUnitOf = p => p?.timeUnit || (p?.hours != null && p.hours !== '' && num(p.hours) > 0 && num(p.hours) < 1 ? 'min' : 'h');
+function timeInputValue(p) {
+    if (p?.hours == null || p.hours === '')
+        return '';
+    return timeUnitOf(p) === 'min' ? Math.round(num(p.hours) * 60 * 100) / 100 : num(p.hours);
+}
+function formHours() {
+    let v = $('phours')?.value.trim();
+    if (!v)
+        return 0;
+    return $('ptimeunit')?.value === 'min' ? Math.round(num(v) / 60 * 10000) / 10000 : num(v);
+}
+// Switching the unit converts what's typed, so 90 minutes becomes 1.5 hours
+function switchTimeUnit(u) {
+    let el = $('phours'), v = el?.value.trim();
+    if (v && Number(v) >= 0)
+        el.value = u === 'min' ? Math.round(Number(v) * 60 * 100) / 100 : Math.round(Number(v) / 60 * 100) / 100;
+    updatePrice();
+}
+function timeText(p) {
+    let h = num(p?.hours);
+    if (!h)
+        return '—';
+    if (timeUnitOf(p) === 'min' || h < 1) {
+        let m = Math.round(h * 60);
+        return `${m} min`;
+    }
+    return `${Math.round(h * 100) / 100} hour${h === 1 ? '' : 's'}`;
+}
 function productProfit(p, price) {
     if (price === '' || price == null || !(Number(price) >= 0))
         return null;
@@ -162,7 +192,7 @@ async function saveProduct() {
     if (badTaxOverride('p'))
         return needField('pTaxRate', 'Enter a tax rate between 0 and 100 for this product, or untick Override tax settings.');
     if ($('phours').value.trim() !== '' && !(Number($('phours').value) >= 0))
-        return needField('phours', 'Enter how long this takes to make, in hours, or leave it empty.');
+        return needField('phours', 'Enter how long this takes to make, or leave it empty.');
     let missing = productLines.find(l => l.materialId && !(num(l.amount) > 0));
     if (missing) {
         $('amt_' + missing.key)?.focus();
@@ -346,7 +376,7 @@ async function removeSec(cid) {
     updatePrice();
 }
 function getDraft() {
-    return { name: $('pname').value.trim(), variation: $('pvariation').value.trim(), photo: productPhotos[0] || "", photos: [...productPhotos], hook: $('phook').value, hours: num($('phours').value), materials: productLines.filter(l => l.materialId && num(l.amount) > 0).map(l => ({ materialId: l.materialId, amount: num(l.amount) })), tagIds: [...productTagDraft], categoryId: productTagDraft[0] || '', taxOverride: readTaxOverride('p'), method: $('pmethod').value, multiplier: num($('pmultiplier').value), markup: num($('pmarkup').value), patternId: $('ppattern').value, notes: $('pnotes')?.value.trim() || '', noStockUse: !!$('pnostock')?.checked };
+    return { name: $('pname').value.trim(), variation: $('pvariation').value.trim(), photo: productPhotos[0] || "", photos: [...productPhotos], hook: $('phook').value, hours: formHours(), timeUnit: $('ptimeunit')?.value || 'h', materials: productLines.filter(l => l.materialId && num(l.amount) > 0).map(l => ({ materialId: l.materialId, amount: num(l.amount) })), tagIds: [...productTagDraft], categoryId: productTagDraft[0] || '', taxOverride: readTaxOverride('p'), method: $('pmethod').value, multiplier: num($('pmultiplier').value), markup: num($('pmarkup').value), patternId: $('ppattern').value, notes: $('pnotes')?.value.trim() || '', noStockUse: !!$('pnostock')?.checked };
 }
 function categoryPicker(selId) {
     let c = pcat(selId);
@@ -405,13 +435,26 @@ function setProductSort(v) {
     $('productList').innerHTML = productRows();
 }
 // ---- Tags (product categories can now be several per product) ----
+// A-Z until you press and hold a tag and drag it; then your own order is kept
+function tagsInOrder() {
+    return data.settings.tagOrder === 'custom' ? data.productCategories.slice() : data.productCategories.slice().sort(byName);
+}
+reorderHandlers.ptag = ids => {
+    let by = new Map(data.productCategories.map(c => [c.id, c]));
+    data.productCategories = [...ids.map(i => by.get(i)).filter(Boolean), ...data.productCategories.filter(c => !ids.includes(c.id))];
+    data.settings.tagOrder = 'custom';
+    save();
+    refreshProductList();
+    flash('Tag order saved.');
+};
 let productTagDraft = [];
 function ptagIds(p) {
     let t = Array.isArray(p?.tagIds) ? p.tagIds : (p?.categoryId ? [p.categoryId] : []);
     return t.filter(x => pcat(x));
 }
 function ptags(p) {
-    return ptagIds(p).map(pcat).sort(byName);
+    let o = tagsInOrder();
+    return ptagIds(p).map(pcat).sort((a, b) => o.indexOf(a) - o.indexOf(b));
 }
 function hasTag(p, cid) {
     return ptagIds(p).includes(cid);
@@ -435,20 +478,20 @@ function productCard(p, inTag) {
     return swipeWrap(`<div class="panel item hasbell">${reminderToggleBtn('product', p.id, p.name, true)}${photoSlot(p.photo || '', "", 'product', p.id, p.name)}<div class="grow"><div class="row titlerow"><div class="item-title">${esc(p.name)}${p.variation ? `<span class="itemvar"> · ${esc(p.variation)}</span>` : ''}</div>${ptagIds(p).length ? '' : `<button class="alt small addcat" onclick="openAddToCategory('${p.id}')">${ic('tag', 14)} Add tag</button>`}</div><div class="muted">${cash(p.price)} · ${num(p.stock)} in stock${/^profit/.test(productSort) && productProfit(p, p.price) ? ` · <b class="${productProfit(p, p.price).profit < 0 ? 'neg' : 'pos'}">${cash(productProfit(p, p.price).profit)} profit</b>` : ''}</div>${others.length ? `<span class="chip tagchip">Also tagged ${others.map(c => esc(c.name)).join(', ')}</span>` : ''}<div class="actions"><button class="alt small" onclick="quickRemove('${p.id}')" aria-label="Remove one ${esc(p.name)} from stock">−1</button><button class="small" onclick="quickAdd('${p.id}')" aria-label="Add one ${esc(p.name)} to stock">+1</button><button class="alt small" onclick="detail('${p.id}')">Open / adjust</button></div></div></div>`, `swipeDeleteProduct('${p.id}')`, p.name);
 }
 function productRows() {
-    let q = productFilter, chip = prodTools() ? productChip : 'all', match = p => productMatches(p, q) && chipMatch(p, chip), narrowed = q.trim() || chip !== 'all', loose = sortProducts(data.products.filter(p => !ptagIds(p).length && match(p))), cats = data.productCategories.slice().sort(byName), folders = '';
+    let q = productFilter, chip = prodTools() ? productChip : 'all', match = p => productMatches(p, q) && chipMatch(p, chip), narrowed = q.trim() || chip !== 'all', loose = sortProducts(data.products.filter(p => !ptagIds(p).length && match(p))), cats = tagsInOrder(), folders = '';
     for (let c of cats) {
         let items = sortProducts(data.products.filter(p => hasTag(p, c.id) && match(p)));
         if (narrowed && !items.length && (chip !== 'all' || !c.name.toLowerCase().includes(q.toLowerCase().trim())))
             continue;
         let open = (narrowed && items.length) || productFolderOpen.has(c.id);
-        folders += `<div class="folder ${open ? 'open' : ''}"><button class="folder-head" onclick="toggleFolder('${c.id}')" aria-expanded="${!!open}">${ic('tag', 22)}<span class="grow"><b>${esc(c.name)}</b><span class="muted">${items.length} product${items.length === 1 ? '' : 's'}</span></span><span class="chev" aria-hidden="true">›</span></button>${open ? `<div class="folder-body">${items.length ? productGroup(items, c.id) : '<p class="muted" style="margin:4px 4px 10px">No products with this tag yet.</p>'}<div class="actions" style="margin:4px 0 2px"><button class="small" onclick="openTagAdd('${c.id}')">+ Add products</button><button class="alt small" onclick="newProduct('${c.id}')">+ New product here</button><button class="alt small" onclick="openCategoryModal('${c.id}')">Rename / delete</button></div></div>` : ''}</div>`;
+        folders += `<div class="folder ${open ? 'open' : ''}" data-rid="${c.id}"><button class="folder-head" onclick="toggleFolder('${c.id}')" aria-expanded="${!!open}">${ic('tag', 22)}<span class="grow"><b>${esc(c.name)}</b><span class="muted">${items.length} product${items.length === 1 ? '' : 's'}</span></span><span class="chev" aria-hidden="true">›</span></button>${open ? `<div class="folder-body">${items.length ? productGroup(items, c.id) : '<p class="muted" style="margin:4px 4px 10px">No products with this tag yet.</p>'}<div class="actions" style="margin:4px 0 2px"><button class="small" onclick="openTagAdd('${c.id}')">+ Add products</button><button class="alt small" onclick="newProduct('${c.id}')">+ New product here</button><button class="alt small" onclick="openCategoryModal('${c.id}')">Rename / delete</button></div></div>` : ''}</div>`;
     }
     if (!loose.length && !folders)
         return '<div class="panel muted">' + (narrowed ? `No products match${q.trim() ? ' your search' : ''}${chip !== 'all' ? ` the ${esc(PROD_CHIPS.find(x => x[0] === chip)[1])} filter` : ''}.` : 'No products yet. Tap + Product to add your first one.') + '</div>';
-    return (loose.length ? productGroup(loose) : '') + (folders ? (loose.length ? '<div class="section-label">Tags</div>' : '') + folders : '');
+    return (loose.length ? productGroup(loose) : '') + (folders ? (loose.length ? '<div class="section-label">Tags</div>' : '') + `<div class="folders" data-reorder-list="ptag" data-handle=".folder-head" ${narrowed ? 'data-reorder-off="1"' : ''}>${folders}</div>` : '');
 }
 function tagModalHtml(pid) {
-    let pr = product(pid), cats = data.productCategories.slice().sort(byName), on = new Set(ptagIds(pr));
+    let pr = product(pid), cats = tagsInOrder(), on = new Set(ptagIds(pr));
     return `<div class="row"><h2 style="margin:0">Tags</h2>${closeX()}</div><p class="muted">${esc(pr.name)} · pick any</p>${cats.map(c => `<button class="rowbtn" aria-pressed="${on.has(c.id)}" onclick="toggleProductTag('${pid}','${c.id}')"><div class="row"><b>${on.has(c.id) ? '✓ ' : ''}${esc(c.name)}</b><span class="muted">${data.products.filter(x => hasTag(x, c.id)).length}</span></div></button>`).join('') || '<p class="muted">No tags yet.</p>'}<label for="ncName">${cats.length ? 'Or create a new tag' : 'Create a tag'}</label><div class="row"><input id="ncName" placeholder="e.g. Gifts, Easter" autocapitalize="words" onkeydown="if(event.key==='Enter')createAndAssign('${pid}')"><button onclick="createAndAssign('${pid}')">Add</button></div><div class="actions"><button onclick="closeModal();render()">Done</button></div>`;
 }
 function openAddToCategory(pid) {
@@ -538,7 +581,7 @@ function tagPicker() {
     return `<div id="ptags" class="chips">${tagChips()}</div><div id="ptagNewRow" class="row hidden" style="margin-top:8px"><input id="ptagNew" placeholder="New tag name" aria-label="New tag name" autocapitalize="words" onkeydown="if(event.key==='Enter'){event.preventDefault();addDraftTag()}"><button type="button" onclick="addDraftTag()">Add</button></div>`;
 }
 function tagChips() {
-    let cats = data.productCategories.slice().sort(byName);
+    let cats = tagsInOrder();
     return cats.map(c => {
         let on = productTagDraft.includes(c.id);
         return `<button type="button" class="chipbtn ${on ? 'on' : ''}" aria-pressed="${on}" onclick="toggleDraftTag('${c.id}')">${on ? '✓ ' : ''}${esc(c.name)}</button>`;
@@ -647,12 +690,13 @@ function setProductView(v) {
     render();
 }
 function refreshProductList() {
-    let e = $('productList');
+    let keepH = saveHScroll(), e = $('productList');
     if (e)
         e.innerHTML = productRows();
     let c = $('prodChips');
     if (c)
         c.innerHTML = productChipRow();
+    restoreHScroll(keepH);
     let b = $('pickBar');
     if (b)
         b.outerHTML = productPickBar();
@@ -661,7 +705,14 @@ function refreshProductList() {
 function productGroup(items, inTag) {
     if (prodTools() && productView === 'list' && !productSelectMode)
         return `<div class="prodlist">${items.map(p => productListRow(p)).join('')}</div>`;
+    if (prodTools() && productView === 'cards' && !productSelectMode)
+        return `<div class="tilegrid">${items.map(p => productTile(p)).join('')}</div>`;
     return `<div class="cardgrid ${productSelectMode && productView === 'list' && prodTools() ? 'picklist-slim' : ''}">${items.map(p => productCard(p, inTag)).join('')}</div>`;
+}
+// Grid view: square tiles, two across. Tap to open; the camera corner adds a photo.
+function productTile(p) {
+    let s = num(p.stock), low = s <= LOW_STOCK;
+    return `<div class="ptile">${p.photo ? `<img class="ptile-img" src="${photoUrl(p.photo)}" alt="">` : '<div class="ptile-img ptile-empty" aria-hidden="true"></div>'}<button class="ptile-open" onclick="detail('${p.id}')" aria-label="Open ${esc(p.name)}${p.variation ? ', ' + esc(p.variation) : ''}"></button>${p.photo ? '' : `<button class="ptile-cam" aria-label="Add a photo of ${esc(p.name)}" onclick="pickPhotoFor('product','${p.id}')">${ic('camera', 16)}</button>`}<div class="ptile-label"><b>${esc(p.name)}</b>${p.variation ? `<span class="muted">${esc(p.variation)}</span>` : ''}<div class="ptile-meta">${cash(p.price)} · <span class="${low ? 'lowst' : ''}">${s} in stock</span></div></div></div>`;
 }
 function productListRow(p) {
     let s = num(p.stock), pr = /^profit/.test(productSort) ? productProfit(p, p.price) : null;
@@ -678,7 +729,7 @@ function afterBulk(snap, msg) {
 }
 function bulkTag() {
     let n = productPicked.size;
-    openModal(`<div class="row"><h2 style="margin:0">Add a tag to ${n} product${n === 1 ? '' : 's'}</h2>${closeX()}</div>${data.productCategories.length ? `<div class="actions" style="gap:8px">${data.productCategories.slice().sort(byName).map(c => `<button class="alt" onclick="applyBulkTag('${c.id}')">${ic('tag', 14)} ${esc(c.name)}</button>`).join('')}</div>` : '<p class="muted">No tags yet. Make one below.</p>'}<label for="bulkTagName">Or a new tag</label><div class="row" style="gap:8px"><input id="bulkTagName" placeholder="Owls" style="flex:1;min-width:0" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();applyBulkTag()}"><button style="flex:none;white-space:nowrap" onclick="applyBulkTag()">Add</button></div>`);
+    openModal(`<div class="row"><h2 style="margin:0">Add a tag to ${n} product${n === 1 ? '' : 's'}</h2>${closeX()}</div>${data.productCategories.length ? `<div class="actions" style="gap:8px">${tagsInOrder().map(c => `<button class="alt" onclick="applyBulkTag('${c.id}')">${ic('tag', 14)} ${esc(c.name)}</button>`).join('')}</div>` : '<p class="muted">No tags yet. Make one below.</p>'}<label for="bulkTagName">Or a new tag</label><div class="row" style="gap:8px"><input id="bulkTagName" placeholder="Owls" style="flex:1;min-width:0" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();applyBulkTag()}"><button style="flex:none;white-space:nowrap" onclick="applyBulkTag()">Add</button></div>`);
 }
 function applyBulkTag(cid) {
     let snap = undoSnapshot();
