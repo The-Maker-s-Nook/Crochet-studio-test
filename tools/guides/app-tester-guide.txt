@@ -62,7 +62,7 @@ Someone opening the app for the first time is asked a few quick questions. Every
 **Settings -> Account -> Subscription** shows what the Free and Pro plans will include. While testing, everyone has every Pro feature. You'll be told well before anything changes.
 
 ## Products
-- **Grid or list:** switch with the grid and list icons beside Sort. The grid shows square photo tiles, two across. The list fits more on the screen.
+- **List or cards:** switch with the grid and list icons beside Sort. The list view fits more on the screen.
 - **No photo yet?** Tap the camera square beside a product to take a photo or pick one.
 - **Filter chips:** All, In stock, Low stock, Out of stock, No tag and Needs a look (no price, no photo, or a material missing an amount or price).
 - **Select:** tick several products (or Select all) to change their **Tag**, **Stock** or **Price** together, or **Delete** them. Every change can be undone.

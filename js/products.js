@@ -705,14 +705,7 @@ function refreshProductList() {
 function productGroup(items, inTag) {
     if (prodTools() && productView === 'list' && !productSelectMode)
         return `<div class="prodlist">${items.map(p => productListRow(p)).join('')}</div>`;
-    if (prodTools() && productView === 'cards' && !productSelectMode)
-        return `<div class="tilegrid">${items.map(p => productTile(p)).join('')}</div>`;
     return `<div class="cardgrid ${productSelectMode && productView === 'list' && prodTools() ? 'picklist-slim' : ''}">${items.map(p => productCard(p, inTag)).join('')}</div>`;
-}
-// Grid view: square tiles, two across. Tap to open; the camera corner adds a photo.
-function productTile(p) {
-    let s = num(p.stock), low = s <= LOW_STOCK;
-    return `<div class="ptile">${p.photo ? `<img class="ptile-img" src="${photoUrl(p.photo)}" alt="">` : '<div class="ptile-img ptile-empty" aria-hidden="true"></div>'}<button class="ptile-open" onclick="detail('${p.id}')" aria-label="Open ${esc(p.name)}${p.variation ? ', ' + esc(p.variation) : ''}"></button>${p.photo ? '' : `<button class="ptile-cam" aria-label="Add a photo of ${esc(p.name)}" onclick="pickPhotoFor('product','${p.id}')">${ic('camera', 16)}</button>`}<div class="ptile-label"><b>${esc(p.name)}</b>${p.variation ? `<span class="muted">${esc(p.variation)}</span>` : ''}<div class="ptile-meta">${cash(p.price)} · <span class="${low ? 'lowst' : ''}">${s} in stock</span></div></div></div>`;
 }
 function productListRow(p) {
     let s = num(p.stock), pr = /^profit/.test(productSort) ? productProfit(p, p.price) : null;
