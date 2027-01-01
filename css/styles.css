@@ -652,3 +652,6 @@ nav button.wide{flex:1.4}
 .seg.paymeth{display:grid;grid-template-columns:1fr 1fr;border-radius:20px}
 .sellopts{margin:4px 0 12px}
 .shelfbtns{display:flex;flex-wrap:wrap;gap:4px 18px}
+/* Small add-photo squares: camera only, centered, nothing spilling out */
+.thumb-add.tiny{padding:0;overflow:hidden;align-items:center;justify-content:center;flex:none}
+.thumb-add.tiny svg{display:block;flex:none}
