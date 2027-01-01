@@ -191,7 +191,7 @@ const LESSONS = [
         { run: tutView('materials'), el: () => tbtn('+ Material'), title: 'Start with materials', body: 'Add the supplies you buy. Product costs are worked out from these, so they come first.' },
         { el: () => tq("#app .tabs button[onclick^='materialCatId']")?.parentElement, title: 'Sorted by category', body: 'Tap a category to see just those supplies. Add your own with + Category. Press and hold a category, then drag it to put them in the order you like.' },
         { el: () => tq('#app .cat-head button[aria-label="Edit category"]'), title: 'Edit a category', body: 'Tap Edit to rename a category or change how it’s measured. Turn off Show on every new product if you only use it now and then, and it won’t pop up on every new product.' },
-        { el: () => tq('#app .folder-head'), title: 'Your materials list', body: 'Each material groups its colours and variations. Tap one to open it, edit it or add more stock.' },
+        { el: () => tq('#app .folder-head'), title: 'Your materials list', body: 'Each material groups its colours and variations. Tap one to open it, edit it or add more stock. Rename changes the name on every variation at once.' },
         { run: tutForm('materialForm', newMaterial), el: () => tfield('mcat'), title: 'Adding a material', body: 'Pick the category first. It sets the unit it’s measured in, like grams, pieces or pairs.' },
         { el: () => tfield('mname'), title: 'Name and type', body: 'Type the brand or type of supply. Use Variation for the colour, size or scent.' },
         { el: () => [tfield('mweight'), tfield('mprice')].flat(), title: 'What you paid', body: 'Enter how much comes in one pack and the price you paid. The app works out your cost per unit from these.' },

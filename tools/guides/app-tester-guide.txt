@@ -62,11 +62,19 @@ Someone opening the app for the first time is asked a few quick questions. Every
 **Settings -> Account -> Subscription** shows what the Free and Pro plans will include. While testing, everyone has every Pro feature. You'll be told well before anything changes.
 
 ## Products
-- **List or cards:** switch with the grid and list icons beside Sort. The list view fits more on the screen.
+- **Grid or list:** switch with the grid and list icons beside Sort. The grid shows square photo tiles, two across. The list fits more on the screen.
 - **No photo yet?** Tap the camera square beside a product to take a photo or pick one.
 - **Filter chips:** All, In stock, Low stock, Out of stock, No tag and Needs a look (no price, no photo, or a material missing an amount or price).
 - **Select:** tick several products (or Select all) to change their **Tag**, **Stock** or **Price** together, or **Delete** them. Every change can be undone.
+- **Tag order:** press and hold a tag, then drag it up or down to put your tags in the order you like.
+- **Time to make:** type the time and pick **minutes** or **hours** from the drop-down.
 - **Profit:** the product form shows your profit per item and what you earn per hour. Sort by **Profit** to see your best sellers for your time.
+
+## Materials
+- **Category order:** press and hold a category along the top, then drag it left or right.
+- **Edit** (beside a category's details): rename it, change how it's measured, or turn off **Show on every new product** so it only appears on products when you add it.
+- **Make this the default:** on a material, tick this and it's filled in for you on every new product.
+- **Rename:** renames a type on every variation at once.
 
 ## Marketplace: markets
 - **Marketplace tab:** the bottom tab is now **Marketplace**, with **Markets** and **Consignment** at the top.
@@ -160,6 +168,8 @@ Use the app as you normally would for your business. If you can, try each of the
 [] Change an item's price at a store, and try Take back › Damaged, replace with a new one
 [] If you sell wholesale to a store: add it as a Wholesale store and drop something off
 [] Record a store sale as Waiting on payout, then tap Mark paid
+[] Drag a product tag and a material category into a new order
+[] Enter a product's time in minutes
 [] Take a card payment with Stripe Tap to Pay (Android) or Square, then refund it
 [] Snap a receipt from Home and find it in Receipts
 [] Open a pattern, draw on it, add a note, close it and open it again
