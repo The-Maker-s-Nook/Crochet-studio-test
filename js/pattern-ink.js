@@ -243,7 +243,13 @@ function inkMove(e) {
     else if (inkTool === 'eraser' && e.buttons !== 0)
         inkEraseAt(e);
 }
-function inkUp() {
+function inkUp(e) {
+    // Let go of the pen or finger fully, so an Apple Pencil that's put down or switched off mid-stroke can't leave the page stuck
+    try {
+        if (e?.pointerId !== undefined && $('vbody')?.hasPointerCapture?.(e.pointerId))
+            $('vbody').releasePointerCapture(e.pointerId);
+    }
+    catch { }
     if (inkStroke) {
         inkStroke = null;
         inkSave();
@@ -288,6 +294,7 @@ function inkAttach() {
     b.addEventListener('pointermove', inkMove);
     b.addEventListener('pointerup', inkUp);
     b.addEventListener('pointercancel', inkUp);
+    b.addEventListener('lostpointercapture', e => (inkStroke || inkErasing) && inkUp(e));
 }
 // Hook into the viewer: add the tool row for patterns, draw marks once pages are laid out or zoom changes
 const _openItemInk = openViewerItem;

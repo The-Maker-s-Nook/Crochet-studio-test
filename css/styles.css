@@ -703,3 +703,4 @@ nav button.wide{flex:1.4}
 @media (max-width:370px){header{padding-left:12px;padding-right:10px}header .hdrbtns .iconbtn{width:36px;height:36px}header .hdrbtns .iconbtn svg{width:20px;height:20px}header .brand{gap:6px}}
 @media (max-width:380px){header{padding-left:12px;padding-right:10px}header .brand .brand-name{font-size:18px}header .hdrbtns{gap:3px}}
 @media (max-width:340px){header .hdrbtns .iconbtn{width:31px;height:31px}header .hdrbtns .iconbtn svg{width:18px;height:18px}header .brand .brand-name{font-size:14.5px}header .brand .brand-mark{width:24px}}
+.calshow{margin:0;align-items:flex-start;flex:1}.calshow input{margin-top:3px;width:20px;height:20px;flex:none}.calsetrow.off .calkind{opacity:.35}

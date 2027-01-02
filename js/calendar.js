@@ -3,8 +3,8 @@
 // Part of The Makers Nook app. Files load in the order listed in index.html.
 
 // What shows on the calendar, and the colour each one starts with (theme colours, so they suit every app colour)
-const CAL_TYPES = [['planning', 'Planning to apply', 'Apply-by dates, and market days you know'], ['applied', 'Applied', 'Hear-back dates and market days'], ['market', 'Confirmed markets', 'Market days you’re booked for'], ['store', 'Store payouts', 'When each store pays you'], ['event', 'My events', 'Anything you add yourself']];
-const CAL_DEFAULT = { planning: 'var(--disc)', applied: 'var(--lav-deep)', market: 'var(--aqua-ring)', store: 'var(--pink)', event: 'var(--ink2)' };
+const CAL_TYPES = [['planning', 'Planning to apply', 'Apply-by dates, and market days you know'], ['applied', 'Applied', 'Hear-back dates and market days'], ['market', 'Confirmed markets', 'Market days you’re booked for'], ['store', 'Store payouts', 'When each store pays you'], ['shelf', 'Shelf fees due', 'When each store’s shelf fee is due'], ['event', 'My events', 'Anything you add yourself']];
+const CAL_DEFAULT = { planning: 'var(--disc)', applied: 'var(--lav-deep)', market: 'var(--aqua-ring)', store: 'var(--pink)', shelf: '#7A5C3E', event: 'var(--ink2)' };
 const CAL_SWATCHES = ['#E9A23B', '#D9534F', '#C2185B', '#8D6CCB', '#4F7CC4', '#2F7F8C', '#3E8E41', '#7A5C3E'];
 const CAL_REMIND = [['', 'No reminder'], ['0', 'On the day'], ['1', '1 day before'], ['2', '2 days before'], ['3', '3 days before'], ['5', '5 days before'], ['7', '1 week before'], ['14', '2 weeks before'], ['30', '1 month before']];
 const PAY_EVERY = [['', 'Not set'], ['week', 'Every week'], ['2weeks', 'Every 2 weeks'], ['month', 'Every month']];
@@ -19,9 +19,10 @@ const calTime = v => v ? new Date('2000-01-01T' + v).toLocaleTimeString(undefine
 const calLong = s => calD(s).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 const calShort = s => calD(s).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
+// Each kind can be turned on or off on its own (older setting: one switch for all markets)
 function calSet() {
-    let c = data.settings.cal || {};
-    return { markets: c.markets !== false, stores: c.stores !== false, colors: c.colors || {} };
+    let c = data.settings.cal || {}, mk = c.markets !== false;
+    return { planning: c.planning ?? mk, applied: c.applied ?? mk, market: c.market ?? mk, store: c.stores !== false, shelf: c.shelf !== false, event: true, colors: c.colors || {} };
 }
 function calColor(t) {
     return calSet().colors[t] || CAL_DEFAULT[t];
@@ -56,6 +57,18 @@ function storePayouts(st, from, to) {
         out.push(s);
     return out;
 }
+// Shelf fee due dates: from the day you started paying it (the same schedule Reports counts), until you stop it
+function shelfDueDates(st, from, to) {
+    if (!num(st.shelfFee))
+        return [];
+    let start = st.shelfFrom || st.created || (st.lots || []).map(l => l.added).sort()[0];
+    if (!start)
+        return [];
+    let end = st.shelfEnd && st.shelfEnd < to ? st.shelfEnd : to, f = from > start ? from : start;
+    if (f > end)
+        return [];
+    return storePayouts({ payEvery: st.shelfFreq === 'week' ? 'week' : st.shelfFreq === '2weeks' ? '2weeks' : 'month', payNext: start }, f, end);
+}
 function nextPayout(st) {
     let t = localToday();
     return storePayouts(st, t, calAdd(t, 62))[0] || '';
@@ -70,11 +83,13 @@ function payScheduleText(st) {
 // ---- Everything on the calendar between two dates ----
 function calItems(from, to) {
     let out = [], set = calSet(), inR = s => s && s >= from && s <= to;
-    if (set.markets)
-        for (let m of data.markets) {
+    for (let m of data.markets) {
             if (m.status === 'cancelled' || m.status === 'declined')
                 continue;
-            let type = isPlanning(m) ? 'planning' : isApplied(m) ? 'applied' : 'market', days = m.days?.length ? m.days : m.date ? [{ date: m.date }] : [];
+            let type = isPlanning(m) ? 'planning' : isApplied(m) ? 'applied' : 'market';
+            if (!set[type])
+                continue;
+            let days = m.days?.length ? m.days : m.date ? [{ date: m.date }] : [];
             if (type === 'planning' && inR(m.applyBy))
                 out.push({ key: 'apply:' + m.id, type, date: m.applyBy, title: 'Apply: ' + m.name, sub: 'Last day to apply', mid: m.id, remind: m.remindDays });
             if (type === 'applied' && inR(m.hearBy))
@@ -84,10 +99,14 @@ function calItems(from, to) {
                     out.push({ key: 'mkt:' + m.id + ':' + i, type, date: d.date, time: d.start || '', end: d.end || '', title: m.name, sub: (type === 'market' ? (m.completed ? 'Market · completed' : 'Market') : type === 'applied' ? 'Market · applied, waiting to hear' : 'Market · planning to apply') + (days.length > 1 ? ` · day ${i + 1} of ${days.length}` : ''), mid: m.id, remind: type === 'market' && i === 0 && !m.completed ? m.remindDays : null });
             });
         }
-    if (set.stores)
+    if (set.store)
         for (let st of data.stores || [])
             for (let s of storePayouts(st, from, to))
                 out.push({ key: 'pay:' + st.id, type: 'store', date: s, title: st.name + ' payout', sub: `Payout · ${PAY_EVERY.find(([k]) => k === st.payEvery)[1].toLowerCase()}`, sid: st.id, remind: st.remindDays });
+    if (set.shelf)
+        for (let st of data.stores || [])
+            for (let s of shelfDueDates(st, from, to))
+                out.push({ key: 'shelf:' + st.id, type: 'shelf', date: s, title: st.name + ' shelf fee', sub: `Shelf fee ${cash(st.shelfTax ? shelfWithTax(st) : num(st.shelfFee))} · ${({ week: 'every week', '2weeks': 'every 2 weeks' })[st.shelfFreq] || 'every month'}`, sid: st.id, shelf: true, remind: st.shelfRemindDays });
     for (let e of data.events || [])
         if (inR(e.date))
             out.push({ key: 'ev:' + e.id, type: 'event', date: e.date, time: e.time || '', title: e.name, sub: 'My event', eid: e.id, remind: e.remindDays });
@@ -174,7 +193,7 @@ function calDayPanel() {
     return `<div class="panel calday-panel"><div class="row"><h3 style="margin:0">${esc(calSel === t ? 'Today · ' + calShort(calSel) : calLong(calSel))}</h3><button class="small" onclick="openEventForm('','${calSel}')">+ Add event</button></div><div class="callist">${list.map(i => `<button type="button" class="calrow" style="--c:${calColor(i.type)}" onclick="openCalItem('${esc(i.key)}','${i.date}')"><span class="caldot" aria-hidden="true"></span><span class="grow"><b>${esc(i.title)}</b><span class="muted block">${esc([i.time ? calTime(i.time) + (i.end ? ' – ' + calTime(i.end) : '') : '', i.sub].filter(Boolean).join(' · '))}${i.remind !== null && i.remind !== undefined && i.remind !== '' ? ` · ${ic('bell', 12)} ${esc(remindLabel(i.remind))}` : ''}</span></span><span aria-hidden="true" class="calgo">›</span></button>`).join('') || '<p class="muted" style="margin:10px 0 0">Nothing on this day.</p>'}</div></div>`;
 }
 function calLegend() {
-    let set = calSet(), shown = CAL_TYPES.filter(([k]) => (k === 'store' ? set.stores : k === 'event' ? true : set.markets));
+    let set = calSet(), shown = CAL_TYPES.filter(([k]) => set[k]);
     return `<div class="callegend">${shown.map(([k, l]) => `<span><i style="--c:${calColor(k)}"></i>${l}</span>`).join('')}</div>`;
 }
 function calStep(d) {
@@ -223,8 +242,8 @@ function openCalItem(key, date) {
     }
     else if (i.sid) {
         let st = (data.stores || []).find(x => x.id === i.sid);
-        body = `<p class="muted" style="margin:2px 0 0">${esc(i.sub)}${st.payFreq ? ' · ' + esc(st.payFreq) : ''}</p><label for="calRem">Reminder</label>${remindSelect('calRem', st.remindDays)}<div class="hint">Counts back from each payout date. Payout dates are just for your reference.</div>`;
-        acts = `<button onclick="closeModal();openStoreFromCal('${st.id}')">Go to store</button><button class="alt" onclick="saveItemRemind('s','${st.id}')">Save reminder</button>`;
+        body = i.shelf ? `<p class="muted" style="margin:2px 0 0">${esc(i.sub)}</p><label for="calRem">Reminder</label>${remindSelect('calRem', st.shelfRemindDays)}<div class="hint">Counts back from each due date. Change the fee or how often it’s paid on the store’s Edit screen.</div>` : `<p class="muted" style="margin:2px 0 0">${esc(i.sub)}${st.payFreq ? ' · ' + esc(st.payFreq) : ''}</p><label for="calRem">Reminder</label>${remindSelect('calRem', st.remindDays)}<div class="hint">Counts back from each payout date. Payout dates are just for your reference.</div>`;
+        acts = `<button onclick="closeModal();openStoreFromCal('${st.id}')">Go to store</button><button class="alt" onclick="saveItemRemind('${i.shelf ? 'sh' : 's'}','${st.id}')">Save reminder</button>`;
     }
     else {
         let e = data.events.find(x => x.id === i.eid);
@@ -234,13 +253,13 @@ function openCalItem(key, date) {
     openModal(`<div class="row" style="align-items:flex-start"><div class="grow"><span class="calkind" style="--c:${calColor(i.type)}">${esc(CAL_TYPES.find(([k]) => k === i.type)[1])}</span><h2 style="margin:8px 0 2px">${esc(i.title)}</h2><div style="font-weight:700">${esc(when)}</div></div>${closeX()}</div>${body}<div class="actions">${acts}</div>`);
 }
 function saveItemRemind(kind, rid) {
-    let rec = kind === 'm' ? data.markets.find(x => x.id === rid) : (data.stores || []).find(x => x.id === rid), v = readRemind('calRem');
+    let rec = kind === 'm' ? data.markets.find(x => x.id === rid) : (data.stores || []).find(x => x.id === rid), v = readRemind('calRem'), f = kind === 'sh' ? 'shelfRemindDays' : 'remindDays';
     if (!rec)
         return;
     if (v === null)
-        delete rec.remindDays;
+        delete rec[f];
     else
-        rec.remindDays = v;
+        rec[f] = v;
     save();
     closeModal();
     toast(v === null ? 'Reminder turned off.' : `Reminder set: ${remindLabel(v).toLowerCase()}.`);
@@ -301,8 +320,8 @@ async function deleteEvent(eid) {
 function openCalSettings() {
     let set = calSet();
     const sw = (t) => `<div class="calsw" role="radiogroup" aria-label="${esc(CAL_TYPES.find(([k]) => k === t)[1])} colour"><button type="button" role="radio" aria-checked="${!set.colors[t]}" class="swatch ${!set.colors[t] ? 'on' : ''}" style="--c:${CAL_DEFAULT[t]}" title="App colour" onclick="setCalColor('${t}','')"><span class="sr-only">App colour</span></button>${CAL_SWATCHES.map(c => `<button type="button" role="radio" aria-checked="${set.colors[t] === c}" class="swatch ${set.colors[t] === c ? 'on' : ''}" style="--c:${c}" title="${c}" onclick="setCalColor('${t}','${c}')"><span class="sr-only">${c}</span></button>`).join('')}</div>`;
-    const row = ([k, l, sub]) => `<div class="calsetrow"><div class="row" style="align-items:flex-start"><span><b>${l}</b><span class="muted block">${sub}</span></span><span class="calkind" style="--c:${calColor(k)}">Preview</span></div>${sw(k)}</div>`;
-    openModal(`<div class="row"><h2 style="margin:0">Calendar settings</h2>${closeX()}</div><h3 style="margin:16px 0 4px">Show on the calendar</h3><label class="check"><input type="checkbox" ${set.markets ? 'checked' : ''} onchange="setCalSync('markets',this.checked)"> <span>Markets <span class="muted">(planning, applied and confirmed)</span></span></label><label class="check"><input type="checkbox" ${set.stores ? 'checked' : ''} onchange="setCalSync('stores',this.checked)"> Consignment store payouts</label><div class="hint">Your own events always show. Set a store’s payout schedule on its Edit screen.</div><h3 style="margin:18px 0 4px">Colours</h3><div class="hint" style="margin-top:0">The first circle follows your app colour.</div>${CAL_TYPES.map(row).join('')}<div class="actions"><button onclick="closeModal()">Done</button></div>`);
+    const row = ([k, l, sub]) => `<div class="calsetrow ${set[k] ? '' : 'off'}"><div class="row" style="align-items:flex-start">${k === 'event' ? `<span><b>${l}</b><span class="muted block">${sub}. Always shown.</span></span>` : `<label class="check calshow"><input type="checkbox" ${set[k] ? 'checked' : ''} onchange="setCalSync('${k}',this.checked)"><span><b>${l}</b><span class="muted block">${sub}</span></span></label>`}<span class="calkind" style="--c:${calColor(k)}">Colour</span></div>${set[k] ? sw(k) : ''}</div>`;
+    openModal(`<div class="row"><h2 style="margin:0">Calendar settings</h2>${closeX()}</div><p class="hint" style="margin-top:6px">Tick what shows on your calendar, and pick a colour for each. The first circle follows your app colour. Store payout and shelf fee dates come from each store’s Edit screen.</p>${CAL_TYPES.map(row).join('')}<div class="actions"><button onclick="closeModal()">Done</button></div>`);
 }
 function calSaveSet(fn) {
     let c = { ...(data.settings.cal || {}) };
@@ -314,7 +333,16 @@ function calSaveSet(fn) {
     openCalSettings();
 }
 function setCalSync(k, on) {
-    calSaveSet(c => c[k] = !!on);
+    calSaveSet(c => {
+        // Splitting the old all-markets switch into one per step
+        if (c.markets === false) {
+            c.planning ??= false;
+            c.applied ??= false;
+            c.market ??= false;
+        }
+        delete c.markets;
+        c[k === 'store' ? 'stores' : k] = !!on;
+    });
 }
 function setCalColor(t, c) {
     calSaveSet(s => {
