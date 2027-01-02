@@ -6,11 +6,12 @@
 // The server (supabase/functions/square) keeps the Square app secret and the seller's tokens, and hands this phone
 // a token for the SDK. At checkout, Card becomes "Charge $X with Square": Square's own payment screen opens in the app,
 // the customer taps or inserts their card, and the sale saves once the server confirms the payment with Square.
-// The older way (opening the Square Point of Sale app) stays available as "Use the Square app instead".
+// Square is only taken inside the app (Aaron, Jan 2): the Square Point of Sale app option is gone wherever this add-on is present.
 
 const SQ_DEVICE = IS_APP && !!appPlugin('SquareMobilePayments');
 let sqInfo = lsGet('csSquareInfo', null), sqLoading = false, sqBusy = false, sqErr = '', sqReaders = [], sqLocs = null;
-const sqSdkOn = () => SQ_DEVICE && !!data.settings.squareEnabled && !data.settings.squarePos;
+// Square is always taken inside the app where the add-on is present (no switching to the Square POS app)
+const sqSdkOn = () => SQ_DEVICE && !!data.settings.squareEnabled;
 const SQ = () => appPlugin('SquareMobilePayments');
 
 function squareApi(action, body = {}) {
@@ -117,24 +118,19 @@ function squareSdkPanel() {
     let readers = sqReaders.length ? sqReaders.map(sqReaderLine).join('') : '<p class="muted" style="margin:8px 0 0">No reader paired yet. Android phones with Tap to Pay show up here on their own.</p>';
     return `<div class="panel"><div class="row"><h3 style="margin:0">Square</h3><span class="pill ok">Connected</span></div><div class="row" style="margin-top:8px"><span class="muted">Location</span><span>${esc(i.locationName || 'Picked at your first sale')}</span></div><div class="linkrow"><button class="linkbtn" onclick="squarePickLocation()">Change location</button></div><h3 style="margin:16px 0 0">Card readers</h3>${readers}<div class="actions"><button class="alt" onclick="squarePair()">+ Pair a Square Reader</button><button class="alt" onclick="squareReadersCheck()">${ic('sync', 16)} Check readers</button></div><p class="hint">Square Reader (tap and chip): press and hold its button until the lights flash, then tap Pair. Keep Bluetooth and location on.</p><button class="alt" style="margin-top:6px" onclick="squareTest()">${ic('card', 18)} Test with $1.00</button><p class="hint" style="margin-top:10px">${fee}</p><p class="hint">Refunds: open the sale and tap <b>Refund</b>, or refund it in your Square Dashboard. Deleting a sale in the app doesn’t refund the card.</p><div class="linkrow"><button class="linkbtn" onclick="squareDisconnect()">Disconnect Square</button></div></div>`;
 }
-function squareModeLink() {
-    return `<div class="panel muted">${data.settings.squarePos ? 'Card opens the Square Point of Sale app. <button class="linkbtn" style="min-height:0;padding:0" onclick="data.settings.squarePos=false;save();render()">Take Square payments inside the app instead</button>' : 'Prefer the Square app? <button class="linkbtn" style="min-height:0;padding:0" onclick="data.settings.squarePos=true;save();render()">Open the Square Point of Sale app instead</button>'}</div>`;
-}
 if (SQ_DEVICE) {
     const providerPickerSq = providerPicker;
     providerPicker = function () {
         let h = providerPickerSq();
-        return data.settings.squarePos ? h : h.replace('<b>Square</b><span>Square app</span>', '<b>Square</b><span>Reader or tap</span>').replace('Card opens the Square Point of Sale app with the total ready.', 'Card opens Square’s payment screen in the app: the customer taps or inserts their card on your Square Reader, or taps on this phone.');
+        return h.replace('<b>Square</b><span>Square app</span>', '<b>Square</b><span>Reader or tap</span>').replace('Card opens the Square Point of Sale app with the total ready.', 'Card opens Square’s payment screen in the app: the customer taps or inserts their card on your Square Reader, or taps on this phone.');
     };
     const settingsPaymentsSq = settingsPayments;
     settingsPayments = function () {
         if (!data.settings.squareEnabled || stripeChosen())
             return settingsPaymentsSq();
-        if (data.settings.squarePos)
-            return settingsPaymentsSq().replace(/(<div class="panel"><div class="eyebrow">Take card payments with<\/div>[\s\S]*?<\/p><\/div>)/, '$1' + squareModeLink());
         if (signedIn() && sqInfo?.connected && !sqReaders.length)
             setTimeout(() => sqAuthorize().then(sqLoadReaders).catch(() => { }), 0);
-        return `${backBtn()}<h2 style="margin-top:12px">Payments</h2>${providerPicker()}${squareSdkPanel()}${squareModeLink()}<div class="panel muted">Cash, card on your own reader and e-transfer can always be recorded at checkout.</div>${etransferPanel()}`;
+        return `${backBtn()}<h2 style="margin-top:12px">Payments</h2>${providerPicker()}${squareSdkPanel()}<div class="panel muted">Cash, card on your own reader and e-transfer can always be recorded at checkout.</div>${etransferPanel()}`;
     };
 }
 async function squareConnect() {
@@ -287,8 +283,19 @@ async function squareCollect(total, note, ref, test, snap) {
 }
 async function squareTest() {
     let r = await squareCollect(1, 'The Makers Nook test payment', 'test-' + id(), true);
-    if (r)
-        appAlert(`Square worked! ${r.brand ? `${r.brand.replace(/_/g, ' ').toUpperCase()} •••• ${r.last4}. ` : ''}Refund the $1.00 in your Square Dashboard.`, 'Square is connected');
+    if (!r)
+        return;
+    let card = r.brand ? `${r.brand.replace(/_/g, ' ').toUpperCase()} •••• ${r.last4}. ` : '';
+    if (!await appConfirm(`Square worked! ${card}\n\nRefund the $1.00 to the card now?`, { ok: 'Refund $1.00', cancel: 'Keep it' }))
+        return;
+    try {
+        flash('Refunding…');
+        await squareApi('refund', { id: r.id, amount: Math.round(r.amount * 100) });
+        appAlert('The $1.00 is refunded. It usually shows on the card in a few business days.', 'Refunded');
+    }
+    catch (e) {
+        appAlert(sqMsg(e) + '\n\nYou can also refund it in your Square Dashboard.', 'Refund');
+    }
 }
 async function squareCharge() {
     if (sqBusy)
