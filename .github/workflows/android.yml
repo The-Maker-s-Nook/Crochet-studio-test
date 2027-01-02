@@ -194,6 +194,24 @@ jobs:
           PY
           grep -c 'required="false"' android/app/src/main/AndroidManifest.xml
 
+      # The Square SDK and the Stripe card-reader add-on both ship some of the same library files (licences, proto
+      # definitions); keep one copy of each. The Square SDK is large, so give Gradle more memory too.
+      - name: Square + Stripe together (duplicate library files, more build memory)
+        run: |
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              packaging {
+                  resources {
+                      excludes += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE', 'META-INF/LICENSE.txt', 'META-INF/LICENSE.md', 'META-INF/LICENSE-notice.md', 'META-INF/NOTICE', 'META-INF/NOTICE.txt', 'META-INF/NOTICE.md', 'META-INF/AL2.0', 'META-INF/LGPL2.1', 'META-INF/versions/9/OSGI-INF/MANIFEST.MF']
+                      pickFirsts += ['**/*.proto', 'META-INF/*.version', 'META-INF/*.kotlin_module', '**/*.properties']
+                  }
+              }
+          }
+          GRADLE
+          sed -i '/^org.gradle.jvmargs/d' android/gradle.properties
+          echo "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" >> android/gradle.properties
+
       - name: Use the fixed test signing key (so new test builds install over old ones)
         run: |
           cat >> android/app/build.gradle <<'GRADLE'
@@ -215,7 +233,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Name the file
         run: cp android/app/build/outputs/apk/debug/app-debug.apk "makers-nook-test-${{ github.run_number }}.apk"
