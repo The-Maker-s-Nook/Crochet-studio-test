@@ -150,24 +150,11 @@ async function checkPlayUpdate() {
         playUpdBusy = false;
     }
 }
-function askPlayUpdate() {
-    return new Promise(res => {
-        document.getElementById('playUpd')?.remove();
-        let o = document.createElement('div');
-        o.id = 'playUpd';
-        o.className = 'modal dialog';
-        o.style.zIndex = '200';
-        o.innerHTML = `<div class="panel modal-card dialog-card" role="alertdialog" aria-modal="true" aria-labelledby="playUpdT" aria-describedby="playUpdM"><h3 id="playUpdT">A new version is ready</h3><p id="playUpdM" class="dlg-msg">Update now to get the latest fixes and features. It takes about a minute, and your data stays safe.</p><div class="actions"><button class="alt" data-v="0">Later</button><button class="aqua" data-v="1">Update</button></div></div>`;
-        o.addEventListener('click', e => {
-            let b = e.target.closest('button[data-v]');
-            if (!b)
-                return;
-            o.remove();
-            res(b.dataset.v === '1');
-        });
-        document.body.appendChild(o);
-        setTimeout(() => o.querySelector('button[data-v="1"]')?.focus(), 30);
-    });
+// Uses the shared pop-up box (calendar.js): a calendar reminder shows first, then this swaps in without the box moving.
+// Update or Later must be picked; changing screens or the back button can't close it.
+async function askPlayUpdate() {
+    await Promise.race([window.calGate || Promise.resolve(), new Promise(r => setTimeout(r, 8000))]);
+    return (await queuePrompt({ kind: 'Update', icon: 'download', title: 'A new version is ready', msg: 'Update now to get the latest fixes and features. It takes about a minute, and your data stays safe.', buttons: [['0', 'Later', 'alt'], ['1', 'Update', 'aqua']] })) === '1';
 }
 // Check as soon as the app opens or comes back (Google Play answers in about a second)
 if (IS_APP && window.Capacitor?.getPlatform?.() === 'android') {

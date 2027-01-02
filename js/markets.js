@@ -123,7 +123,7 @@ function storeForm() {
     let st = (data.stores || []).find(x => x.id === storeEditing) || {};
     let on = st.id ? { commission: num(st.commission) > 0, shelf: num(st.shelfFee) > 0, wholesale: !!st.wholesale } : { commission: true, shelf: false, wholesale: false };
     const box = (k, t, sub) => `<button type="button" class="segopt checkopt ${on[k] ? 'on' : ''}" role="checkbox" aria-checked="${on[k]}" data-pay="${k}" onclick="toggleStorePay(this)"><span class="checkbox" aria-hidden="true">${ic('check', 14)}</span><span class="grow"><b>${t}</b><span class="muted">${sub}</span></span></button>`;
-    return `${backBtn()}<div class="panel" style="margin-top:12px"><h2>${st.id ? 'Edit store' : 'New store'}</h2><label for="storeName">Store name</label><input id="storeName" placeholder="The Cozy Corner Boutique" value="${esc(st.name || '')}">${addressField('storeLocation', st.location || '')}<label id="payLbl">How the store is paid <span class="muted" style="font-weight:500">· check all that apply</span></label><div class="checklist" role="group" aria-labelledby="payLbl">${box('commission', 'Commission', 'The store keeps a % of each sale')}${box('shelf', 'Shelf fee', 'You pay a set amount each month')}${box('wholesale', 'Wholesale', 'They buy it up front at a discount')}</div><div id="payNote" class="hint ${on.wholesale ? '' : 'hidden'}">Wholesale stores don’t take commission.</div><div id="commWrap" class="${on.commission ? '' : 'hidden'}"><label for="storeComm">Commission (%)</label><input id="storeComm" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="25" value="${num(st.commission) || ''}"><div class="hint">The store keeps this much of each sale.</div></div><div id="shelfWrap" class="${on.shelf ? '' : 'hidden'}"><label for="storeShelf">Shelf fee ($)</label><input id="storeShelf" type="number" min="0" step="0.01" inputmode="decimal" placeholder="30" value="${num(st.shelfFee) || ''}" oninput="shelfTaxLine()"><div class="hint">What you pay the store to rent your shelf or space.</div><label for="storeShelfFreq">How often you pay it</label><select id="storeShelfFreq" class="fancy">${[['month', 'Every month'], ['2weeks', 'Every 2 weeks'], ['week', 'Every week']].map(([k, t]) => `<option value="${k}" ${(st.shelfFreq || 'month') === k ? 'selected' : ''}>${t}</option>`).join('')}</select><label class="check" style="margin-top:12px"><input type="checkbox" id="storeShelfTax" ${st.shelfTax ? 'checked' : ''} onchange="shelfTaxLine()"> Tax is added to this fee</label><div id="shelfTaxLine" class="hint">${esc(shelfTaxText(num(st.shelfFee), st.shelfTax))}</div><div class="hint">Reports count this fee as paid on this schedule from when you started at the store, until you tap Stop shelf fee on the store page.</div></div><div id="wholeWrap" class="${on.wholesale ? '' : 'hidden'}"><label for="storeDisc">Wholesale discount (%)</label><input id="storeDisc" type="number" min="0" max="100" step="1" inputmode="decimal" placeholder="30" value="${num(st.discount) || ''}"><div class="hint">The store pays you up front, at this much off your price, rounded to the nearest dollar. Each drop-off counts as a sale on the day you drop it off. You can change any item’s price on the store page.</div><label class="check" style="margin-top:12px"><input type="checkbox" id="storeWholeTax" ${st.wholeTax ? 'checked' : ''} onchange="$('wholeRateWrap').classList.toggle('hidden',!this.checked)"> I charge sales tax on wholesale orders</label><div class="hint">Adds tax on top of each order, and counts it as tax you collected in Reports. Leave it off if you don’t charge tax, for example if the store gives you a resale certificate or you aren’t registered.</div><div id="wholeRateWrap" class="${st.wholeTax ? '' : 'hidden'}"><label for="storeWholeRate">Tax rate for this store (%)</label><input id="storeWholeRate" type="number" min="0" max="30" step="0.001" inputmode="decimal" value="${st.wholeRate ?? num(data.settings.taxRate)}"><div class="hint">Starts at your usual rate${num(data.settings.taxRate) ? ` (${num(data.settings.taxRate)}%)` : ''}. Change it if this store is in a place with a different rate, like another province or state.</div></div></div><div id="markWrap" class="${on.wholesale ? 'hidden' : ''}"><label for="storeMarkup">Store markup (%) <span class="muted">(optional)</span></label><input id="storeMarkup" type="number" min="0" max="500" step="1" inputmode="decimal" placeholder="20" value="${num(st.markup) || ''}"><div class="hint">Raises your prices at this store by this much, rounded to the nearest dollar. Leave it blank to use your normal prices. You can change any item’s price on the store page.</div></div><h3 style="margin:22px 0 0">Payouts</h3><label id="payMethLbl">How the store pays you</label><div class="seg paymeth" role="radiogroup" aria-labelledby="payMethLbl">${STORE_PAY.map(([k, t]) => `<button type="button" role="radio" aria-checked="${(st.payMethod || 'etransfer') === k}" class="${(st.payMethod || 'etransfer') === k ? 'on' : ''}" data-m="${k}" onclick="pickStorePayMethod(this)">${t}</button>`).join('')}</div><input id="storePayOther" class="${st.payMethod === 'other' ? '' : 'hidden'}" style="margin-top:8px" maxlength="40" placeholder="Type how they pay you, like Store portal or Cheque" value="${esc(st.payOther || '')}"><div class="hint">Saved with every sale at this store, so Reports can show how you were paid.</div><label for="storePayFreq">Payout frequency <span class="muted">(optional)</span></label><input id="storePayFreq" maxlength="60" placeholder="Monthly, around the 1st" value="${esc(st.payFreq || '')}"><div class="hint">Just for reference. It shows on the store page.</div><label for="storeNotes">Notes <span class="muted">(optional)</span></label><textarea id="storeNotes" rows="2" maxlength="500" placeholder="Contact, contract dates…">${esc(st.notes || '')}</textarea><div class="actions"><button onclick="saveStore()">${st.id ? 'Save changes' : 'Save store'}</button><button type="button" class="alt" onclick="goBack()">Cancel</button></div></div>${st.id ? `<div class="panel"><h3>Stopped selling here?</h3><p class="muted" style="margin-top:0">Deleting removes the store. Sales already made stay in Reports.</p><div class="actions"><button class="danger" onclick="deleteStore('${st.id}')">Delete store</button></div></div>` : ''}`;
+    return `${backBtn()}<div class="panel" style="margin-top:12px"><h2>${st.id ? 'Edit store' : 'New store'}</h2><label for="storeName">Store name</label><input id="storeName" placeholder="The Cozy Corner Boutique" value="${esc(st.name || '')}">${addressField('storeLocation', st.location || '')}<label id="payLbl">How the store is paid <span class="muted" style="font-weight:500">· check all that apply</span></label><div class="checklist" role="group" aria-labelledby="payLbl">${box('commission', 'Commission', 'The store keeps a % of each sale')}${box('shelf', 'Shelf fee', 'You pay a set amount each month')}${box('wholesale', 'Wholesale', 'They buy it up front at a discount')}</div><div id="payNote" class="hint ${on.wholesale ? '' : 'hidden'}">Wholesale stores don’t take commission.</div><div id="commWrap" class="${on.commission ? '' : 'hidden'}"><label for="storeComm">Commission (%)</label><input id="storeComm" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="25" value="${num(st.commission) || ''}"><div class="hint">The store keeps this much of each sale.</div></div><div id="shelfWrap" class="${on.shelf ? '' : 'hidden'}"><label for="storeShelf">Shelf fee ($)</label><input id="storeShelf" type="number" min="0" step="0.01" inputmode="decimal" placeholder="30" value="${num(st.shelfFee) || ''}" oninput="shelfTaxLine()"><div class="hint">What you pay the store to rent your shelf or space.</div><label for="storeShelfFreq">How often you pay it</label><select id="storeShelfFreq" class="fancy">${[['month', 'Every month'], ['2weeks', 'Every 2 weeks'], ['week', 'Every week']].map(([k, t]) => `<option value="${k}" ${(st.shelfFreq || 'month') === k ? 'selected' : ''}>${t}</option>`).join('')}</select><label class="check" style="margin-top:12px"><input type="checkbox" id="storeShelfTax" ${st.shelfTax ? 'checked' : ''} onchange="shelfTaxLine()"> Tax is added to this fee</label><div id="shelfTaxLine" class="hint">${esc(shelfTaxText(num(st.shelfFee), st.shelfTax))}</div><div class="hint">Reports count this fee as paid on this schedule from when you started at the store, until you tap Stop shelf fee on the store page.</div></div><div id="wholeWrap" class="${on.wholesale ? '' : 'hidden'}"><label for="storeDisc">Wholesale discount (%)</label><input id="storeDisc" type="number" min="0" max="100" step="1" inputmode="decimal" placeholder="30" value="${num(st.discount) || ''}"><div class="hint">The store pays you up front, at this much off your price, rounded to the nearest dollar. Each drop-off counts as a sale on the day you drop it off. You can change any item’s price on the store page.</div><label class="check" style="margin-top:12px"><input type="checkbox" id="storeWholeTax" ${st.wholeTax ? 'checked' : ''} onchange="$('wholeRateWrap').classList.toggle('hidden',!this.checked)"> I charge sales tax on wholesale orders</label><div class="hint">Adds tax on top of each order, and counts it as tax you collected in Reports. Leave it off if you don’t charge tax, for example if the store gives you a resale certificate or you aren’t registered.</div><div id="wholeRateWrap" class="${st.wholeTax ? '' : 'hidden'}"><label for="storeWholeRate">Tax rate for this store (%)</label><input id="storeWholeRate" type="number" min="0" max="30" step="0.001" inputmode="decimal" value="${st.wholeRate ?? num(data.settings.taxRate)}"><div class="hint">Starts at your usual rate${num(data.settings.taxRate) ? ` (${num(data.settings.taxRate)}%)` : ''}. Change it if this store is in a place with a different rate, like another province or state.</div></div></div><div id="markWrap" class="${on.wholesale ? 'hidden' : ''}"><label for="storeMarkup">Store markup (%) <span class="muted">(optional)</span></label><input id="storeMarkup" type="number" min="0" max="500" step="1" inputmode="decimal" placeholder="20" value="${num(st.markup) || ''}"><div class="hint">Raises your prices at this store by this much, rounded to the nearest dollar. Leave it blank to use your normal prices. You can change any item’s price on the store page.</div></div><h3 style="margin:22px 0 0">Payouts</h3><label id="payMethLbl">How the store pays you</label><div class="seg paymeth" role="radiogroup" aria-labelledby="payMethLbl">${STORE_PAY.map(([k, t]) => `<button type="button" role="radio" aria-checked="${(st.payMethod || 'etransfer') === k}" class="${(st.payMethod || 'etransfer') === k ? 'on' : ''}" data-m="${k}" onclick="pickStorePayMethod(this)">${t}</button>`).join('')}</div><input id="storePayOther" class="${st.payMethod === 'other' ? '' : 'hidden'}" style="margin-top:8px" maxlength="40" placeholder="Type how they pay you, like Store portal or Cheque" value="${esc(st.payOther || '')}"><div class="hint">Saved with every sale at this store, so Reports can show how you were paid.</div><label for="storePayEvery">How often they pay you <span class="muted">(optional)</span></label><select id="storePayEvery" class="fancy" onchange="$('payNextWrap').classList.toggle('hidden',!this.value)">${PAY_EVERY.map(([k, t]) => `<option value="${k}" ${(st.payEvery || '') === k ? 'selected' : ''}>${t}</option>`).join('')}</select><div id="payNextWrap" class="${st.payEvery ? '' : 'hidden'}"><label for="storePayNext">Next payout date</label><input id="storePayNext" type="date" value="${esc(st.payEvery ? nextPayout(st) || st.payNext || '' : '')}"><div class="hint">Payouts repeat from this date and show on your calendar. Monthly ones land on the same day each month. Just for your reference.</div><label for="storeRemind">Reminder</label>${remindSelect('storeRemind', st.remindDays)}<div class="hint">Pops up when you open the app, counting back from each payout.</div></div><label for="storePayFreq">Payout notes <span class="muted">(optional)</span></label><input id="storePayFreq" maxlength="60" placeholder="e.g. First Monday of the month" value="${esc(st.payFreq || '')}"><div class="hint">Anything else about when they pay. It shows on the store page.</div><label for="storeNotes">Notes <span class="muted">(optional)</span></label><textarea id="storeNotes" rows="2" maxlength="500" placeholder="Contact, contract dates…">${esc(st.notes || '')}</textarea><div class="actions"><button onclick="saveStore()">${st.id ? 'Save changes' : 'Save store'}</button><button type="button" class="alt" onclick="goBack()">Cancel</button></div></div>${st.id ? `<div class="panel"><h3>Stopped selling here?</h3><p class="muted" style="margin-top:0">Deleting removes the store. Sales already made stay in Reports.</p><div class="actions"><button class="danger" onclick="deleteStore('${st.id}')">Delete store</button></div></div>` : ''}`;
 }
 const STORE_PAY = [['card', 'Credit card'], ['etransfer', 'E-transfer'], ['cash', 'Cash'], ['other', 'Other']];
 // How a store sale was paid, for Reports
@@ -202,10 +202,18 @@ function saveStore() {
     let wholeRate = Number($('storeWholeRate')?.value);
     if (whole && $('storeWholeTax').checked && (!Number.isFinite(wholeRate) || wholeRate < 0 || wholeRate > 30))
         return appAlert('Enter the tax rate for this store as a percent, like 13.');
+    let payEvery = $('storePayEvery').value, payNext = payEvery ? $('storePayNext').value : '';
+    if (payEvery && !payNext)
+        return needField('storePayNext', 'Pick the date of the next payout, or set How often they pay you to Not set.');
     let payMethod = document.querySelector('.paymeth button.on')?.dataset.m || 'etransfer', payOther = $('storePayOther').value.trim();
     if (payMethod === 'other' && !payOther)
         return appAlert('Type how the store pays you, or pick Credit card, E-transfer or Cash.');
-    Object.assign(st, { name, location: $('storeLocation').value.trim(), commission: comm, shelfFee: shelf, shelfFreq: $('storeShelfFreq').value, shelfTax: shelf ? $('storeShelfTax').checked : false, wholesale: whole, wholeTax: whole ? $('storeWholeTax').checked : false, wholeRate: whole && $('storeWholeTax').checked ? wholeRate : undefined, discount: disc, markup, payMethod, payOther: payMethod === 'other' ? payOther : '', payFreq: $('storePayFreq').value.trim(), notes: $('storeNotes').value.trim() });
+    Object.assign(st, { name, location: $('storeLocation').value.trim(), commission: comm, shelfFee: shelf, shelfFreq: $('storeShelfFreq').value, shelfTax: shelf ? $('storeShelfTax').checked : false, wholesale: whole, wholeTax: whole ? $('storeWholeTax').checked : false, wholeRate: whole && $('storeWholeTax').checked ? wholeRate : undefined, discount: disc, markup, payMethod, payOther: payMethod === 'other' ? payOther : '', payFreq: $('storePayFreq').value.trim(), payEvery, payNext, notes: $('storeNotes').value.trim() });
+    let rem = payEvery ? readRemind('storeRemind') : null;
+    if (rem === null)
+        delete st.remindDays;
+    else
+        st.remindDays = rem;
     save();
     mpTab = 'stores';
     lsSet('csMpTab', 'stores');
@@ -279,7 +287,7 @@ function storeDetail() {
         let date = lotDateEdit === l.id ? `<div class="lotdate"><input type="date" id="lotDate" value="${esc(l.added)}" max="${localToday()}" aria-label="Date dropped off"><button class="small" onclick="saveLotDate('${l.id}')">Save</button><button class="alt small" onclick="lotDateEdit=null;render()">Cancel</button></div>` : `<button class="lotage linkish ${d >= 90 ? 'old' : ''}" onclick="lotDateEdit='${l.id}';render()" aria-label="Change the drop-off date">${ic('clock', 13)} In since ${esc(shortDate(l.added))} · ${d === 0 ? 'today' : d + ' day' + (d === 1 ? '' : 's')}${d >= 90 ? ' · sitting a while' : ''} <span class="editlink">Edit</span></button>`;
         return `<div class="lotrow ${n ? 'on' : ''}">${photoSlot(p.photo || '', 'width:44px;height:44px;flex-shrink:0;border-radius:12px', 'product', p.id, p.name, true)}<div class="grow"><b>${esc(p.name)}</b>${p.variation ? ` <span class="muted">${esc(p.variation)}</span>` : ''}<div class="muted">${l.qty} at the store · ${lotPriceLine(l, p)}</div>${date}</div>${storeSellMode ? `<div class="qty"><button type="button" class="alt small" onclick="setSellQty('${l.id}',${n - 1})">−</button><b style="min-width:22px;text-align:center">${n}</b><button type="button" class="alt small" onclick="setSellQty('${l.id}',${n + 1})">+</button></div>` : `<div class="lotbtns"><button class="alt small" onclick="takeBackSheet('${l.id}')">Take back</button></div>`}</div>`;
     };
-    return `${backBtn()}<div class="panel" style="margin-top:12px"><div class="row" style="align-items:flex-start"><h2 style="margin-bottom:2px">${esc(st.name)}</h2><button class="alt" onclick="editStore('${st.id}')">Edit</button></div><div class="row" style="align-items:center;justify-content:flex-start;gap:8px;margin-top:2px"><span class="muted">${ic('pin', 13)} ${esc(st.location || 'Address not set')}</span>${st.location ? `<button class="alt small" onclick="storeDirections()">Directions ↗</button>` : ''}</div><div style="margin-top:8px"><span class="pill">${esc(storeTerms(st))}</span></div><div class="muted payline">${ic('card', 14)} Paid by ${esc(storePayLabel(storePayment(st)).replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()))}${st.payFreq ? ' · ' + esc(st.payFreq) : ''}</div>${st.notes ? `<p class="muted" style="white-space:pre-wrap">${esc(st.notes)}</p>` : ''}<div class="grid keep2" style="margin-top:12px"><div><div class="muted">Items at store</div><div class="stat">${items}</div></div>${whole ? `<div><div class="muted">Paid to you</div><div class="stat">${cash(sold).replace('.00', '')}</div></div><div><div class="muted">Sold by store</div><div class="stat">${soldByStore} item${soldByStore === 1 ? '' : 's'}</div></div>` : `<div><div class="muted">Worth</div><div class="stat">${cash(value).replace('.00', '')}</div></div><div><div class="muted">Sold so far</div><div class="stat">${cash(sold).replace('.00', '')}</div></div>`}</div>${owedBox(st)}</div>${storeSellMode ? '' : `<div class="panel"><div class="actions" style="margin-top:0"><button onclick="storeAddOpen=!storeAddOpen;render()">${storeAddOpen ? 'Close' : '+ Add inventory'}</button></div>${storeAddOpen ? storeAddPanel() : ''}</div>`}<div class="panel"><div class="row"><h3>At the store</h3>${lots.length ? `<button class="${storeSellMode ? 'danger' : 'aqua'} small" onclick="toggleStoreSell()">${storeSellMode ? 'Cancel' : whole ? 'Mark what sold' : 'Record what sold'}</button>` : ''}</div>${storeSellMode ? `<p class="hint">Tap + for each item the store sold. ${whole ? 'This just keeps your records. You were already paid when you dropped them off.' : 'Nothing changes until you tap Confirm sold.'}</p>${whole ? '' : storeSellOptions()}` : ''}${lots.map(lotRow).join('') || '<p class="muted">Nothing at this store yet. Tap + Add inventory when you drop items off.</p>'}${storeSellMode ? `<div class="actions"><button onclick="confirmStoreSold()" ${picked ? '' : 'disabled'}>Confirm sold${picked ? ` (${picked})` : ''}</button></div>` : `<p class="hint">${whole ? 'You were paid when you dropped these off. Mark what sold just keeps your records, it doesn’t add money.' : 'Items at a store can’t be packed for a market until you take them back.'} Tap a date or price to change it.</p>`}</div>${storeCostsPanel(st)}`;
+    return `${backBtn()}<div class="panel" style="margin-top:12px"><div class="row" style="align-items:flex-start"><h2 style="margin-bottom:2px">${esc(st.name)}</h2><button class="alt" onclick="editStore('${st.id}')">Edit</button></div><div class="row" style="align-items:center;justify-content:flex-start;gap:8px;margin-top:2px"><span class="muted">${ic('pin', 13)} ${esc(st.location || 'Address not set')}</span>${st.location ? `<button class="alt small" onclick="storeDirections()">Directions ↗</button>` : ''}</div><div style="margin-top:8px"><span class="pill">${esc(storeTerms(st))}</span></div><div class="muted payline">${ic('card', 14)} Paid by ${esc(storePayLabel(storePayment(st)).replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()))}${st.payEvery ? ' · ' + esc(payScheduleText(st)) : ''}${st.payFreq ? ' · ' + esc(st.payFreq) : ''}</div>${st.notes ? `<p class="muted" style="white-space:pre-wrap">${esc(st.notes)}</p>` : ''}<div class="grid keep2" style="margin-top:12px"><div><div class="muted">Items at store</div><div class="stat">${items}</div></div>${whole ? `<div><div class="muted">Paid to you</div><div class="stat">${cash(sold).replace('.00', '')}</div></div><div><div class="muted">Sold by store</div><div class="stat">${soldByStore} item${soldByStore === 1 ? '' : 's'}</div></div>` : `<div><div class="muted">Worth</div><div class="stat">${cash(value).replace('.00', '')}</div></div><div><div class="muted">Sold so far</div><div class="stat">${cash(sold).replace('.00', '')}</div></div>`}</div>${owedBox(st)}</div>${storeSellMode ? '' : `<div class="panel"><div class="actions" style="margin-top:0"><button onclick="storeAddOpen=!storeAddOpen;render()">${storeAddOpen ? 'Close' : '+ Add inventory'}</button></div>${storeAddOpen ? storeAddPanel() : ''}</div>`}<div class="panel"><div class="row"><h3>At the store</h3>${lots.length ? `<button class="${storeSellMode ? 'danger' : 'aqua'} small" onclick="toggleStoreSell()">${storeSellMode ? 'Cancel' : whole ? 'Mark what sold' : 'Record what sold'}</button>` : ''}</div>${storeSellMode ? `<p class="hint">Tap + for each item the store sold. ${whole ? 'This just keeps your records. You were already paid when you dropped them off.' : 'Nothing changes until you tap Confirm sold.'}</p>${whole ? '' : storeSellOptions()}` : ''}${lots.map(lotRow).join('') || '<p class="muted">Nothing at this store yet. Tap + Add inventory when you drop items off.</p>'}${storeSellMode ? `<div class="actions"><button onclick="confirmStoreSold()" ${picked ? '' : 'disabled'}>Confirm sold${picked ? ` (${picked})` : ''}</button></div>` : `<p class="hint">${whole ? 'You were paid when you dropped these off. Mark what sold just keeps your records, it doesn’t add money.' : 'Items at a store can’t be packed for a market until you take them back.'} Tap a date or price to change it.</p>`}</div>${storeCostsPanel(st)}`;
 }
 // Price at this store (only exists at this store). Tap Change to set it by hand.
 function lotPriceLine(l, p) {
@@ -531,7 +539,7 @@ function marketTodo() {
         return '<p>Market not found.</p>';
     m.todos ||= [];
     let t = m.todos, done = t.filter(x => x.done).length, pct = t.length ? Math.round(done / t.length * 100) : 0, have = new Set(t.map(x => x.text.toLowerCase())), sugg = TODO_SUGGESTIONS.filter(x => !have.has(x.toLowerCase()));
-    return `${backBtn()}<div class="panel" style="margin-top:12px"><h2 style="margin-bottom:2px">To-do list</h2><div class="muted">${esc(m.name)} · ${marketDateLine(m)}</div>${t.length ? `<div class="row" style="font-size:13px;font-weight:700;margin:14px 0 6px"><span>${done === t.length ? 'Checklist complete ✓' : `${done} of ${t.length} done`}</span><span>${pct}%</span></div><div class="bar"><div style="width:${pct}%"></div></div>` : ''}<div class="todo-list">${t.map(x => `<div class="todo ${x.done ? 'done' : ''}"><label><input type="checkbox" ${x.done ? 'checked' : ''} onchange="toggleTodo('${x.id}')"><span>${esc(x.text)}</span></label><button class="iconbtn sm" aria-label="Delete ${esc(x.text)}" onclick="deleteTodo('${x.id}')">${ic('x', 16)}</button></div>`).join('') || '<p class="muted" style="margin:14px 0 4px">Nothing on the list yet.</p>'}</div><label for="todoText">Add a to-do</label><div class="row"><input id="todoText" placeholder="e.g. Pick up extra bags" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();addTodo()}"><button onclick="addTodo()">Add</button></div>${sugg.length ? `<div class="hint" style="margin-top:14px;font-weight:700">Quick add</div><div class="actions" style="margin-top:6px">${sugg.map(x => `<button class="alt small" onclick="addTodo(${esc(JSON.stringify(x))})">+ ${esc(x)}</button>`).join('')}</div>` : ''}${done ? `<div class="actions"><button class="danger small" onclick="clearDoneTodos()">Clear checked items</button></div>` : ''}</div><div class="panel"><h3><label for="todoNotes" style="font:inherit;color:inherit;margin:0">Notes</label></h3><textarea id="todoNotes" rows="7" placeholder="Parking, load-in time, contact person, what sold well last time…" oninput="saveTodoNotes(this.value)">${esc(m.notes || '')}</textarea><div class="hint" id="notesSaved">Notes save automatically.</div></div>`;
+    return `${backBtn()}<div class="panel" style="margin-top:12px"><h2 style="margin-bottom:2px">To-do list</h2><div class="muted">${esc(m.name)} · ${marketDateLine(m)}</div>${t.length ? `<div class="row" style="font-size:13px;font-weight:700;margin:14px 0 6px"><span>${done === t.length ? 'Checklist complete ✓' : `${done} of ${t.length} done`}</span><span>${pct}%</span></div><div class="bar"><div style="width:${pct}%"></div></div>` : ''}<div class="todo-list">${t.map(x => `<div class="todo ${x.done ? 'done' : ''}"><label><input type="checkbox" ${x.done ? 'checked' : ''} onchange="toggleTodo('${x.id}')"><span>${esc(x.text)}${x.makeRid ? makeTodoSub(x) : ''}</span></label><button class="iconbtn sm" aria-label="Delete ${esc(x.text)}" onclick="deleteTodo('${x.id}')">${ic('x', 16)}</button></div>`).join('') || '<p class="muted" style="margin:14px 0 4px">Nothing on the list yet.</p>'}</div><div class="actions" style="margin-top:12px"><button class="alt" onclick="openMakePick()">${ic('products', 16)} Things to make</button></div><div class="hint">Pick products to make for this market and how many. They go on this list and on your reminders, and count down as you add stock.</div><label for="todoText">Add a to-do</label><div class="row"><input id="todoText" placeholder="e.g. Pick up extra bags" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();addTodo()}"><button onclick="addTodo()">Add</button></div>${sugg.length ? `<div class="hint" style="margin-top:14px;font-weight:700">Quick add</div><div class="actions" style="margin-top:6px">${sugg.map(x => `<button class="alt small" onclick="addTodo(${esc(JSON.stringify(x))})">+ ${esc(x)}</button>`).join('')}</div>` : ''}${done ? `<div class="actions"><button class="danger small" onclick="clearDoneTodos()">Clear checked items</button></div>` : ''}</div><div class="panel"><h3><label for="todoNotes" style="font:inherit;color:inherit;margin:0">Notes</label></h3><textarea id="todoNotes" rows="7" placeholder="Parking, load-in time, contact person, what sold well last time…" oninput="saveTodoNotes(this.value)">${esc(m.notes || '')}</textarea><div class="hint" id="notesSaved">Notes save automatically.</div></div>`;
 }
 function addTodo(text) {
     let m = curMarket();
@@ -553,6 +561,11 @@ function toggleTodo(tid) {
     if (!t)
         return;
     t.done = !t.done;
+    let r = t.makeRid && (data.reminders || []).find(x => x.id === t.makeRid);
+    if (r) {
+        r.done = t.done;
+        r.doneAt = t.done ? new Date().toISOString() : undefined;
+    }
     save();
     render();
 }
@@ -560,6 +573,9 @@ function deleteTodo(tid) {
     let m = curMarket();
     if (!m)
         return;
+    let t = (m.todos || []).find(x => x.id === tid);
+    if (t?.makeRid)
+        data.reminders = (data.reminders || []).filter(x => x.id !== t.makeRid);
     m.todos = (m.todos || []).filter(x => x.id !== tid);
     save();
     render();
@@ -568,6 +584,8 @@ async function clearDoneTodos() {
     let m = curMarket();
     if (!m || !await appConfirm('Remove all checked items from this list?'))
         return;
+    let gone = new Set((m.todos || []).filter(x => x.done && x.makeRid).map(x => x.makeRid));
+    data.reminders = (data.reminders || []).filter(x => !gone.has(x.id));
     m.todos = (m.todos || []).filter(x => !x.done);
     save();
     render();
@@ -694,7 +712,7 @@ async function reopenMarket(mid) {
     toast(back ? `Market reopened. ${back} item${back > 1 ? 's' : ''} packed again.` : 'Market reopened.');
 }
 function marketForm() {
-    return `${backBtn()}<div class="panel" style="margin-top:12px"><h2>New market</h2><label>Market name</label><input id="marketName" placeholder="Fall Craft Fair">${statusTools() ? `<label id="statLbl">Status</label><div class="statseg" role="radiogroup" aria-labelledby="statLbl"><button type="button" class="segopt" role="radio" aria-checked="false" data-st="planning" onclick="pickMarketStatus(this)"><b>Planning</b><span class="muted">Not applied yet</span></button><button type="button" class="segopt" role="radio" aria-checked="false" data-st="applied" onclick="pickMarketStatus(this)"><b>Applied</b><span class="muted">Waiting to hear</span></button><button type="button" class="segopt on" role="radio" aria-checked="true" data-st="" onclick="pickMarketStatus(this)"><b>Confirmed</b><span class="muted">I'm in</span></button></div><div id="hearByWrap" class="hidden"><label for="hearBy">Hear back by <span class="muted">(optional)</span></label><input id="hearBy" type="date"></div><div id="whenWrap" class="hidden"><label for="whenNote">Date not set yet? <span class="muted">(optional)</span></label><input id="whenNote" maxlength="60" placeholder="e.g. Second week of July"><div class="hint">Add exact dates below when you know them.</div></div>` : ''}${addressField('marketLocation', '')}<label>Market / booth cost ($)</label><input id="marketCost" type="number" min="0" step="0.01" value="0"><h3 style="margin-top:20px">Market dates & times</h3><div id="marketDays">${marketDayRow()}</div><button class="alt small" onclick="addMarketDay()">+ Add another day</button><label>Packing goal ($) <span class="muted">(optional)</span></label><input id="marketTarget" type="number" min="0" step="1" value="0"><div class="hint">How much stock (at your selling prices) you want to bring.</div><div class="actions"><button onclick="saveMarket()">Save market</button><button type="button" class="alt" onclick="goBack()">Cancel</button></div></div>`;
+    return `${backBtn()}<div class="panel" style="margin-top:12px"><h2>New market</h2><label>Market name</label><input id="marketName" placeholder="Fall Craft Fair">${statusTools() ? `<label id="statLbl">Status</label><div class="statseg" role="radiogroup" aria-labelledby="statLbl"><button type="button" class="segopt" role="radio" aria-checked="false" data-st="planning" onclick="pickMarketStatus(this)"><b>Planning</b><span class="muted">Not applied yet</span></button><button type="button" class="segopt" role="radio" aria-checked="false" data-st="applied" onclick="pickMarketStatus(this)"><b>Applied</b><span class="muted">Waiting to hear</span></button><button type="button" class="segopt on" role="radio" aria-checked="true" data-st="" onclick="pickMarketStatus(this)"><b>Confirmed</b><span class="muted">I'm in</span></button></div><div id="hearByWrap" class="hidden"><label for="hearBy">Hear back by <span class="muted">(optional)</span></label><input id="hearBy" type="date"></div><div id="whenWrap" class="hidden"><label for="applyBy">Apply by <span class="muted">(optional)</span></label><input id="applyBy" type="date"><div class="hint">Shows on your calendar so you don’t miss it.</div><label for="whenNote">Date not set yet? <span class="muted">(optional)</span></label><input id="whenNote" maxlength="60" placeholder="e.g. Second week of July"><div class="hint">Add exact dates below when you know them.</div></div>` : ''}${addressField('marketLocation', '')}<label>Market / booth cost ($)</label><input id="marketCost" type="number" min="0" step="0.01" value="0"><h3 style="margin-top:20px">Market dates & times</h3><div id="marketDays">${marketDayRow()}</div><button class="alt small" onclick="addMarketDay()">+ Add another day</button><label>Packing goal ($) <span class="muted">(optional)</span></label><input id="marketTarget" type="number" min="0" step="1" value="0"><div class="hint">How much stock (at your selling prices) you want to bring.</div><div class="actions"><button onclick="saveMarket()">Save market</button><button type="button" class="alt" onclick="goBack()">Cancel</button></div></div>`;
 }
 function readMarketDays() {
     return [...document.querySelectorAll('.market-day')].map(e => ({ date: e.querySelector('.dayDate').value, start: e.querySelector('.dayStart').value, end: e.querySelector('.dayEnd').value })).filter(d => d.date);
@@ -775,6 +793,8 @@ function saveMarket() {
         m.status = 'planning';
         if ($('whenNote')?.value.trim())
             m.whenNote = $('whenNote').value.trim();
+        if ($('applyBy')?.value)
+            m.applyBy = $('applyBy').value;
     }
     if (pick === 'applied') {
         m.status = 'applied';
@@ -826,7 +846,7 @@ function marketInfo() {
     if (!m)
         return '<p>Market not found.</p>';
     let days = m.days?.length ? m.days : [{ date: m.date || '', start: '', end: '' }];
-    return `${backBtn()}<div class="panel"><h2>Market details</h2><label>Market name</label><input id="infoName" value="${esc(m.name)}">${statusTools() && !m.completed ? marketStatusEditor(m) : ''}${addressField('infoLocation', m.location || '')}<div class="actions"><button class="alt small" onclick="marketDirections()">${ic('pin', 14)} Directions (choose maps app)</button></div><label>Market cost ($)</label><input id="infoCost" type="number" min="0" step="0.01" value="${num(m.cost)}"><h3 style="margin-top:20px">Market dates & times</h3><div id="marketDays">${days.map(d => marketDayRow(d)).join('')}</div><button class="alt small" onclick="addMarketDay()">+ Add another day</button><div class="actions"><button onclick="saveMarketInfo()">Save details</button></div></div>${statusTools() && !m.completed ? `<div class="panel"><h3>${isApplied(m) ? "Didn't get in?" : 'Cancelled or not happening?'}</h3><p class="muted" style="margin-top:0">If it moved, change the dates above. ${isApplied(m) ? "If you didn't get in, mark it as not accepted to keep a record of applying." : 'If it was cancelled, mark it as cancelled to keep a record (and the booth fee, if you lost it).'} Packed items go back to your stock. Delete it only if you don't want it in your records at all.</p><div class="actions">${isApplied(m) ? `<button class="alt" onclick="declineMarket('${m.id}')">Didn't get in</button>` : `<button class="alt" onclick="cancelMarket('${m.id}')">Market cancelled</button>`}<button class="danger" onclick="deleteMarket()">Delete market</button></div></div>` : `<div class="panel"><h3>Cancelled or not happening?</h3><p class="muted" style="margin-top:0">If it moved, change the dates above. If it's not happening, delete it. Packed items go back to your stock, and any sales stay in Reports.</p><div class="actions"><button class="danger" onclick="deleteMarket()">Delete market</button></div></div>`}`;
+    return `${backBtn()}<div class="panel"><h2>Market details</h2><label>Market name</label><input id="infoName" value="${esc(m.name)}">${statusTools() && !m.completed ? marketStatusEditor(m) : ''}${m.completed ? '' : marketCalFields(m)}${addressField('infoLocation', m.location || '')}<div class="actions"><button class="alt small" onclick="marketDirections()">${ic('pin', 14)} Directions (choose maps app)</button></div><label>Market cost ($)</label><input id="infoCost" type="number" min="0" step="0.01" value="${num(m.cost)}"><h3 style="margin-top:20px">Market dates & times</h3><div id="marketDays">${days.map(d => marketDayRow(d)).join('')}</div><button class="alt small" onclick="addMarketDay()">+ Add another day</button><div class="actions"><button onclick="saveMarketInfo()">Save details</button></div></div>${statusTools() && !m.completed ? `<div class="panel"><h3>${isApplied(m) ? "Didn't get in?" : 'Cancelled or not happening?'}</h3><p class="muted" style="margin-top:0">If it moved, change the dates above. ${isApplied(m) ? "If you didn't get in, mark it as not accepted to keep a record of applying." : 'If it was cancelled, mark it as cancelled to keep a record (and the booth fee, if you lost it).'} Packed items go back to your stock. Delete it only if you don't want it in your records at all.</p><div class="actions">${isApplied(m) ? `<button class="alt" onclick="declineMarket('${m.id}')">Didn't get in</button>` : `<button class="alt" onclick="cancelMarket('${m.id}')">Market cancelled</button>`}<button class="danger" onclick="deleteMarket()">Delete market</button></div></div>` : `<div class="panel"><h3>Cancelled or not happening?</h3><p class="muted" style="margin-top:0">If it moved, change the dates above. If it's not happening, delete it. Packed items go back to your stock, and any sales stay in Reports.</p><div class="actions"><button class="danger" onclick="deleteMarket()">Delete market</button></div></div>`}`;
 }
 function marketDayRow(d = {}) {
     return `<div class="entry market-day"><label>Date</label><input type="date" class="dayDate" value="${esc(d.date || '')}"><div class="two"><div><label>Start time</label><input type="time" class="dayStart" value="${esc(d.start || '')}"></div><div><label>End time</label><input type="time" class="dayEnd" value="${esc(d.end || '')}"></div></div><button class="danger small" onclick="this.closest('.market-day').remove()">Remove day</button></div>`;
@@ -857,6 +877,20 @@ function saveMarketInfo() {
         m.movedFrom ||= oldDate;
         if (m.movedFrom === newDate)
             delete m.movedFrom;
+    }
+    for (let [f, k] of [['infoApplyBy', 'applyBy'], ['infoHearBy', 'hearBy']])
+        if ($(f)) {
+            if ($(f).value)
+                m[k] = $(f).value;
+            else
+                delete m[k];
+        }
+    if ($('infoRemind')) {
+        let r = readRemind('infoRemind');
+        if (r === null)
+            delete m.remindDays;
+        else
+            m.remindDays = r;
     }
     m.name = name;
     m.location = $('infoLocation').value.trim();
@@ -1072,7 +1106,7 @@ function appliedPanel(m) {
     return `<div class="panel pendpanel" style="margin-top:12px"><h3 style="margin:0 0 4px">Waiting to hear back</h3><div class="pendtxt">${esc(bits ? bits + '. ' : '')}The booth cost isn't counted in Reports, and anything you pack stays available for other markets, until you're confirmed.</div><div class="actions"><button class="aqua" onclick="confirmMarket('${m.id}')">${ic('check', 18)} I got in</button><button class="danger" onclick="declineMarket('${m.id}')">Didn't get in</button></div><button class="linkbtn" style="margin-top:8px" onclick="setMarketStep('${m.id}','planning')">Haven't applied yet? Move back to Planning</button></div>`;
 }
 function planningPanel(m) {
-    return `<div class="panel planpanel" style="margin-top:12px"><h3 style="margin:0 0 4px">Planning to apply</h3><div class="plantxt">${m.whenNote ? esc('Usually ' + m.whenNote + '. ') : ''}Not counted in Reports, and nothing you pack holds stock yet.</div><div class="actions"><button onclick="appliedToMarket('${m.id}')">${ic('check', 18)} I applied</button></div></div>`;
+    return `<div class="panel planpanel" style="margin-top:12px"><h3 style="margin:0 0 4px">Planning to apply</h3><div class="plantxt">${m.applyBy ? esc(`Apply by ${shortDate(m.applyBy)}. `) : ''}${m.whenNote ? esc('Usually ' + m.whenNote + '. ') : ''}Not counted in Reports, and nothing you pack holds stock yet.</div><div class="actions"><button onclick="appliedToMarket('${m.id}')">${ic('check', 18)} I applied</button></div></div>`;
 }
 // Market details: change the step either way (fixes a wrong tap). Saves straight away.
 function marketStatusEditor(m) {
@@ -1221,4 +1255,99 @@ function confirmMarket(mid) {
     save();
     render();
     offerUndo(snap, cut ? `You're in! ${cut} packed item${cut > 1 ? 's were' : ' was'} taken off (other markets use that stock).` : `You're in! ${m.name} is now confirmed.`);
+}
+
+// ---- Market to-do: Things to make (products and how many, saved to the list and to Reminders) ----
+let makePickQty = {}, makePickSearch = '';
+function makeTodoSub(x) {
+    let r = (data.reminders || []).find(y => y.id === x.makeRid);
+    if (!r)
+        return `<span class="muted block">${x.done ? 'All made' : 'Taken off your reminders'}</span>`;
+    return `<span class="muted block">${num(r.made)} of ${num(r.target)} made · ${makeLeft(r)} left</span>`;
+}
+function marketMakeReminders(mid) {
+    return (data.reminders || []).filter(r => r.kind === 'product' && r.marketId === mid && !r.done);
+}
+function openMakePick() {
+    let m = curMarket();
+    if (!m)
+        return;
+    makePickQty = {};
+    marketMakeReminders(m.id).forEach(r => makePickQty[r.refId] = makeLeft(r));
+    makePickSearch = '';
+    go('makePick');
+}
+function makePick() {
+    let m = curMarket();
+    if (!m)
+        return '<p>Market not found.</p>';
+    let n = Object.keys(makePickQty).length;
+    return `${backBtn()}<div class="panel" style="margin-top:12px"><h2 style="margin-bottom:2px">Things to make</h2><div class="muted">${esc(m.name)} · ${marketDateLine(m)}</div><p class="hint">Tap each product you want to make for this market, then set how many with − and +.</p><label for="makeSearch" class="sr-only">Search products</label><input id="makeSearch" placeholder="Search products" value="${esc(makePickSearch)}" oninput="makePickSearch=this.value;$('makeList').innerHTML=makePickRows()"></div><div id="makeList" class="prodlist makelist">${makePickRows()}</div><div class="makebar"><span class="muted" id="makeCount">${n ? `${n} product${n > 1 ? 's' : ''} picked` : 'Nothing picked yet'}</span><button onclick="saveMakePick()">Save to to-do list</button></div>`;
+}
+function makePickRows() {
+    let f = makePickSearch.trim().toLowerCase(), list = sortProducts(data.products.slice()).filter(p => !f || `${p.name} ${p.variation || ''}`.toLowerCase().includes(f));
+    return list.map(p => {
+        let q = makePickQty[p.id], on = q !== undefined;
+        return `<div class="prow mkpick ${on ? 'on' : ''}"><button class="prow-open" aria-pressed="${on}" onclick="toggleMakePick('${p.id}')">${p.photo ? thumb(p.photo, 'width:42px;height:42px;border-radius:10px;flex:none') : `<span class="mkph">${ic('products', 18)}</span>`}<span class="grow"><b>${esc(p.name)}</b>${p.variation ? `<span class="muted"> · ${esc(p.variation)}</span>` : ''}<span class="muted block">${num(p.stock)} in stock</span></span><span class="mkcheck" aria-hidden="true">${on ? ic('check', 16) : ''}</span></button>${on ? `<div class="prow-step"><button class="alt small" aria-label="One fewer ${esc(p.name)}" onclick="stepMakePick('${p.id}',-1)">−</button><b>${q}</b><button class="small" aria-label="One more ${esc(p.name)}" onclick="stepMakePick('${p.id}',1)">+</button></div>` : ''}</div>`;
+    }).join('') || '<p class="muted" style="padding:0 4px">No products match.</p>';
+}
+function refreshMakePick() {
+    $('makeList').innerHTML = makePickRows();
+    let n = Object.keys(makePickQty).length;
+    $('makeCount').textContent = n ? `${n} product${n > 1 ? 's' : ''} picked` : 'Nothing picked yet';
+}
+function toggleMakePick(pid) {
+    if (makePickQty[pid] !== undefined)
+        delete makePickQty[pid];
+    else
+        makePickQty[pid] = 1;
+    refreshMakePick();
+}
+function stepMakePick(pid, d) {
+    let q = num(makePickQty[pid]) + d;
+    if (q < 1)
+        delete makePickQty[pid];
+    else
+        makePickQty[pid] = q;
+    refreshMakePick();
+}
+function saveMakePick() {
+    let m = curMarket();
+    if (!m)
+        return;
+    data.reminders ||= [];
+    m.todos ||= [];
+    let have = marketMakeReminders(m.id), added = 0, changed = 0, removed = 0;
+    for (let r of have)
+        if (makePickQty[r.refId] === undefined) {
+            data.reminders = data.reminders.filter(x => x !== r);
+            m.todos = m.todos.filter(x => x.makeRid !== r.id);
+            removed++;
+        }
+    for (let [pid, q] of Object.entries(makePickQty)) {
+        let p = product(pid), r = have.find(x => x.refId === pid);
+        if (!p)
+            continue;
+        if (r) {
+            if (makeLeft(r) !== q) {
+                r.target = num(r.made) + q;
+                changed++;
+            }
+            continue;
+        }
+        r = { id: id(), kind: 'product', refId: pid, target: q, made: 0, marketId: m.id, done: false, created: new Date().toISOString() };
+        data.reminders.push(r);
+        m.todos.push({ id: id(), text: `Make ${p.name}${p.variation ? ' — ' + p.variation : ''}`, done: false, makeRid: r.id });
+        added++;
+    }
+    save();
+    goBack();
+    toast(added || changed || removed ? [added ? `${added} added` : '', changed ? `${changed} changed` : '', removed ? `${removed} removed` : ''].filter(Boolean).join(', ') + '. Also on your reminders.' : 'Nothing changed.');
+}
+
+// Market details: the date that goes on the calendar for this step, and its reminder
+function marketCalFields(m) {
+    let f = isPlanning(m) ? `<label for="infoApplyBy">Apply by <span class="muted">(optional)</span></label><input id="infoApplyBy" type="date" value="${esc(m.applyBy || '')}">` : isApplied(m) ? `<label for="infoHearBy">Hear back by <span class="muted">(optional)</span></label><input id="infoHearBy" type="date" value="${esc(m.hearBy || '')}">` : '';
+    let from = isPlanning(m) ? 'the apply-by date' : isApplied(m) ? 'the hear-back date' : 'the first market day';
+    return `${f}<label for="infoRemind">Calendar reminder</label>${remindSelect('infoRemind', m.remindDays)}<div class="hint">Counts back from ${from}, and pops up when you open the app.</div>`;
 }

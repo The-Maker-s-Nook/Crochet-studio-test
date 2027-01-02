@@ -35,13 +35,14 @@ async function adjust(pid, delta, reason, opts = {}) {
     if (!took.ok)
         return;
     p.stock += delta;
+    let makeNote = delta > 0 && reason === 'production' ? creditMade(pid, delta) : '';
     if (delta < 0)
         trimAllocations(pid);
     p.batches ||= [];
     if (delta > 0)
         p.batches.push({ id: id(), qty: delta, unitCost: recipeCost(p), date: new Date().toISOString(), deducted: took.deducted });
     save();
-    toast(`${Math.abs(delta)} ${delta > 0 ? 'added to' : 'removed from'} ${p.name} inventory.`);
+    toast(`${Math.abs(delta)} ${delta > 0 ? 'added to' : 'removed from'} ${p.name} inventory.${makeNote}`);
 }
 async function deleteProduct(pid) {
     if (!await appConfirm('Delete this product?'))
@@ -732,7 +733,7 @@ function productGroup(items, inTag) {
 }
 function productListRow(p) {
     let s = num(p.stock), pr = /^profit/.test(productSort) ? productProfit(p, p.price) : null;
-    return `<div class="prow" data-rid="${p.id}">${p.photo ? '' : photoSlot('', 'width:42px;height:42px;border-radius:10px;flex:none', 'product', p.id, p.name, true)}<button class="prow-open" onclick="detail('${p.id}')" aria-label="Open ${esc(p.name)}">${p.photo ? thumb(p.photo, 'width:42px;height:42px;border-radius:10px;flex:none') : ''}<span class="grow"><b>${esc(p.name)}</b>${p.variation ? `<span class="muted"> · ${esc(p.variation)}</span>` : ''}<span class="muted block">${cash(p.price)} · <span class="${s <= 0 ? 'outst' : s <= LOW_STOCK ? 'lowst' : ''}">${s <= 0 ? 'Out of stock' : s + ' in stock'}</span>${pr ? ` · <b class="${pr.profit < 0 ? 'neg' : 'pos'}">${cash(pr.profit)} profit</b>` : ''}</span></span></button><div class="prow-step"><button class="alt small" onclick="quickRemove('${p.id}')" aria-label="Remove one ${esc(p.name)} from stock">−</button><b aria-hidden="true">${s}</b><button class="small" onclick="quickAdd('${p.id}')" aria-label="Add one ${esc(p.name)} to stock">+</button></div></div>`;
+    return `<div class="prow" data-rid="${p.id}">${p.photo ? '' : photoSlot('', 'width:42px;height:42px;border-radius:10px;flex:none', 'product', p.id, p.name, true)}<button class="prow-open" onclick="detail('${p.id}')" aria-label="Open ${esc(p.name)}">${p.photo ? thumb(p.photo, 'width:42px;height:42px;border-radius:10px;flex:none') : ''}<span class="grow"><b>${esc(p.name)}</b>${p.variation ? `<span class="muted"> · ${esc(p.variation)}</span>` : ''}<span class="muted block">${cash(p.price)} · <span class="${s <= 0 ? 'outst' : s <= LOW_STOCK ? 'lowst' : ''}">${s <= 0 ? 'Out of stock' : s + ' in stock'}</span>${pr ? ` · <b class="${pr.profit < 0 ? 'neg' : 'pos'}">${cash(pr.profit)} profit</b>` : ''}</span></span></button>${productBell(p)}<div class="prow-step"><button class="alt small" onclick="quickRemove('${p.id}')" aria-label="Remove one ${esc(p.name)} from stock">−</button><b aria-hidden="true">${s}</b><button class="small" onclick="quickAdd('${p.id}')" aria-label="Add one ${esc(p.name)} to stock">+</button></div></div>`;
 }
 const pickedProducts = () => [...productPicked].map(product).filter(Boolean);
 function afterBulk(snap, msg) {
@@ -784,6 +785,7 @@ function applyBulkStock() {
         else {
             p.batches ||= [];
             p.batches.push({ id: id(), qty: d, unitCost: recipeCost(p), date: new Date().toISOString(), deducted: false });
+            creditMade(p.id, d);
         }
     }
     afterBulk(snap, `Stock set to ${v} for ${ps.length} product${ps.length === 1 ? '' : 's'}.`);

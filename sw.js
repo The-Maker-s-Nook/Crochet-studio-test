@@ -29,7 +29,7 @@ const ASSETS = [
   './js/expenses.js',
   './js/receipts.js',
   './js/yearend.js',
-  './js/reminders.js',
+  './js/reminders.js', './js/calendar.js',
   './js/checkout.js',
   './js/reports.js',
   './js/report-files.js',

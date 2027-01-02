@@ -662,3 +662,44 @@ nav button.wide{flex:1.4}
 .timefield select{width:auto;min-width:118px}
 .rd-ghost{position:fixed;z-index:4000;margin:0;pointer-events:none;transform:scale(1.06);box-shadow:0 12px 28px rgba(60,40,110,.3);opacity:.97;box-sizing:border-box}
 .rd-placeholder{opacity:.3}
+/* Bell on product rows (left of the − / + stock buttons) */
+.rowbell{position:relative;width:36px;height:36px;min-height:0;padding:0;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:var(--lav-soft);color:var(--ink3);box-shadow:none}
+.rowbell.on{background:var(--pink);color:#fff}
+.bellnum{position:absolute;top:-5px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--card);color:var(--pink-ink);box-shadow:0 0 0 2px var(--pink);font-size:10.5px;font-weight:800;line-height:18px;text-align:center;box-sizing:border-box}
+.makestep{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center}.makestep button{min-height:48px;padding:0;font-size:22px}.makestep input{text-align:center;font-size:20px;font-weight:800}
+/* Things to make picker */
+.makelist{margin-bottom:84px}.mkpick.on{box-shadow:0 0 0 2px var(--lav-deep)}.mkph{width:42px;height:42px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--lav-soft);color:var(--thumb-ico)}
+.mkcheck{width:26px;height:26px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;border:2px solid var(--lav-line);color:#fff}.mkpick.on .mkcheck{background:var(--lav-deep);border-color:var(--lav-deep)}
+.makebar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:9;display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:800px;margin:0 auto;padding:10px 16px;background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+/* Calendar */
+.calbang{background:var(--pink);font-size:12px;min-width:18px;padding:0}
+.calpanel{padding:12px}
+.calnav{display:flex;align-items:center;gap:6px}.calarrow.flip svg{transform:rotate(180deg)}.calpick{flex:1;display:flex;gap:6px;justify-content:center;min-width:0}
+.calselwrap{position:relative;display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-size:21px;color:var(--ink);padding:6px 4px;border-radius:10px}.calselwrap::after{content:'';width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid var(--ink3);margin-top:3px}.calselwrap select{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;border:0;cursor:pointer;font-size:16px}
+.calmode{margin:10px 0 8px}
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.calwk span{text-align:center;font-size:12px;font-weight:800;color:var(--ink3);padding:4px 0}
+.calday{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-height:64px;padding:4px 3px;border-radius:10px;background:var(--card2);color:var(--ink);box-shadow:none;text-align:left;overflow:hidden;min-width:0}
+.calday.out{opacity:.45}.calday.today .calnum{background:var(--lav);color:var(--ink);border-radius:999px}.calday.sel{box-shadow:inset 0 0 0 2px var(--lav-deep);background:var(--sel-bg)}
+.calnum{align-self:flex-start;min-width:22px;height:22px;line-height:22px;text-align:center;font-size:13px;font-weight:800;padding:0 3px}
+.calbar{display:block;font-size:9.5px;line-height:1.35;font-weight:800;color:#fff;background:var(--c);border-radius:4px;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calmore{font-size:10px;font-weight:800;color:var(--ink3);padding-left:2px}
+.calweek{display:flex;flex-direction:column;gap:4px}.calwrow{display:flex;gap:8px;align-items:stretch;border-radius:12px;background:var(--card2);padding:4px}.calwrow.sel{box-shadow:inset 0 0 0 2px var(--lav-deep);background:var(--sel-bg)}
+.calwday{width:52px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;background:transparent;color:var(--ink);box-shadow:none;padding:6px 0;min-height:52px}.calwday b{font-size:18px}.calwrow.today .calwday b{background:var(--lav);border-radius:999px;padding:0 7px}
+.calwitems{flex:1;display:flex;flex-direction:column;gap:4px;justify-content:center;min-width:0;padding:2px 0}.calwempty{align-self:flex-start;color:var(--ink3);font-weight:600;text-decoration:none}
+.calchip,.calrow{display:flex;align-items:center;gap:8px;background:var(--card);color:var(--ink);box-shadow:inset 3px 0 0 var(--c);border-radius:10px;padding:8px 10px;text-align:left;min-height:44px;font-weight:400;width:100%}
+.calrow{background:var(--card2);margin-top:8px}.calrow .block,.calchip .block{display:block;font-size:12.5px}.calgo{color:var(--ink3);font-size:20px}
+.caldot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.callegend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 4px 8px;font-size:12.5px;font-weight:700;color:var(--ink2)}.callegend i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:5px}
+.calkind{display:inline-block;background:var(--c);color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+.calsetrow{border-top:1px solid var(--lav-soft);padding:12px 0 4px}.calsetrow .block{display:block}
+.calsw{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.swatch{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;background:var(--c);box-shadow:none;border:3px solid var(--card);outline:2px solid transparent}.swatch.on{outline-color:var(--ink)}
+/* Shared pop-up box: reminders and the update prompt are exactly the same size */
+.promptcard{height:236px;display:flex;flex-direction:column}.promptcard h3{margin:8px 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.promptcard .dlg-msg{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.promptcard .actions{margin-top:auto}
+.prkind{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;background:var(--lav-soft);color:var(--ink2);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:800}
+@media (max-width:400px){header .hdrbtns{gap:4px}header .hdrbtns .iconbtn{width:40px;height:40px}header .hdrbtns .iconbtn svg{width:21px;height:21px}header .brand .brand-name{font-size:21px}}
+@media (max-width:370px){header .hdrbtns .iconbtn{width:37px;height:37px}header .brand .brand-name{font-size:19px}header .brand .brand-mark{width:32px}}
+@media (max-width:400px){.rowbell{width:32px;height:32px}.rowbell svg{width:15px;height:15px}.prow{gap:6px}.prow-step{gap:2px}.prow-step button{min-width:34px;min-height:34px}.prow-step b{min-width:18px}}
+.makestep input::-webkit-outer-spin-button,.makestep input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.makestep input{-moz-appearance:textfield}
+@media (max-width:370px){header{padding-left:12px;padding-right:10px}header .hdrbtns .iconbtn{width:36px;height:36px}header .hdrbtns .iconbtn svg{width:20px;height:20px}header .brand{gap:6px}}
+@media (max-width:380px){header{padding-left:12px;padding-right:10px}header .brand .brand-name{font-size:18px}header .hdrbtns{gap:3px}}
+@media (max-width:340px){header .hdrbtns .iconbtn{width:31px;height:31px}header .hdrbtns .iconbtn svg{width:18px;height:18px}header .brand .brand-name{font-size:14.5px}header .brand .brand-mark{width:24px}}

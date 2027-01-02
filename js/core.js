@@ -42,6 +42,8 @@ function migrateData(d, fresh) {
             e.category = 'Materials'; // receipt category renamed so the app suits every craft
     if (!Array.isArray(d.reminders))
         d.reminders = [];
+    if (!Array.isArray(d.events))
+        d.events = [];
     if (!Array.isArray(d.patternLinks))
         d.patternLinks = [];
     if (!Array.isArray(d.patternTags))
@@ -116,7 +118,7 @@ function normalizeData(d) {
         if (!Array.isArray(d[k]))
             d[k] = [];
     // A damaged entry (empty or not a record) is dropped so one bad item can't stop the whole app from opening
-    for (const k of ['materials', 'products', 'sales', 'markets', 'orders', 'expenses', 'reminders', 'productCategories', 'materialCategories', 'units', 'purchases', 'patternLinks', 'patternTags', 'expenseCats'])
+    for (const k of ['materials', 'products', 'sales', 'markets', 'orders', 'expenses', 'reminders', 'events', 'productCategories', 'materialCategories', 'units', 'purchases', 'patternLinks', 'patternTags', 'expenseCats'])
         if (Array.isArray(d[k]))
             d[k] = d[k].filter(x => k === 'expenseCats' ? x != null : x && typeof x === 'object');
     let fresh = !d.settings || !Object.keys(d.settings).length;
