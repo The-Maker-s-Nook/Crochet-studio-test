@@ -170,11 +170,11 @@ jobs:
           grep -n "squareup" android/build.gradle android/app/build.gradle
           grep -n "MainApplication\|RECORD_AUDIO\|READ_PHONE_STATE" android/app/src/main/AndroidManifest.xml
 
-      # The Google sign-in add-on pulls in androidx.browser 1.9.0, which needs a newer Android build tool than
-      # Capacitor 7 ships with. 1.8.0 does the same job and works with it.
+      # The Google sign-in add-on pulls in androidx.browser 1.9.0, and the Square SDK androidx.core 1.18.0, which need a newer
+      # Android build tool than Capacitor 7 ships with. browser 1.8.0 and core 1.15.0 do the same job and work with it.
       - name: Keep androidx.browser at 1.8.0 (Google sign-in add-on)
         run: |
-          printf '\nconfigurations.all {\n    resolutionStrategy {\n        force "androidx.browser:browser:1.8.0"\n    }\n}\n' >> android/app/build.gradle
+          printf '\nconfigurations.all {\n    resolutionStrategy {\n        force "androidx.browser:browser:1.8.0"\n        force "androidx.core:core:1.15.0"\n        force "androidx.core:core-ktx:1.15.0"\n    }\n}\n' >> android/app/build.gradle
 
       # The Stripe card-reader add-on marks Bluetooth, NFC, USB, location and Wi-Fi as REQUIRED, which hides the app
       # on Google Play from any phone or tablet missing one of them. They're only needed for card readers / Tap to Pay,
