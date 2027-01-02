@@ -95,6 +95,7 @@ jobs:
                          '    @Override\n'
                          '    public void onCreate(android.os.Bundle savedInstanceState) {\n'
                          '        registerPlugin(SquarePosPlugin.class);\n'
+                         '        registerPlugin(io.capawesome.capacitorjs.plugins.squaremobilepayments.SquareMobilePaymentsPlugin.class);\n'
                          '        super.onCreate(savedInstanceState);\n'
                          '    }\n'
                          '}', s)
@@ -114,6 +115,60 @@ jobs:
               open(p, 'w').write(m)
           PY
           cat android/app/src/main/java/ca/themakersnook/app/**/MainActivity.java 2>/dev/null || find android/app/src/main/java -name MainActivity.java -exec cat {} +
+
+      # Square Mobile Payments SDK: take Square card payments inside the app (Square Reader tap/chip, Tap to Pay on Android).
+      # android-config/square-mobile-payments holds the plugin's Java source (see its README). This copies it in, adds Square's
+      # Maven repository + SDK, the permissions, and a MainApplication that starts the SDK with the Square Application ID.
+      - name: Square in-app payments add-on (Mobile Payments SDK)
+        env:
+          SQUARE_APP_ID: ${{ vars.SQUARE_APP_ID || 'sq0idp-Ld6Njo7-s9h_Iqe6mHgJMg' }}
+        run: |
+          python3 - <<'PY'
+          import glob, os, re, shutil
+          main = glob.glob('android/app/src/main/java/**/MainActivity.java', recursive=True)[0]
+          pkg = re.search(r'^package ([\w.]+);', open(main).read(), re.M).group(1)
+          shutil.copytree('android-config/square-mobile-payments/io', 'android/app/src/main/java/io', dirs_exist_ok=True)
+          assert 'SquareMobilePaymentsPlugin' in open(main).read(), 'plugin not registered in MainActivity'
+          # Start the SDK when the app starts (Square needs this in Application.onCreate)
+          app = main.replace('MainActivity.java', 'MainApplication.java')
+          open(app, 'w').write(f"""package {pkg};
+
+          import android.app.Application;
+          import com.squareup.sdk.mobilepayments.MobilePaymentsSdk;
+
+          public class MainApplication extends Application {{
+              @Override
+              public void onCreate() {{
+                  super.onCreate();
+                  MobilePaymentsSdk.initialize("{os.environ['SQUARE_APP_ID']}", this);
+              }}
+          }}
+          """.replace('\n          ', '\n'))
+          p = 'android/app/src/main/AndroidManifest.xml'
+          m = open(p).read()
+          if 'android:name=".MainApplication"' not in m:
+              m = m.replace('<application', '<application\n        android:name=".MainApplication"', 1)
+          for perm in ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'RECORD_AUDIO', 'BLUETOOTH_CONNECT', 'BLUETOOTH_SCAN', 'READ_PHONE_STATE']:
+              tag = f'<uses-permission android:name="android.permission.{perm}" />'
+              if tag not in m:
+                  m = m.replace('</manifest>', f'    {tag}\n</manifest>')
+          open(p, 'w').write(m)
+          # Square's Maven repository, for every module
+          g = 'android/build.gradle'
+          s = open(g).read()
+          if 'sdk.squareup.com' not in s:
+              s = re.sub(r'(allprojects\s*\{\s*repositories\s*\{)', r"\1\n        maven { url 'https://sdk.squareup.com/public/android/' }", s, count=1)
+              assert 'sdk.squareup.com' in s, 'Square repository not added'
+              open(g, 'w').write(s)
+          b = 'android/app/build.gradle'
+          s = open(b).read()
+          if 'mobile-payments-sdk' not in s:
+              s = re.sub(r'(\ndependencies\s*\{)', r'\1\n    implementation "com.squareup.sdk:mobile-payments-sdk:2.6.1"', s, count=1)
+              assert 'mobile-payments-sdk' in s, 'Square SDK not added'
+              open(b, 'w').write(s)
+          PY
+          grep -n "squareup" android/build.gradle android/app/build.gradle
+          grep -n "MainApplication\|RECORD_AUDIO\|READ_PHONE_STATE" android/app/src/main/AndroidManifest.xml
 
       # The Google sign-in add-on pulls in androidx.browser 1.9.0, which needs a newer Android build tool than
       # Capacitor 7 ships with. 1.8.0 does the same job and works with it.

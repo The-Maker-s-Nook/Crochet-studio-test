@@ -11,7 +11,7 @@ const ASSETS = [
   './css/fonts.css',
   './js/core.js',
   './js/native.js',
-  './js/stripe-pay.js',
+  './js/stripe-pay.js', './js/square-pay.js',
   './js/money.js',
   './js/ui.js',
   './js/nav.js',
