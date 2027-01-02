@@ -90,7 +90,7 @@ Someone opening the app for the first time is asked a few quick questions. Every
 - **Recent sales** shows on Confirmed and Past, for those markets only.
 
 ## Marketplace: consignment (new, still being built)
-- **Add a store:** tap **Consignment**, then **+ Store**. Add its name and location, and check how it's paid (check all that apply): **commission**, a **monthly shelf fee**, or **wholesale** if the store buys your items up front at a discount. Wholesale stores don't take commission.
+- **Add a store:** tap **Consignment**, then **+ Store**. Add its name and location, and check how it's paid (check all that apply): **commission**, a **shelf fee**, or **wholesale** if the store buys your items up front at a discount. Wholesale stores don't take commission.
 - **Store prices:** for commission or shelf-fee stores you can set a **markup %** (your prices at that store go up by that much, rounded to the nearest dollar). For wholesale, the **discount %** sets what the store pays you. Tap **Change** beside any item's price to set a different price for that item at that store only.
 - **Drop off stock:** open the store, tap **+ Add inventory**, set the date you dropped it off and pick how many of each. Items at a store can't be packed for a market until you take them back.
 - **Wholesale:** each drop-off counts as a sale right away, at the store's price. **Mark what sold** just keeps a record of what the store sold, it doesn't add money.

@@ -1,7 +1,7 @@
 // The Makers Nook service worker: lets the app open and work with no internet.
 // When you change any app file, bump this version so phones pick up the update,
 // and set APP_BUILD in js/core.js to the same last number (shown in Settings as "update N").
-const CACHE = 'crochet-studio-v24-26';
+const CACHE = 'crochet-studio-v24-27';
 const ASSETS = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const ASSETS = [
   './css/fonts.css',
   './js/core.js',
   './js/native.js',
+  './js/stripe-pay.js',
   './js/money.js',
   './js/ui.js',
   './js/nav.js',
