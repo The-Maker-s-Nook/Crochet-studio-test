@@ -14,6 +14,8 @@ permissions:
 
 jobs:
   apk:
+    # A push whose message contains [ios only] builds the iPhone app alone
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[ios only]')
     runs-on: ubuntu-latest
     # The app-preview branch builds a separate "Makers Nook Preview" app (its own app ID, so it installs next to the
     # real one) for trying new features. Preview builds are test APKs only: no Google Play file.

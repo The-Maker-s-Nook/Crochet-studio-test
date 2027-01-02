@@ -107,6 +107,39 @@ jobs:
           PY
           grep -n "GIDSignIn\|import" ios/App/App/AppDelegate.swift
 
+      # Square Mobile Payments SDK: Square Reader (tap and chip) inside the app; Tap to Pay on iPhone once Apple allows it.
+      # ios-config/square-mobile-payments is the plugin's Swift source as a local pod (see its README).
+      - name: Square in-app payments add-on (Mobile Payments SDK)
+        env:
+          SQUARE_APP_ID: ${{ vars.SQUARE_APP_ID || 'sq0idp-Ld6Njo7-s9h_Iqe6mHgJMg' }}
+        run: |
+          python3 - <<'PY'
+          import os
+          p = 'ios/App/Podfile'
+          s = open(p).read()
+          if 'MakersNookSquareMobilePayments' not in s:
+              key = "  capacitor_pods\n"
+              assert key in s, 'capacitor_pods not found in Podfile'
+              s = s.replace(key, key + "  pod 'MakersNookSquareMobilePayments', :path => '../../ios-config/square-mobile-payments'\n", 1)
+              open(p, 'w').write(s)
+          p = 'ios/App/App/AppDelegate.swift'
+          s = open(p).read()
+          if 'MobilePaymentsSDK.initialize' not in s:
+              s = s.replace('import Capacitor', 'import Capacitor\nimport SquareMobilePaymentsSDK', 1)
+              key = 'didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {'
+              assert key in s, 'didFinishLaunching not found'
+              s = s.replace(key, key + '\n        // Square Mobile Payments SDK (card payments inside the app)\n        MobilePaymentsSDK.initialize(applicationLaunchOptions: launchOptions, squareApplicationID: "' + os.environ['SQUARE_APP_ID'] + '")', 1)
+              open(p, 'w').write(s)
+          PY
+          P=ios/App/App/Info.plist
+          pb() { /usr/libexec/PlistBuddy -c "Delete :$1" "$P" 2>/dev/null || true; /usr/libexec/PlistBuddy -c "Add :$1 $2 $3" "$P"; }
+          pb SquareApplicationID string "$SQUARE_APP_ID"
+          pb NSBluetoothAlwaysUsageDescription string "The Makers Nook uses Bluetooth to connect to your Square card reader."
+          pb NSMicrophoneUsageDescription string "The Makers Nook uses the microphone only to read cards swiped on a Square magstripe reader."
+          /usr/libexec/PlistBuddy -c "Print :NSLocationWhenInUseUsageDescription" "$P" 2>/dev/null || pb NSLocationWhenInUseUsageDescription string "The Makers Nook uses your location to suggest nearby addresses, and Square needs it to take card payments."
+          grep -n "MakersNookSquare" ios/App/Podfile
+          grep -n "MobilePaymentsSDK" ios/App/App/AppDelegate.swift
+
       - name: Use the newest Xcode on the machine
         run: |
           X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
@@ -115,6 +148,34 @@ jobs:
 
       - name: Copy everything into the iPhone project
         run: npx cap sync ios
+
+      - name: Square add-on, part 2 (plugin list and Square's setup build step)
+        run: |
+          python3 - <<'PY'
+          import json
+          p = 'ios/App/App/capacitor.config.json'
+          c = json.load(open(p))
+          c.setdefault('packageClassList', [])
+          if 'SquareMobilePaymentsPlugin' not in c['packageClassList']:
+              c['packageClassList'].append('SquareMobilePaymentsPlugin')
+          json.dump(c, open(p, 'w'), indent='\t')
+          print(c['packageClassList'])
+          PY
+          # Square's SDK needs its "setup" script as the last build phase (and script sandboxing off so it can reach the framework)
+          cat > add_square_phase.rb <<'RUBY'
+          require 'xcodeproj'
+          project = Xcodeproj::Project.open('ios/App/App.xcodeproj')
+          target = project.targets.find { |t| t.name == 'App' }
+          unless target.shell_script_build_phases.any? { |ph| ph.name == 'Square SDK setup' }
+            ph = target.new_shell_script_build_phase('Square SDK setup')
+            ph.shell_script = "FRAMEWORKS=\"${BUILT_PRODUCTS_DIR}/${FRAMEWORKS_FOLDER_PATH}\"\n\"${FRAMEWORKS}/SquareMobilePaymentsSDK.framework/setup\"\n"
+          end
+          target.build_configurations.each { |bc| bc.build_settings['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO' }
+          project.save
+          puts target.build_phases.map(&:display_name).inspect
+          RUBY
+          sed -i '' 's/^          //' add_square_phase.rb
+          ruby add_square_phase.rb
 
       - name: Build check (no signing yet)
         if: env.ASC_KEY_P8 == ''
