@@ -24,6 +24,8 @@ permissions:
 
 jobs:
   ios:
+    # A push whose message contains [android only] builds Android alone (for trying something on Android first)
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[android only]')
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 60
     env:
